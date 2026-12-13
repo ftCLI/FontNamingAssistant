@@ -401,7 +401,7 @@ export default function App() {
       )}
 
       {page === "styles" && <StylesPage snap={snap} onSet={setMapping} onReset={(kind) => run(() => api.resetMapping(kind))} />}
-      {page === "options" && <OptionsPage snap={snap} onSet={setOptions} onReset={() => run(api.resetOptions)} />}
+      {page === "options" && <OptionsPage snap={snap} onSet={setOptions} />}
       {page === "fonts" && (
       <>
       {/* While rows are selected, the filter row turns into the commands for them. */}

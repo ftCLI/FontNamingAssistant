@@ -33,6 +33,7 @@ from font_naming_assistant.project.state import (
     colliding_rows,
     default_options,
     open_project,
+    preview_lines,
 )
 
 Json = dict[str, Any]
@@ -166,6 +167,7 @@ class Api:
             "uses_optical": any(row.optical or row.opt for row in state.rows),
             "mapping": mapping_to_json(mapping),
             "options": options_to_dict(state.options),
+            "default_options": options_to_dict(default_options()),
             "name_ids": {
                 "all": list(NAME_IDS),
                 "shorten_width": list(SHORTEN_WIDTH_IDS),
@@ -240,6 +242,26 @@ class Api:
                     raise ValueError(f"Unknown field: {field}")
             self._dirty = True
             return self._snapshot()
+
+    def preview(self, row_id: int) -> Json:
+        """What writing a row would write to its font, next to what the font has now."""
+        with self._lock:
+            state = self._require()
+            if not 0 <= row_id < len(state.rows):
+                raise ValueError(f"No row {row_id}.")
+            lines, warnings = preview_lines(state, state.rows[row_id])
+            return {
+                "lines": [
+                    {
+                        "label": line.label,
+                        "old": line.current,
+                        "new": line.new,
+                        "changed": line.changed,
+                    }
+                    for line in lines
+                ],
+                "warnings": warnings,
+            }
 
     def recalc(self, ids: list[int], source: int = SOURCE_FILE_NAME) -> Json:
         """Rebuild the values of rows from the file name or a name of the font."""

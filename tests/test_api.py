@@ -218,3 +218,14 @@ def test_plain_warning() -> None:
         "The bold flag was set"
     )
     assert plain_warning("Name shortened") == "Name shortened"
+
+
+def test_preview(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([2], "family", "Previewed")
+    preview = api.preview(2)
+    family = next(line for line in preview["lines"] if line["label"] == "Family (ID 1)")
+    assert family["new"] == "Previewed" and family["changed"] is True
+    with pytest.raises(ValueError, match="No row"):
+        api.preview(99)

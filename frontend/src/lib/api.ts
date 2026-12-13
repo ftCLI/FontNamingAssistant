@@ -51,6 +51,7 @@ export type WriteReport = {
   missing: string[]
   fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
 }
+export type Preview = { lines: { label: string; old: string; new: string; changed: boolean }[]; warnings: string[] }
 export type Snapshot = {
   folder: string
   source: string
@@ -62,6 +63,7 @@ export type Snapshot = {
   choices: Record<Field | "recalc", Choice[]>
   mapping: Record<MappingKind, MappingEntry[]>
   options: Options
+  default_options: Options
   name_ids: Record<"all" | "shorten_width" | "shorten_weight" | "shorten_slope" | "shorten_optical", number[]>
 }
 
@@ -96,6 +98,7 @@ export const api = {
   open: (folder: string, recursive: boolean) => call<Snapshot>("open", folder, recursive),
   setChecked: (ids: number[], value: boolean) => call<Snapshot>("set_checked", ids, value),
   edit: (ids: number[], field: Field | "family", value: string | number) => call<Snapshot>("edit", ids, field, value),
+  preview: (id: number) => call<Preview>("preview", id),
   recalc: (ids: number[], source: number) => call<Snapshot>("recalc", ids, source),
   rebuild: () => call<Snapshot>("rebuild"),
   save: () => call<Snapshot>("save"),
