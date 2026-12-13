@@ -12,6 +12,20 @@ from font_naming_assistant.server import WEB, serve
 APP_NAME = "Font Naming Assistant"
 
 
+def fail(message: str, code: int) -> int:
+    """
+    Report a startup error: on the console, and in a message box on Windows, where the app
+    runs without a console (gui-scripts) and would otherwise close without a word.
+    """
+    if sys.stderr is not None:
+        print(f"font-naming-assistant: {message}", file=sys.stderr)
+    if sys.platform == "win32":
+        import ctypes  # noqa: PLC0415
+
+        ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, 0x10)  # MB_ICONERROR
+    return code
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="font-naming-assistant",
@@ -34,20 +48,21 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     if args.folder is not None and not args.folder.is_dir():
-        print(f"font-naming-assistant: not a folder: {args.folder}", file=sys.stderr)
-        return 2
+        return fail(f"Not a folder: {args.folder}", 2)
     if not (WEB / "index.html").is_file():
-        print(
-            "font-naming-assistant: the interface is not built: run `npm ci && npm run build` "
-            "in frontend/",
-            file=sys.stderr,
-        )
-        return 1
+        return fail("The interface is not built: run `npm ci && npm run build` in frontend/.", 1)
     api = Api(str(args.folder) if args.folder else None, args.recursive)
     if args.browser:
         serve(api, args.port)
         return 0
 
+    try:
+        return _run_window(api)
+    except Exception as e:  # noqa: BLE001 - shown to the user, who has no console
+        return fail(f"The window cannot be opened: {type(e).__name__}: {e}", 1)
+
+
+def _run_window(api: Api) -> int:
     import webview  # noqa: PLC0415 - only the app window needs it
 
     window = webview.create_window(
