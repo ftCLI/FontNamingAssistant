@@ -23,6 +23,34 @@ export type FontRow = {
 }
 export type Choice = [string | number, string]
 export type Field = "width" | "weight" | "slope" | "optical"
+export type MappingKind = "weights" | "widths" | "slopes" | "optical"
+export type MappingEntry = [string | number, string, string]
+export type Options = {
+  width_elidable: string
+  weight_elidable: string
+  optical_elidable: string
+  keep_width_elidable: boolean
+  keep_weight_elidable: boolean
+  keep_optical_elidable: boolean
+  linked_styles: [number, number] | null
+  exclude_name_ids: number[]
+  shorten_width: number[]
+  shorten_weight: number[]
+  shorten_slope: number[]
+  shorten_optical: number[]
+  super_family: boolean
+  alt_uid: boolean
+  oblique_not_italic: boolean
+  auto_shorten: boolean
+  cff: boolean
+}
+export type WriteReport = {
+  written: number
+  unchanged: number
+  failed: number
+  missing: string[]
+  fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
+}
 export type Snapshot = {
   folder: string
   source: string
@@ -32,6 +60,9 @@ export type Snapshot = {
   errors: string[]
   uses_optical: boolean
   choices: Record<Field | "recalc", Choice[]>
+  mapping: Record<MappingKind, MappingEntry[]>
+  options: Options
+  name_ids: Record<"all" | "shorten_width" | "shorten_weight" | "shorten_slope" | "shorten_optical", number[]>
 }
 
 declare global {
@@ -68,4 +99,10 @@ export const api = {
   recalc: (ids: number[], source: number) => call<Snapshot>("recalc", ids, source),
   rebuild: () => call<Snapshot>("rebuild"),
   save: () => call<Snapshot>("save"),
+  setMapping: (kind: MappingKind, entries: MappingEntry[]) => call<Snapshot>("set_mapping", kind, entries),
+  resetMapping: (kind: MappingKind) => call<Snapshot>("reset_mapping", kind),
+  setOptions: (options: Options) => call<Snapshot>("set_options", options),
+  resetOptions: () => call<Snapshot>("reset_options"),
+  pickOutputFolder: () => call<string | null>("pick_output_folder"),
+  write: (outputDir: string | null) => call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir),
 }

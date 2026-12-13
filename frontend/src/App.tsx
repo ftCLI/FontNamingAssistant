@@ -14,7 +14,10 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Search, TriangleAlert, X } from "lucide-react"
-import { api, ready, type Choice, type Field, type FontRow, type Snapshot } from "@/lib/api"
+import { api, ready, type Choice, type Field, type FontRow, type MappingEntry, type MappingKind, type Options, type Snapshot } from "@/lib/api"
+import { OptionsPage } from "@/pages/OptionsPage"
+import { StylesPage } from "@/pages/StylesPage"
+import { WriteDialog } from "@/pages/WriteDialog"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -73,6 +76,7 @@ const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
 ]
 const EMPTY: FontRow[] = []
 
+type Page = "fonts" | "styles" | "options"
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -91,6 +95,8 @@ export default function App() {
   const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>({ id: "file", desc: false })
   const [familyOpen, setFamilyOpen] = useState(false)
   const [rebuildOpen, setRebuildOpen] = useState(false)
+  const [writeOpen, setWriteOpen] = useState(false)
+  const [page, setPage] = useState<Page>("fonts")
 
   const run = useCallback(async (call: () => Promise<Snapshot | null>, done?: string) => {
     setBusy(true)
@@ -144,6 +150,19 @@ export default function App() {
   const recalc = (ids: number[], source: number) => run(() => api.recalc(ids, source), "Recalculated")
   const setChecked = (ids: number[], value: boolean) => run(() => api.setChecked(ids, value))
   const save = () => run(api.save, "Project saved in ftCLI_files")
+  const showError = (e: unknown) => setMessage({ text: e instanceof Error ? e.message : String(e), error: true })
+  /** Page edits that can be refused: false after showing why, so that the page puts its value back. */
+  const attempt = async (call: () => Promise<Snapshot>) => {
+    try {
+      setSnap(await call())
+      return true
+    } catch (e) {
+      showError(e)
+      return false
+    }
+  }
+  const setMapping = (kind: MappingKind, entries: MappingEntry[]) => attempt(() => api.setMapping(kind, entries))
+  const setOptions = (options: Options) => attempt(() => api.setOptions(options))
 
   const clickRow = (e: React.MouseEvent, id: number) => {
     if ((e.target as HTMLElement).closest("button,[role=checkbox],[role=menuitem]")) return
@@ -169,9 +188,9 @@ export default function App() {
       const typing = (e.target as HTMLElement).closest("input,textarea")
       // Escape closes an open menu or dialog first; the next one clears the selection.
       const layer = document.querySelector("[role=menu],[role=dialog]")
-      if (e.key === "Escape" && !typing && !layer) setSelected(new Set())
+      if (e.key === "Escape" && !typing && !layer && page === "fonts") setSelected(new Set())
       const mod = e.ctrlKey || e.metaKey
-      if (mod && e.key.toLowerCase() === "f") {
+      if (mod && e.key.toLowerCase() === "f" && page === "fonts") {
         e.preventDefault()
         document.getElementById("filter")?.focus()
       }
@@ -179,7 +198,7 @@ export default function App() {
         e.preventDefault()
         save()
       }
-      if (mod && e.key.toLowerCase() === "a" && !typing) {
+      if (mod && e.key.toLowerCase() === "a" && !typing && page === "fonts") {
         e.preventDefault()
         setSelected(new Set(visible.map((r) => r.id)))
       }
@@ -294,6 +313,27 @@ export default function App() {
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-4 border-b px-4 py-2.5">
         <span className="text-[15px] font-semibold">Font Naming Assistant</span>
+        <nav className="ml-4 flex gap-5 self-stretch">
+          {(
+            [
+              ["fonts", "Fonts", snap.rows.length],
+              ["styles", "Styles mapping", null],
+              ["options", "Naming options", null],
+            ] as const
+          ).map(([id, title, count]) => (
+            <button
+              key={id}
+              onClick={() => setPage(id)}
+              className={cn(
+                "-mb-2.5 flex items-center gap-1.5 border-b-2 pb-0.5 outline-none hover:text-foreground focus-visible:text-foreground",
+                page === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground",
+              )}
+            >
+              {title}
+              {count !== null && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+            </button>
+          ))}
+        </nav>
         <div className="flex-1" />
         <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
           {snap.folder}
@@ -324,6 +364,10 @@ export default function App() {
         </details>
       )}
 
+      {page === "styles" && <StylesPage snap={snap} onSet={setMapping} onReset={(kind) => run(() => api.resetMapping(kind))} />}
+      {page === "options" && <OptionsPage snap={snap} onSet={setOptions} onReset={() => run(api.resetOptions)} />}
+      {page === "fonts" && (
+      <>
       {/* While rows are selected, the filter row turns into the commands for them. */}
       <div className="flex h-12 shrink-0 items-center gap-2 px-4">
         {selectedIds.length ? (
@@ -459,8 +503,10 @@ export default function App() {
           </ContextMenuContent>
         )}
       </ContextMenu>
+      </>
+      )}
 
-      <footer className="flex items-center gap-4 px-4 py-2.5">
+      <footer className={cn("flex items-center gap-4 px-4 py-2.5", page !== "fonts" && "border-t")}>
         {snap.collisions.length ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -488,7 +534,11 @@ export default function App() {
         <Button variant="outline" onClick={save} disabled={busy}>
           Save project
         </Button>
-        <Button disabled title="Writing to the fonts comes in the next version of this app.">
+        <Button
+          onClick={() => setWriteOpen(true)}
+          disabled={busy || !checkedCount || snap.collisions.length > 0}
+          title={snap.collisions.length ? "Solve the name collisions first." : !checkedCount ? "Check the fonts to write." : undefined}
+        >
           Write {checkedCount} font{checkedCount === 1 ? "" : "s"}…
         </Button>
       </footer>
@@ -499,6 +549,14 @@ export default function App() {
         count={selectedIds.length}
         initial={selectedRows.every((r) => r.family === selectedRows[0]?.family) ? (selectedRows[0]?.family ?? "") : ""}
         onApply={(v) => edit(selectedIds, "family", v)}
+      />
+      <WriteDialog
+        open={writeOpen}
+        onOpenChange={setWriteOpen}
+        snap={snap}
+        count={checkedCount}
+        onWritten={setSnap}
+        onError={showError}
       />
       <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>
         <DialogContent>
