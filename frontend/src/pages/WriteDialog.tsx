@@ -150,7 +150,7 @@ function Report({ report }: { report: WriteReport }) {
       </div>
       <DialogFooter>
         <DialogClose asChild>
-          <Button>Close</Button>
+          <Button variant="outline">Close</Button>
         </DialogClose>
       </DialogFooter>
     </>

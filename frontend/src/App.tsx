@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, PanelRight, RotateCcw, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -30,6 +30,7 @@ import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
 import { DetailsPanel } from "@/pages/DetailsPanel"
 import { cn } from "@/lib/utils"
+import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -92,7 +93,7 @@ const EMPTY: FontRow[] = []
 type Page = "fonts" | "styles" | "options"
 /** The floating bar of the commands for the selected rows. */
 const barTone =
-  "flex items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground [&_button]:text-primary-foreground [&_button:hover]:bg-white/15 [&_button[data-state=open]]:bg-white/15 [&_svg]:text-primary-foreground/80"
+  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white [&_button:hover]:bg-white/15 [&_button[data-state=open]]:bg-white/15 [&_svg]:text-white/80"
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -274,7 +275,10 @@ export default function App() {
 
   if (!snap)
     return (
-      <div className="grid h-full place-items-center text-center">
+      <div className="relative grid h-full place-items-center text-center">
+        <div className="absolute top-2.5 right-4">
+          <ThemeSwitch />
+        </div>
         {!loading && (
           <div className="flex max-w-sm flex-col items-center gap-2">
             <FolderOpen className="mb-2 size-8 text-muted-foreground" strokeWidth={1.5} />
@@ -478,7 +482,7 @@ export default function App() {
               onClick={() => setPage(id)}
               className={cn(
                 "-mb-2.5 flex items-center gap-1.5 border-b-2 pb-0.5 outline-none hover:text-foreground focus-visible:text-foreground",
-                page === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground",
+                page === id ? "border-tab font-medium text-foreground" : "border-transparent text-muted-foreground",
               )}
             >
               {/* The medium weight of the open page is reserved, so the tabs never move. */}
@@ -493,6 +497,7 @@ export default function App() {
           ))}
         </nav>
         <div className="flex-1" />
+        <ThemeSwitch />
         <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
           {snap.folder}
         </span>
@@ -546,11 +551,11 @@ export default function App() {
                 className="h-8 pl-8"
               />
             </div>
-            <Button variant={onlyChanged ? "default" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
+            <Button variant={onlyChanged ? "selected" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
               Only changed
             </Button>
             <Button
-              variant={grouped ? "default" : "outline"}
+              variant={grouped ? "selected" : "outline"}
               size="sm"
               onClick={() => {
                 setSortBy({ id: grouped ? "family" : "file", desc: false })
@@ -573,7 +578,7 @@ export default function App() {
               <RotateCcw /> Rebuild from fonts
             </Button>
             <Button
-              variant={detailsOpen ? "default" : "outline"}
+              variant={detailsOpen ? "selected" : "outline"}
               size="sm"
               onClick={() => setDetailsOpen((v) => !v)}
               title="Show or hide the details of the font clicked last (Ctrl+I)"
@@ -911,5 +916,39 @@ function FamilyDialog(props: {
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+
+const THEMES: [ThemeMode, string, typeof Sun][] = [
+  ["system", "System", Monitor],
+  ["light", "Light", Sun],
+  ["dark", "Dark", Moon],
+]
+
+/** Light, dark or as the system: three small buttons joined in one frame. */
+function ThemeSwitch() {
+  const [mode, setMode] = useState<ThemeMode>(themeMode)
+  return (
+    <div className="flex h-8 border" role="radiogroup" aria-label="Theme">
+      {THEMES.map(([value, label, Icon]) => (
+        <button
+          key={value}
+          role="radio"
+          aria-checked={mode === value}
+          title={`${label} theme`}
+          onClick={() => {
+            setThemeMode(value)
+            setMode(value)
+          }}
+          className={cn(
+            "grid w-8 place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            mode === value && "bg-pressed text-foreground",
+          )}
+        >
+          <Icon className="size-4" />
+        </button>
+      ))}
+    </div>
   )
 }
