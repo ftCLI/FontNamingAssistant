@@ -3,10 +3,9 @@
 from pathlib import Path
 
 from foundrytools_cli.lib.assistant.fonts_data import FontRow
-from foundrytools_cli.lib.assistant.naming import NamingOptions
 from PySide6.QtCore import QObject, Signal
 
-from font_naming_assistant.project.state import ProjectState, Source
+from font_naming_assistant.project.state import ProjectState, Source, default_options
 
 
 class ProjectSession(QObject):
@@ -62,7 +61,7 @@ class ProjectSession(QObject):
         project.save_styles_mapping(state.mapping)
         project.save_rows(state.rows)
         written = [project.styles_mapping_file, project.fonts_data_file]
-        if state.options != NamingOptions() or project.options_file.exists():
+        if state.options != default_options() or project.options_file.exists():
             written.append(project.save_options(state.options))
         state.has_mapping_file = True
         state.source = Source.SAVED

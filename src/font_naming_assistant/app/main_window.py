@@ -20,8 +20,10 @@ from PySide6.QtWidgets import (
 
 from font_naming_assistant.project.fonts_page import FontsPage
 from font_naming_assistant.project.loader import ProjectLoader
+from font_naming_assistant.project.options_page import OptionsPage
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, Source
+from font_naming_assistant.project.styles_page import StylesPage
 from font_naming_assistant.widgets.controls import DropZone, ElidedLabel, FolderSplitButton
 
 APP_TITLE = "Font Naming Assistant"
@@ -67,18 +69,6 @@ def ask_unsaved(parent: QWidget) -> str:
         buttons.Save,
     )
     return {buttons.Save: SAVE, buttons.Discard: DISCARD}.get(answer, CANCEL)
-
-
-def placeholder(text: str) -> QWidget:
-    """A page that is not built yet."""
-    page = QWidget()
-    layout = QVBoxLayout(page)
-    label = QLabel(text)
-    label.setObjectName("placeholder")
-    layout.addStretch()
-    layout.addWidget(label)
-    layout.addStretch()
-    return page
 
 
 class MainWindow(QMainWindow):
@@ -134,9 +124,12 @@ class MainWindow(QMainWindow):
         self.session.dirty_changed.connect(self._on_dirty_changed)
         self.session.changed.connect(self._update_status)
         self.fonts_page = FontsPage(self.session)
-        self.tabs.addTab(self.fonts_page, PAGES[0][1])
-        for _, title in PAGES[1:]:
-            self.tabs.addTab(placeholder(f"{title}: coming soon"), title)
+        self.styles_page = StylesPage(self.session)
+        self.options_page = OptionsPage(self.session)
+        for page, (_, title) in zip(
+            (self.fonts_page, self.styles_page, self.options_page), PAGES, strict=True
+        ):
+            self.tabs.addTab(page, title)
         self.loader = ProjectLoader(self)
         self.loader.progress.connect(self.status_label.setText)
         self.loader.loaded.connect(self._on_loaded)
