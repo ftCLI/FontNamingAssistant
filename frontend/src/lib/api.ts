@@ -94,8 +94,20 @@ async function call<T>(name: string, ...args: unknown[]): Promise<T> {
 
 /** Resolves when the Python side can be called. */
 export function ready(): Promise<void> {
-  if (inBrowser() || window.pywebview?.api) return Promise.resolve()
-  return new Promise((resolve) => window.addEventListener("pywebviewready", () => resolve(), { once: true }))
+  // pywebview creates window.pywebview.api empty, then fills it and fires "pywebviewready":
+  // wait for the functions themselves, not for the object.
+  const filled = () => typeof window.pywebview?.api?.initial === "function"
+  if (inBrowser() || filled()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      if (!filled()) return
+      window.removeEventListener("pywebviewready", done)
+      clearInterval(timer)
+      resolve()
+    }
+    window.addEventListener("pywebviewready", done)
+    const timer = setInterval(done, 50)
+  })
 }
 
 export const isBrowserMode = inBrowser
