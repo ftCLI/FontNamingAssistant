@@ -93,7 +93,10 @@ const EMPTY: FontRow[] = []
 type Page = "fonts" | "styles" | "options"
 /** The floating bar of the commands for the selected rows. */
 const barTone =
-  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white [&_button:hover]:bg-white/15 [&_button[data-state=open]]:bg-white/15 [&_svg]:text-white/80"
+  // The ghost buttons inside take the bar's colours in every state (hover, focus, open menu).
+  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white! [&_button]:bg-transparent! [&_button:hover]:bg-white/15! [&_button:focus-visible]:bg-white/15! [&_button[data-state=open]]:bg-white/15! [&_svg]:text-white/80!"
+/** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
+const fromLabel = (label: string) => (/^(CFF|PostScript)/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1))
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -451,7 +454,7 @@ export default function App() {
         <DropdownMenuContent align="start">
           {snap.choices.recalc.map(([v, l]) => (
             <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-              From {l.charAt(0).toLowerCase() + l.slice(1)}
+              From {fromLabel(l)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -662,7 +665,7 @@ export default function App() {
                     <ContextMenuSubContent>
                       {snap.choices.recalc.map(([v, l]) => (
                         <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                          From {l.charAt(0).toLowerCase() + l.slice(1)}
+                          From {fromLabel(l)}
                         </ContextMenuItem>
                       ))}
                     </ContextMenuSubContent>
