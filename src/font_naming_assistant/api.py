@@ -174,7 +174,8 @@ class Api:
         """
         with self._lock:
             state = self._require()
-            assert self._opened is not None
+            if self._opened is None:
+                raise RuntimeError("No fonts folder is open.")
             for file, content in self._opened_files.items():
                 if content is None:
                     file.unlink(missing_ok=True)
