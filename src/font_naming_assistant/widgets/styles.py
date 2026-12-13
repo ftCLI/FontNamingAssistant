@@ -946,8 +946,10 @@ QLabel#navText:disabled, QLabel#navCount:disabled {
     color: $text_disabled;
 }
 QLabel#collisionStatus {
-    border-radius: $radius_full_badge;
-    padding: 4px 10px;
+    /* Qt draws square corners when the radius is more than half the height. */
+    border-radius: $radius_md;
+    padding: 4px 12px;
+    min-height: 20px;
 }
 QLabel#collisionStatus[state="ok"] {
     background: $success_bg;
