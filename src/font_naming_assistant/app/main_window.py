@@ -1,13 +1,17 @@
 """The main window: a bar with the fonts folder, then the drop zone or the project tabs."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
+from PySide6.QtGui import QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
     QFileDialog,
     QHBoxLayout,
     QLabel,
     QMainWindow,
+    QMessageBox,
+    QPushButton,
     QStackedWidget,
     QTabWidget,
     QVBoxLayout,
@@ -16,6 +20,7 @@ from PySide6.QtWidgets import (
 
 from font_naming_assistant.project.fonts_page import FontsPage
 from font_naming_assistant.project.loader import ProjectLoader
+from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, Source
 from font_naming_assistant.widgets.controls import DropZone, ElidedLabel, FolderSplitButton
 
@@ -47,6 +52,23 @@ class FolderDropZone(DropZone):
     FORMATS = ("TTF", "OTF", "WOFF", "WOFF2")
 
 
+#: The answers to "save the changes?": save, discard, or cancel what was being done.
+SAVE, DISCARD, CANCEL = "save", "discard", "cancel"
+
+
+def ask_unsaved(parent: QWidget) -> str:
+    """Ask what to do with unsaved changes (replaced in tests)."""
+    buttons = QMessageBox.StandardButton
+    answer = QMessageBox.question(
+        parent,
+        APP_TITLE,
+        "The project has unsaved changes. Save them?",
+        buttons.Save | buttons.Discard | buttons.Cancel,
+        buttons.Save,
+    )
+    return {buttons.Save: SAVE, buttons.Discard: DISCARD}.get(answer, CANCEL)
+
+
 def placeholder(text: str) -> QWidget:
     """A page that is not built yet."""
     page = QWidget()
@@ -65,8 +87,9 @@ class MainWindow(QMainWindow):
     #: The fonts folder and whether its subfolders are included.
     folder_opened = Signal(Path, bool)
 
-    def __init__(self) -> None:
+    def __init__(self, ask_unsaved: Callable[[QWidget], str] = ask_unsaved) -> None:
         super().__init__()
+        self._ask_unsaved = ask_unsaved
         self.setWindowTitle(APP_TITLE)
         self.resize(1200, 760)
         self._folder: Path | None = None
@@ -90,16 +113,30 @@ class MainWindow(QMainWindow):
         self.status_label = QLabel()
         self.status_label.setObjectName("projectStatus")
         bar_layout.addWidget(self.status_label)
+        self.save_button = QPushButton("Save project")
+        self.save_button.setProperty("runAction", True)
+        self.save_button.setProperty("runPrimary", True)
+        self.save_button.setShortcut(QKeySequence.StandardKey.Save)
+        shortcut = QKeySequence(QKeySequence.StandardKey.Save).toString()
+        self.save_button.setToolTip(
+            f"Save the rows, the styles mapping and the options in ftCLI_files ({shortcut}). "
+            "The fonts are not changed."
+        )
+        self.save_button.setEnabled(False)
+        self.save_button.clicked.connect(self.save)
+        bar_layout.addWidget(self.save_button)
 
         self.drop_zone = FolderDropZone()
         self.drop_zone.paths_dropped.connect(self._on_dropped)
         self.tabs = QTabWidget()
         self.tabs.setDocumentMode(True)
-        self.fonts_page = FontsPage()
+        self.session = ProjectSession(self)
+        self.session.dirty_changed.connect(self._on_dirty_changed)
+        self.session.changed.connect(self._update_status)
+        self.fonts_page = FontsPage(self.session)
         self.tabs.addTab(self.fonts_page, PAGES[0][1])
         for _, title in PAGES[1:]:
             self.tabs.addTab(placeholder(f"{title}: coming soon"), title)
-        self.state: ProjectState | None = None
         self.loader = ProjectLoader(self)
         self.loader.progress.connect(self.status_label.setText)
         self.loader.loaded.connect(self._on_loaded)
@@ -128,8 +165,41 @@ class MainWindow(QMainWindow):
     def recursive(self) -> bool:
         return self._recursive
 
+    @property
+    def state(self) -> ProjectState | None:
+        return self.session.state
+
+    def save(self) -> bool:
+        """Save the project files; False if they could not be written."""
+        if self.state is None:
+            return False
+        try:
+            written = self.session.save()
+        except OSError as e:
+            QMessageBox.warning(self, APP_TITLE, f"Cannot save the project: {e}")
+            return False
+        self.status_label.setToolTip("\n".join(f"Saved {f}" for f in written))
+        return True
+
+    def confirm_leave(self) -> bool:
+        """Whether the open project can be closed: no unsaved changes, or saved or discarded."""
+        if not self.session.dirty:
+            return True
+        answer = self._ask_unsaved(self)
+        if answer == SAVE:
+            return self.save()
+        return answer == DISCARD
+
+    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802
+        if self.confirm_leave():
+            event.accept()
+        else:
+            event.ignore()
+
     def open_folder(self, folder: Path, recursive: bool = False) -> None:
         """Open a fonts folder (a font file opens its folder)."""
+        if not self.confirm_leave():
+            return
         folder = folder.parent if folder.is_file() else folder
         self._folder = folder.resolve()
         self._recursive = recursive
@@ -137,7 +207,8 @@ class MainWindow(QMainWindow):
         self.folder_label.setText(f"{self._folder}{suffix}")
         self.folder_label.setToolTip(str(self._folder))
         self.setWindowTitle(f"{self._folder.name} · {APP_TITLE}")
-        self.state = None
+        self.session.set_state(None)
+        self.save_button.setEnabled(False)
         self.status_label.setText("Opening…")
         self.status_label.setToolTip("")
         self.drop_zone.set_scanning(True)
@@ -146,12 +217,21 @@ class MainWindow(QMainWindow):
         self.loader.load(self._folder, recursive)
 
     def _on_loaded(self, state: ProjectState) -> None:
-        self.state = state
         self.drop_zone.set_scanning(False)
-        self.fonts_page.set_state(state)
-        self.status_label.setText(status_text(state))
+        self.session.set_state(state)
+        self.save_button.setEnabled(True)
+        self._update_status()
         self.status_label.setToolTip("\n".join(state.errors))
         self.stack.setCurrentWidget(self.tabs)
+
+    def _update_status(self) -> None:
+        if self.state is not None:
+            self.status_label.setText(status_text(self.state))
+
+    def _on_dirty_changed(self, dirty: bool) -> None:
+        if self._folder is not None:
+            mark = "• " if dirty else ""
+            self.setWindowTitle(f"{mark}{self._folder.name} · {APP_TITLE}")
 
     def _on_failed(self, message: str) -> None:
         self.drop_zone.set_scanning(False)

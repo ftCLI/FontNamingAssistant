@@ -4,7 +4,16 @@ import pytest
 from pytestqt.qtbot import QtBot
 
 from font_naming_assistant import __main__ as entry
-from font_naming_assistant.app.main_window import APP_TITLE, NO_FOLDER, PAGES, MainWindow
+from font_naming_assistant.app.main_window import (
+    APP_TITLE,
+    CANCEL,
+    DISCARD,
+    NO_FOLDER,
+    PAGES,
+    SAVE,
+    MainWindow,
+)
+from font_naming_assistant.project.rows_model import FAMILY
 
 
 def test_starts_with_the_drop_zone(qtbot: QtBot) -> None:
@@ -62,3 +71,45 @@ def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit):
         entry.main(["--version"])
     assert "font-naming-assistant" in capsys.readouterr().out
+
+
+def _open(qtbot: QtBot, window: MainWindow, folder: Path) -> None:
+    with qtbot.waitSignal(window.loader.loaded, timeout=20000):
+        window.open_folder(folder)
+
+
+def test_save_and_unsaved_changes(qtbot: QtBot, tmp_path: Path) -> None:
+    answers: list[str] = []
+    window = MainWindow(ask_unsaved=lambda _: answers.pop(0))
+    qtbot.addWidget(window)
+    _open(qtbot, window, tmp_path)
+    assert window.save_button.isEnabled()
+    assert window.state is not None and not window.session.dirty
+
+    window.session.mark_changed()
+    assert window.windowTitle().startswith("• ")
+    # Cancel keeps the project open; discard lets it go.
+    answers.append(CANCEL)
+    assert not window.confirm_leave()
+    answers.append(DISCARD)
+    assert window.confirm_leave()
+    # Save writes the project files.
+    answers.append(SAVE)
+    assert window.confirm_leave()
+    assert (tmp_path / "ftCLI_files" / "fonts_data.json").exists()
+    assert not window.session.dirty
+    assert not window.windowTitle().startswith("• ")
+    assert "Project in ftCLI_files" in window.status_label.text()
+
+
+def test_opening_another_folder_can_be_cancelled(qtbot: QtBot, tmp_path: Path) -> None:
+    first, second = tmp_path / "a", tmp_path / "b"
+    first.mkdir()
+    second.mkdir()
+    window = MainWindow(ask_unsaved=lambda _: CANCEL)
+    qtbot.addWidget(window)
+    _open(qtbot, window, first)
+    window.fonts_page.model.edited.emit()
+    window.open_folder(second)
+    assert window.folder == first.resolve()
+    assert FAMILY  # the rows model is wired to the window's session

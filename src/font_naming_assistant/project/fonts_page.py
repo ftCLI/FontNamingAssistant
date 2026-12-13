@@ -1,11 +1,19 @@
 """The Fonts tab: the table of the rows and, for the current row, the preview of the names."""
 
+import copy
+from collections.abc import Callable
+
+from foundrytools_cli.lib.assistant.fonts_data import SOURCES, FontRow
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
+    QMenu,
+    QMessageBox,
+    QPushButton,
     QSplitter,
     QTableView,
     QTableWidget,
@@ -14,12 +22,22 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from font_naming_assistant.project.delegate import RowsDelegate
 from font_naming_assistant.project.rows_model import SELECTED, RowsModel
+from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, preview_lines
+from font_naming_assistant.project.tasks import run_in_thread
 from font_naming_assistant.widgets.styles import colors
 
 PREVIEW_HEADERS = ("", "Now", "After writing")
 NO_ROW = "Select a font to preview its names."
+REBUILD_QUESTION = "Rebuild all the rows from the fonts? The changes made to the rows are lost."
+
+
+def ask(parent: QWidget, question: str) -> bool:
+    """Ask a yes/no question (replaced in tests)."""
+    answer = QMessageBox.question(parent, "Font Naming Assistant", question)
+    return answer == QMessageBox.StandardButton.Yes
 
 
 class PreviewPanel(QWidget):
@@ -90,16 +108,27 @@ class PreviewPanel(QWidget):
 
 
 class FontsPage(QWidget):
-    """The rows of the project; the preview follows the current row."""
+    """The rows of the project; the preview follows the current row.
 
-    def __init__(self) -> None:
+    Editing a cell of a selected row changes all the selected rows (the highlighted lines, not
+    the check boxes, which choose the fonts to write).
+    """
+
+    def __init__(self, session: ProjectSession, ask: Callable[[QWidget, str], bool] = ask) -> None:
         super().__init__()
-        self._state: ProjectState | None = None
+        self.session = session
+        self._ask = ask
         self._shown: int | None = None
         self.model = RowsModel()
         self.table = QTableView()
         self.table.setObjectName("rowsTable")
         self.table.setModel(self.model)
+        self.table.setItemDelegate(RowsDelegate(self.selected_rows, self.table))
+        self.table.setEditTriggers(
+            QAbstractItemView.EditTrigger.DoubleClicked
+            | QAbstractItemView.EditTrigger.EditKeyPressed
+            | QAbstractItemView.EditTrigger.AnyKeyPressed
+        )
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.verticalHeader().setVisible(False)
@@ -112,6 +141,39 @@ class FontsPage(QWidget):
         header.resizeSection(SELECTED, 28)
         self.table.selectionModel().selectionChanged.connect(self._on_selection)
         self.table.selectionModel().currentChanged.connect(self._on_selection)
+        self.model.edited.connect(self.session.mark_changed)
+
+        self.check_all_button = QPushButton("Check all")
+        self.check_all_button.setToolTip("Write all the fonts")
+        self.check_all_button.clicked.connect(lambda: self.set_checked(True))
+        self.check_none_button = QPushButton("Check none")
+        self.check_none_button.setToolTip("Write none of the fonts")
+        self.check_none_button.clicked.connect(lambda: self.set_checked(False))
+        self.recalc_button = QPushButton("Recalculate from…")
+        self.recalc_button.setToolTip(
+            "Rebuild the style words of the checked fonts from a name of the font"
+        )
+        self.recalc_menu = QMenu(self.recalc_button)
+        for source, label in SOURCES.items():
+            action = self.recalc_menu.addAction(label)
+            action.triggered.connect(lambda _=False, s=source: self.recalc(s))
+        self.recalc_button.setMenu(self.recalc_menu)
+        self.rebuild_button = QPushButton("Rebuild from fonts")
+        self.rebuild_button.setToolTip("Read all the rows again from the fonts")
+        self.rebuild_button.clicked.connect(self.rebuild)
+        self.busy_label = QLabel()
+        self.busy_label.setObjectName("projectStatus")
+        toolbar = QHBoxLayout()
+        toolbar.setContentsMargins(0, 0, 0, 8)
+        for button in (
+            self.check_all_button,
+            self.check_none_button,
+            self.recalc_button,
+            self.rebuild_button,
+        ):
+            toolbar.addWidget(button)
+        toolbar.addWidget(self.busy_label, stretch=1)
+
         self.collisions = QLabel()
         self.collisions.setObjectName("collisionsBanner")
         self.collisions.setWordWrap(True)
@@ -125,34 +187,120 @@ class FontsPage(QWidget):
         splitter.setChildrenCollapsible(False)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 8, 0, 0)
+        layout.addLayout(toolbar)
         layout.addWidget(self.collisions)
         layout.addWidget(splitter, stretch=1)
 
+        self.session.state_replaced.connect(self._on_state_replaced)
+        self.session.changed.connect(self.refresh)
+        self._set_busy("")
+
     @property
     def state(self) -> ProjectState | None:
-        return self._state
+        return self.session.state
 
-    def set_state(self, state: ProjectState) -> None:
-        self._state = state
-        self.model.set_rows(state.rows)
+    def selected_rows(self) -> list[int]:
+        """The rows highlighted in the table."""
+        return sorted(i.row() for i in self.table.selectionModel().selectedRows())
+
+    def set_checked(self, checked: bool) -> None:
+        self.model.apply(range(self.model.rowCount()), SELECTED, checked)
+
+    def recalc(self, source: int) -> None:
+        """Rebuild the style words of the checked rows from a string of their font."""
+        state = self.state
+        if state is None:
+            return
+        rows = copy.deepcopy(state.rows)
+        errors: list[str] = []
+
+        def work() -> list[FontRow]:
+            state.project.recalc_rows(
+                rows, source, state.mapping, on_error=lambda f, e: errors.append(f"{f}: {e}")
+            )
+            return rows
+
+        self._run(work, errors)
+
+    def rebuild(self) -> None:
+        """Read all the rows again from the fonts, after asking."""
+        state = self.state
+        if state is None or not self._ask(self, REBUILD_QUESTION):
+            return
+        errors: list[str] = []
+
+        def work() -> list[FontRow]:
+            return state.project.scan_rows(
+                state.mapping, on_error=lambda f, e: errors.append(f"{f}: {e}")
+            )
+
+        self._run(work, errors)
+
+    def _run(self, work: Callable[[], list[FontRow]], errors: list[str]) -> None:
+        self._set_busy("Reading the fonts…")
+
+        def done(rows: list[FontRow]) -> None:
+            self._set_busy("")
+            self.session.replace_rows(rows)
+            if errors:
+                self.busy_label.setText(f"{len(errors)} font(s) could not be read")
+                self.busy_label.setToolTip("\n".join(errors))
+
+        def failed(message: str) -> None:
+            self._set_busy("")
+            self.busy_label.setText(message)
+
+        run_in_thread(work, done, failed, self)
+
+    def _set_busy(self, text: str) -> None:
+        self.busy_label.setText(text)
+        self.busy_label.setToolTip("")
+        enabled = not text and self.state is not None
+        for button in (self.recalc_button, self.rebuild_button):
+            button.setEnabled(enabled)
+
+    def _on_state_replaced(self) -> None:
+        state = self.state
+        self.model.set_rows(state.rows if state else [])
+        if state is not None:
+            self.model.mapping = state.mapping
         self._shown = None
         self.preview.clear()
+        self._set_busy("")
+        self.refresh()
+        if state is not None and state.rows:
+            self.table.selectRow(0)
+
+    def refresh(self) -> None:
+        """Show the rows, the collisions and the preview again after a change."""
+        state = self.state
+        if state is None:
+            self.collisions.hide()
+            return
+        if self.model.rows is not state.rows or self.model.rowCount() != len(state.rows):
+            self.model.set_rows(state.rows)
+        else:
+            last = self.model.columnCount() - 1
+            self.model.dataChanged.emit(
+                self.model.index(0, 0), self.model.index(self.model.rowCount() - 1, last)
+            )
+        self.model.mapping = state.mapping
         collisions = state.project.find_collisions(state.rows, state.options)
         self.collisions.setText(
             "Names that would collide (nothing is written while there are any):\n"
             + "\n".join(f"• {c}" for c in collisions)
         )
         self.collisions.setVisible(bool(collisions))
-        if state.rows:
-            self.table.selectRow(0)
+        self._shown = None
+        self._on_selection()
 
     def _on_selection(self, *_: object) -> None:
         current = self.table.selectionModel().currentIndex()
-        row = current.row() if self._state is not None and current.isValid() else None
+        row = current.row() if self.state is not None and current.isValid() else None
         if row == self._shown:
             return
         self._shown = row
-        if self._state is None or row is None:
+        if self.state is None or row is None:
             self.preview.clear()
         else:
-            self.preview.show_row(self._state, row)
+            self.preview.show_row(self.state, row)
