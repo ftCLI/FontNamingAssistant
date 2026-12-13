@@ -4,10 +4,9 @@ from pathlib import Path
 import pytest
 from foundrytools_cli.lib.assistant.fonts_data import SOURCE_FILE_NAME
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QStyleOptionViewItem, QWidget
+from PySide6.QtWidgets import QWidget
 from pytestqt.qtbot import QtBot
 
-from font_naming_assistant.project.delegate import RowsDelegate
 from font_naming_assistant.project.fonts_page import FontsPage
 from font_naming_assistant.project.loader import ProjectLoader
 from font_naming_assistant.project.rows_model import (
@@ -83,33 +82,54 @@ def test_only_changed_filter(qtbot: QtBot, fonts_folder: Path) -> None:
     assert page.visible_rows() == [0, 1, 2]
 
 
-def test_delegate_applies_to_all_selected_rows(qtbot: QtBot, fonts_folder: Path) -> None:
+def _pick(menu: object, label: str) -> None:
+    from PySide6.QtWidgets import QMenu
+
+    assert isinstance(menu, QMenu)
+    action = next(a for a in menu.actions() if a.text() == label)
+    action.trigger()
+
+
+def test_choices_menu_applies_to_all_selected_rows(qtbot: QtBot, fonts_folder: Path) -> None:
     page = make_page(qtbot, fonts_folder)
-    page.select_fonts([0, 1, 2])
-    delegate = page.table.itemDelegate()
-    assert isinstance(delegate, RowsDelegate)
-    parent = QWidget()
-    qtbot.addWidget(parent)
-
-    index = page.model.index_of(0, WEIGHT)
-    combo = delegate.createEditor(parent, QStyleOptionViewItem(), index)
-    assert isinstance(combo, QComboBox)
-    delegate.setEditorData(combo, index)
-    assert combo.currentData() == 700
-    combo.setCurrentIndex(combo.findData(300))
-    delegate.setModelData(combo, page.model, index)
+    menu = page.choices_menu([0, 1, 2], WEIGHT)
+    labels = [a.text() for a in menu.actions()]
+    assert "300 · Light (Lt)" in labels
+    # 700 and 400: no value is marked as the current one.
+    assert not any(a.font().bold() for a in menu.actions())
+    _pick(menu, "300 · Light (Lt)")
     assert {(r.us_weight_class, r.weight) for r in page.model.rows} == {(300, "Light")}
-
-    # A row outside the selection changes alone.
-    page.select_fonts([0])
-    index = page.model.index_of(2, SLOPE)
-    combo = delegate.createEditor(parent, QStyleOptionViewItem(), index)
-    assert isinstance(combo, QComboBox)
-    combo.setCurrentIndex(combo.findData("oblique"))
-    delegate.setModelData(combo, page.model, index)
+    assert page.session.dirty
+    menu = page.choices_menu([0], WEIGHT)
+    current = [a.text() for a in menu.actions() if a.font().bold()]
+    assert current == ["300 · Light (Lt)"]
+    _pick(page.choices_menu([2], SLOPE), "Oblique")
     rows = page.model.rows
     assert rows[2].is_oblique and rows[2].slope == "Oblique"
     assert not rows[0].is_oblique
+
+
+def test_click_on_a_value_opens_its_menu_for_the_selection(
+    qtbot: QtBot, fonts_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from PySide6.QtWidgets import QMenu
+
+    page = make_page(qtbot, fonts_folder)
+    page.resize(1100, 500)
+    page.show()
+    qtbot.waitExposed(page)
+    opened: list[list[str]] = []
+
+    def fake_exec(menu: QMenu, _position: object) -> None:
+        opened.append([a.text() for a in menu.actions()])
+
+    monkeypatch.setattr(page, "exec_menu", fake_exec)
+    page.select_fonts([1, 2])
+    cell = page.table.visualRect(page.model.index_of(2, WEIGHT))
+    qtbot.mouseClick(page.table.viewport(), Qt.MouseButton.LeftButton, pos=cell.center())
+    assert opened and "400 · Regular (Rg)" in opened[0]
+    # The click did not change the selected rows.
+    assert page.selected_rows() == [1, 2]
 
 
 def test_select_all_is_tri_state_and_follows_the_filter(qtbot: QtBot, fonts_folder: Path) -> None:
@@ -245,16 +265,15 @@ def test_selection_bar_edits_all_the_selected_rows(qtbot: QtBot, fonts_folder: P
     bar = page.bar
     page.select_fonts([1])
     assert bar.isVisible() and bar.count.text() == "1 selected"
-    assert bar.combos[WEIGHT].currentData() == 400
+    weight = bar.choice_buttons[WEIGHT]
+    assert weight.text() == "400 · Regular (Rg)"
     page.select_fonts([0, 1, 2])
     assert bar.count.text() == "3 selected"
-    weight = bar.combos[WEIGHT]
-    assert weight.currentIndex() == -1  # 700 and 400: the placeholder shows
-    weight.setCurrentIndex(weight.findData(600))
-    weight.activated.emit(weight.currentIndex())
+    assert weight.text() == "Weight"  # 700 and 400: the placeholder shows
+    _pick(page.choices_menu(page.selected_rows(), WEIGHT), "600 · SemiBold (SBd)")
     assert {r.us_weight_class for r in page.model.rows} == {600}
     assert page.session.dirty
-    assert weight.currentData() == 600
+    assert weight.text() == "600 · SemiBold (SBd)"
     bar.close_button.click()
     assert page.selected_rows() == [] and bar.isHidden()
 

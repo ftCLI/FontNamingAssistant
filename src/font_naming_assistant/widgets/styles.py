@@ -1366,6 +1366,19 @@ QMenu::separator {
     background: $border;
     margin: 4px 8px;
 }
+QMenu#choicesMenu {
+    border: 1px solid $popup_border;
+    border-radius: $radius_lg;
+    padding: 4px;
+}
+QMenu#choicesMenu::item {
+    padding: 6px 28px 6px 28px;
+    border-radius: $radius_sm;
+}
+QMenu#choicesMenu::item:selected {
+    background: $accent_tint;
+    color: $text;
+}
 QMenu::indicator {
     width: 14px;
     height: 14px;

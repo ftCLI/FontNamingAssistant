@@ -8,7 +8,9 @@ from PySide6.QtCore import (
     QEvent,
     QModelIndex,
     QPersistentModelIndex,
+    QPointF,
     QRect,
+    QSize,
     Qt,
     QTimer,
 )
@@ -64,6 +66,29 @@ def _is_group(index: Index) -> bool:
     return bool(index.data(GROUP_ROLE))
 
 
+def choices(column: int, mapping: StylesMapping) -> list[tuple[str, object]]:
+    """(label, value) of the values of a width, weight, slope or optical size column."""
+    if column == WIDTH:
+        return [
+            (f"{v} · {words(long, short)}", v)
+            for v, (short, long) in sorted(mapping.widths.items())
+        ]
+    if column == WEIGHT:
+        return [
+            (f"{v} · {words(long, short)}", v)
+            for v, (short, long) in sorted(mapping.weights.items())
+        ]
+    if column == SLOPE:
+        return [(label, key) for key, label in SLOPES.items()]
+    if column == OPTICAL:
+        return [(long, long) for _short, long in mapping.optical_sizes]
+    return []
+
+
+#: Room on the right of a cell with a menu of values, for its arrow.
+ARROW_ROOM = 22
+
+
 def fill_choices(combo: QComboBox, column: int, mapping: StylesMapping) -> None:
     """The choices of the editor of a width, weight, slope or optical size column."""
     if column == WIDTH:
@@ -88,9 +113,15 @@ class RowsDelegate(QStyledItemDelegate):
         applied to all of them.
     """
 
-    def __init__(self, selected_rows: Callable[[], list[int]], parent: QWidget | None = None):
+    def __init__(
+        self,
+        selected_rows: Callable[[], list[int]],
+        parent: QWidget | None = None,
+        hovered: Callable[[], tuple[int, int] | None] | None = None,
+    ):
         super().__init__(parent)
         self._selected_rows = selected_rows
+        self._hovered = hovered
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
         if _is_group(index):
@@ -99,8 +130,54 @@ class RowsDelegate(QStyledItemDelegate):
             self._paint_check(painter, option, index)
         elif index.column() == NAME:
             self._paint_names(painter, option, index)
+        elif index.column() in (WIDTH, WEIGHT, SLOPE, OPTICAL):
+            self._paint_choice(painter, option, index)
         else:
             super().paint(painter, option, index)
+
+    def sizeHint(self, option: QStyleOptionViewItem, index: Index) -> QSize:  # noqa: N802
+        size = super().sizeHint(option, index)
+        if index.column() in (WIDTH, WEIGHT, SLOPE, OPTICAL) and not _is_group(index):
+            size.setWidth(size.width() + ARROW_ROOM)
+        return size
+
+    def _paint_choice(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        """A value picked from a menu: a field shows under the pointer, with its arrow."""
+        self._background(painter, option, index)
+        palette = colors()
+        rect = QRect(option.rect)  # type: ignore[attr-defined]
+        state = option.state  # type: ignore[attr-defined]
+        if self._hovered is not None:
+            model = index.model()
+            font = model.font_index(index) if isinstance(model, RowsModel) else None
+            hovered = self._hovered() == (font, index.column())
+        else:
+            hovered = bool(state & QStyle.StateFlag.State_MouseOver)
+        painter.save()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        field = rect.adjusted(2, 5, -4, -5)
+        if hovered:
+            painter.setPen(QPen(QColor(palette.border_strong), 1))
+            painter.setBrush(QColor(palette.surface))
+            painter.drawRoundedRect(field, 6, 6)
+        text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        metrics = QFontMetrics(option.font)  # type: ignore[attr-defined]
+        text_rect = field.adjusted(8, 0, -ARROW_ROOM, 0)
+        painter.setFont(option.font)  # type: ignore[attr-defined]
+        painter.setPen(QColor(palette.text))
+        painter.drawText(
+            text_rect,
+            Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft,
+            metrics.elidedText(text, Qt.TextElideMode.ElideRight, text_rect.width()),
+        )
+        if hovered or state & QStyle.StateFlag.State_Selected:
+            # A small chevron, drawn: the same on every platform.
+            painter.setPen(QPen(QColor(palette.text_muted), 1.4))
+            cx, cy = field.right() - 11, field.center().y()
+            painter.drawPolyline(
+                [QPointF(cx - 4, cy - 2), QPointF(cx, cy + 2), QPointF(cx + 4, cy - 2)]
+            )
+        painter.restore()
 
     def _background(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> QStyle:
         opt = QStyleOptionViewItem(option)

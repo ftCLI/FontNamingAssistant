@@ -8,11 +8,11 @@ import copy
 from collections.abc import Callable
 
 from foundrytools_cli.lib.assistant.fonts_data import SOURCES, FontRow
-from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, Qt
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QSize, Qt
+from PySide6.QtGui import QAction, QIcon, QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
-    QComboBox,
     QFrame,
     QHBoxLayout,
     QHeaderView,
@@ -28,7 +28,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from font_naming_assistant.project.delegate import CHECK_COLUMN_WIDTH, RowsDelegate, fill_choices
+from font_naming_assistant.project.delegate import CHECK_COLUMN_WIDTH, RowsDelegate, choices
 from font_naming_assistant.project.edits import slope_of
 from font_naming_assistant.project.rows_model import (
     FAMILY,
@@ -45,10 +45,16 @@ from font_naming_assistant.project.rows_model import (
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import NamesCache, ProjectState, colliding_rows
 from font_naming_assistant.project.tasks import run_in_thread
+from font_naming_assistant.widgets.icons import render_icon
+from font_naming_assistant.widgets.styles import colors
 
 REBUILD_QUESTION = "Rebuild all the rows from the fonts? The changes made to the rows are lost."
 #: The columns the selection bar edits, with the text shown when the selected rows differ.
 BAR_COLUMNS = {WIDTH: "Width", WEIGHT: "Weight", SLOPE: "Slope"}
+#: The columns whose value is picked from a menu.
+MENU_COLUMNS = (WIDTH, WEIGHT, SLOPE, OPTICAL)
+OTHER_OPTICAL = "Other…"
+NO_OPTICAL = "None"
 
 
 def ask(parent: QWidget, question: str) -> bool:
@@ -65,12 +71,23 @@ def ask_text(parent: QWidget, question: str, text: str) -> str | None:
     return value if ok else None
 
 
+def value_of(row: FontRow, column: int) -> object:
+    return {
+        WIDTH: row.us_width_class,
+        WEIGHT: row.us_weight_class,
+        SLOPE: slope_of(row),
+        OPTICAL: row.optical,
+    }[column]
+
+
+def exec_menu(menu: QMenu, position: QPoint) -> None:
+    """Show a menu of values and wait for the pick (replaced in tests)."""
+    menu.exec(position)
+
+
 def common(model: RowsModel, fonts: list[int], column: int) -> object | None:
     """The value of a column shared by all the fonts, else None."""
-    values = {
-        {WIDTH: row.us_width_class, WEIGHT: row.us_weight_class, SLOPE: slope_of(row)}[column]
-        for row in (model.rows[i] for i in fonts)
-    }
+    values = {value_of(model.rows[i], column) for i in fonts}
     return values.pop() if len(values) == 1 else None
 
 
@@ -86,7 +103,7 @@ class SelectionBar(QFrame):
         self.family_button = QPushButton("Family…")
         self.family_button.setToolTip("Give the same family name to the selected fonts")
         self.family_button.clicked.connect(page.set_family_of_selected)
-        self.combos: dict[int, QComboBox] = {}
+        self.choice_buttons: dict[int, QPushButton] = {}
         layout = QHBoxLayout(self)
         layout.setContentsMargins(12, 6, 6, 6)
         layout.setSpacing(4)
@@ -94,15 +111,14 @@ class SelectionBar(QFrame):
         layout.addSpacing(6)
         layout.addWidget(self.family_button)
         for column, placeholder in BAR_COLUMNS.items():
-            combo = QComboBox()
-            combo.setObjectName("barCombo")
-            combo.setPlaceholderText(placeholder)
-            combo.setToolTip(f"{placeholder} of the selected fonts")
-            combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-            combo.setMaximumWidth(170)
-            combo.activated.connect(lambda _i, c=column: self._picked(c))
-            self.combos[column] = combo
-            layout.addWidget(combo)
+            button = QPushButton(placeholder)
+            button.setObjectName("barChoice")
+            button.setToolTip(f"{placeholder} of the selected fonts")
+            button.clicked.connect(lambda _=False, c=column: self._pick(c))
+            # The arrow after the text.
+            button.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+            self.choice_buttons[column] = button
+            layout.addWidget(button)
         self.recalc_button = QPushButton("Recalculate")
         self.recalc_button.setToolTip("Rebuild the style words of the selected fonts from a name")
         menu = QMenu(self.recalc_button)
@@ -125,15 +141,15 @@ class SelectionBar(QFrame):
             self.hide()
             return
         self.count.setText(f"{len(fonts)} selected")
-        mapping = self.page.model.mapping
-        for column, combo in self.combos.items():
-            combo.blockSignals(True)
-            combo.clear()
-            fill_choices(combo, column, mapping)
+        for column, button in self.choice_buttons.items():
             value = common(self.page.model, fonts, column)
-            position = combo.findData(value) if value is not None else -1
-            combo.setCurrentIndex(position)
-            combo.blockSignals(False)
+            labels = {v: label for label, v in choices(column, self.page.model.mapping)}
+            text = labels.get(value, str(value)) if value is not None else BAR_COLUMNS[column]
+            button.setText(text)
+            button.setIcon(QIcon(render_icon("expand_more", "#a1a1aa", QSize(16, 16), 2.0)))
+            button.setProperty("mixed", value is None)
+            button.style().unpolish(button)
+            button.style().polish(button)
         self.adjustSize()
         self.place()
         self.show()
@@ -145,11 +161,12 @@ class SelectionBar(QFrame):
         x = max((area.width() - self.width()) // 2, 8)
         self.move(x, area.height() - self.height() - 18)
 
-    def _picked(self, column: int) -> None:
-        combo = self.combos[column]
-        value = combo.currentData()
-        if value is not None:
-            self.page.model.apply(self.page.selected_rows(), column, value)
+    def _pick(self, column: int) -> None:
+        button = self.choice_buttons[column]
+        menu = self.page.choices_menu(self.page.selected_rows(), column)
+        # The bar is at the bottom: the menu opens above the button.
+        top = button.mapToGlobal(QPoint(0, 0))
+        self.page.exec_menu(menu, QPoint(top.x(), top.y() - menu.sizeHint().height() - 4))
 
 
 class FontsPage(QWidget):
@@ -165,24 +182,29 @@ class FontsPage(QWidget):
         self.session = session
         self._ask = ask
         self._ask_text = ask_text
+        #: Shows a menu of values (a plain attribute, so tests can replace it).
+        self.exec_menu: Callable[[QMenu, QPoint], None] = exec_menu
         self.names_cache = NamesCache()
         self._keep_selection: list[int] = []
+        #: The cell under the pointer, as (font, column): the delegate draws a field there.
+        self.hovered: tuple[int, int] | None = None
         self.model = RowsModel()
         self.model.is_shown = self.is_shown
         self.table = QTreeView()
         self.table.setObjectName("rowsTable")
         self.table.setModel(self.model)
-        self.table.setItemDelegate(RowsDelegate(self.selected_rows, self.table))
+        self.table.setItemDelegate(
+            RowsDelegate(self.selected_rows, self.table, hovered=lambda: self.hovered)
+        )
         self.table.setRootIsDecorated(False)
         self.table.setIndentation(0)
         self.table.setItemsExpandable(False)
         self.table.setUniformRowHeights(True)
         self.table.setAllColumnsShowFocus(True)
-        self.table.setEditTriggers(
-            QAbstractItemView.EditTrigger.DoubleClicked
-            | QAbstractItemView.EditTrigger.EditKeyPressed
-            | QAbstractItemView.EditTrigger.AnyKeyPressed
-        )
+        # Values are picked from menus (see choices_menu), not edited in the cells.
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setMouseTracking(True)
+        self.table.viewport().installEventFilter(self)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.table.setWordWrap(False)
@@ -381,6 +403,59 @@ class FontsPage(QWidget):
     def _check_selected(self, checked: bool) -> None:
         self.model.apply(self.selected_rows(), SELECTED, checked)
 
+    def choices_menu(self, fonts: list[int], column: int) -> QMenu:
+        """The values of a column, the current one checked: picking one sets it on the fonts."""
+        menu = QMenu(self.table)
+        menu.setObjectName("choicesMenu")
+        # Rounded corners need a transparent window behind them.
+        menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        current = common(self.model, fonts, column)
+        items = choices(column, self.model.mapping)
+        if column == OPTICAL:
+            items = [(NO_OPTICAL, ""), *items, (OTHER_OPTICAL, None)]
+        ratio = self.devicePixelRatioF()
+        check = QIcon(render_icon("check", colors().accent, QSize(16, 16), ratio))
+        for label, value in items:
+            action = QAction(label, menu)
+            if value is not None and value == current:
+                action.setIcon(check)
+                font = action.font()
+                font.setBold(True)
+                action.setFont(font)
+            action.triggered.connect(lambda _=False, v=value: self._set_value(fonts, column, v))
+            menu.addAction(action)
+        return menu
+
+    def _set_value(self, fonts: list[int], column: int, value: object) -> None:
+        if value is None:  # "Other…" optical size
+            text = self._ask_text(
+                self, "Optical size:", str(common(self.model, fonts, column) or "")
+            )
+            if text is None:
+                return
+            value = text.strip()
+        self.model.apply(fonts, column, value)
+
+    def _set_hovered(self, index: QModelIndex) -> None:
+        font = self.model.font_index(index)
+        hovered = (font, index.column()) if font is not None else None
+        if hovered == self.hovered:
+            return
+        self.hovered = hovered
+        self.table.viewport().update()
+
+    def open_choices(self, index: QModelIndex) -> None:
+        """The menu of a cell, under it: for all the selected rows when the cell is in one."""
+        font = self.model.font_index(index)
+        if font is None or index.column() not in MENU_COLUMNS:
+            return
+        selected = self.selected_rows()
+        fonts = selected if font in selected else [font]
+        rect = self.table.visualRect(index)
+        menu = self.choices_menu(fonts, index.column())
+        menu.setMinimumWidth(rect.width())
+        self.exec_menu(menu, self.table.viewport().mapToGlobal(rect.bottomLeft() + QPoint(0, 2)))
+
     def recalc(self, source: int) -> None:
         """Rebuild the style words of the selected fonts from a string of their font."""
         state = self.state
@@ -477,6 +552,9 @@ class FontsPage(QWidget):
             self.model.set_rows(state.rows)
         # Optical sizes are rare: the column shows only when a font has one.
         self.table.setColumnHidden(OPTICAL, not any(r.optical or r.opt for r in state.rows))
+        for column in (WIDTH, WEIGHT, SLOPE, OPTICAL):
+            fit = self.table.sizeHintForColumn(column) + 12
+            self.table.header().resizeSection(column, max(90, min(fit, 260)))
         names = [self.names_cache.names(state, row) for row in state.rows]
         self.model.set_names(names, colliding_rows(state.rows, names))
         self._apply_filter()
@@ -486,6 +564,28 @@ class FontsPage(QWidget):
         self.bar.refresh()
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        if watched is self.table.viewport() and event.type() == QEvent.Type.Leave:
+            self._set_hovered(QModelIndex())
+        if watched is self.table.viewport() and isinstance(event, QMouseEvent):
+            kind = event.type()
+            if kind == QEvent.Type.MouseMove:
+                self._set_hovered(self.table.indexAt(event.position().toPoint()))
+            # A click on a value opens its menu without changing the selected rows.
+            if (
+                kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick)
+                and event.button() == Qt.MouseButton.LeftButton
+                and not event.modifiers()
+            ):
+                index = self.table.indexAt(event.position().toPoint())
+                if index.column() in MENU_COLUMNS and self.model.font_index(index) is not None:
+                    if kind == QEvent.Type.MouseButtonPress:
+                        self.open_choices(index)
+                    return True
+        if watched is self.table and isinstance(event, QKeyEvent):
+            keys = (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_F2)
+            if event.type() == QEvent.Type.KeyPress and event.key() in keys:
+                self.open_choices(self.table.currentIndex())
+                return True
         if watched is self.table:
             if event.type() == QEvent.Type.Resize and self.bar.isVisible():
                 self.bar.place()
