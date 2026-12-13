@@ -91,12 +91,17 @@ export default function App() {
   const [onlyChanged, setOnlyChanged] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const anchor = useRef<number | null>(null)
-  const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>({ id: "family", desc: false })
+  const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>(() => ({
+    id: localStorage.getItem("fna.grouped") === "0" ? "family" : "file",
+    desc: false,
+  }))
   /** The rows of the Set family dialog; null when it is closed. */
   const [familyIds, setFamilyIds] = useState<number[] | null>(null)
   const [rebuildOpen, setRebuildOpen] = useState(false)
   const [writeOpen, setWriteOpen] = useState(false)
   const [page, setPage] = useState<Page>("fonts")
+  const [grouped, setGrouped] = useState(() => localStorage.getItem("fna.grouped") !== "0")
+  useEffect(() => localStorage.setItem("fna.grouped", grouped ? "1" : "0"), [grouped])
 
   const run = useCallback(async (call: () => Promise<Snapshot | null>, done?: string) => {
     setBusy(true)
@@ -130,10 +135,11 @@ export default function App() {
     })
 
   const data = useMemo(() => (snap ? (onlyChanged ? snap.rows.filter((r) => r.changed) : snap.rows) : EMPTY), [snap, onlyChanged])
-  const sorting = useMemo<SortingState>(
-    () => (sortBy.id === "file" ? [sortBy] : [sortBy, { id: "file", desc: false }]),
-    [sortBy],
-  )
+  // Grouped, the family always sorts first so that its fonts stay under its header row.
+  const sorting = useMemo<SortingState>(() => {
+    const rest = sortBy.id === "file" ? [sortBy] : [sortBy, { id: "file", desc: false }]
+    return grouped && sortBy.id !== "family" ? [{ id: "family", desc: false }, ...rest] : rest
+  }, [sortBy, grouped])
   const table = useTable({
     features,
     columns,
@@ -238,11 +244,16 @@ export default function App() {
   const checkedCount = snap.rows.filter((r) => r.checked).length
   const familyRows = familyIds ? snap.rows.filter((r) => familyIds.includes(r.id)) : EMPTY
   const fields = FIELDS.filter((f) => f.id !== "optical" || snap.uses_optical)
+  // Grouped, the family is in the header rows; otherwise it is the first column.
   const grid = cn(
     "grid items-center",
-    snap.uses_optical
-      ? "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
-      : "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
+    grouped
+      ? snap.uses_optical
+        ? "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_150px_minmax(300px,2.4fr)]"
+        : "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_minmax(300px,2.6fr)]"
+      : snap.uses_optical
+        ? "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
+        : "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
   )
   const common = (field: Field) => {
     const text = FIELDS.find((f) => f.id === field)!.text
@@ -251,9 +262,43 @@ export default function App() {
       : undefined
   }
 
-  const body = visible.map((r) => {
+  const body: React.ReactNode[] = []
+  let family: string | null = null
+  for (const r of visible) {
+    if (grouped && r.family !== family) {
+      family = r.family
+      const group = visible.filter((x) => x.family === r.family)
+      body.push(
+        <div
+          key={`g-${family}`}
+          className={cn(grid, "group/family h-11 items-end border-b border-b-foreground/25 pb-1.5", body.length > 0 && "mt-3")}
+        >
+          <div className="grid place-items-center">
+            <Checkbox
+              checked={tri(group)}
+              onCheckedChange={() => setChecked(group.map((x) => x.id), tri(group) !== true)}
+              aria-label={`Write the fonts of ${family}`}
+            />
+          </div>
+          <div className="col-span-full col-start-2 flex items-baseline gap-2.5">
+            <span className={cn("text-[15px] font-semibold", !family && "font-normal text-muted-foreground italic")}>
+              {family || "No family"}
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {group.length} font{group.length === 1 ? "" : "s"}
+            </span>
+            <button
+              className="text-xs text-accent-text opacity-0 outline-none group-hover/family:opacity-100 hover:underline focus-visible:opacity-100"
+              onClick={() => setFamilyIds(group.map((x) => x.id))}
+            >
+              Rename…
+            </button>
+          </div>
+        </div>,
+      )
+    }
     const isSel = selected.has(r.id)
-    return (
+    body.push(
       <div
         key={r.id}
         onClick={(e) => clickRow(e, r.id)}
@@ -272,6 +317,7 @@ export default function App() {
         <div className="grid place-items-center">
           <Checkbox checked={r.checked} onCheckedChange={(v) => setChecked([r.id], v === true)} aria-label="Write this font" />
         </div>
+        {!grouped && (
         <div className="pr-2">
           <button
             className="flex h-7 w-full items-center rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring"
@@ -281,6 +327,7 @@ export default function App() {
             <span className={cn("truncate", !r.family && "text-muted-foreground italic")}>{r.family || "No family"}</span>
           </button>
         </div>
+        )}
         <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
           {r.file}
         </div>
@@ -294,9 +341,9 @@ export default function App() {
           />
         ))}
         <NameCell row={r} />
-      </div>
+      </div>,
     )
-  })
+  }
 
   return (
     <div className="flex h-full flex-col">
@@ -416,6 +463,16 @@ export default function App() {
             <Button variant={onlyChanged ? "default" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
               Only changed
             </Button>
+            <Button
+              variant={grouped ? "default" : "outline"}
+              size="sm"
+              onClick={() => {
+                setSortBy({ id: grouped ? "family" : "file", desc: false })
+                setGrouped(!grouped)
+              }}
+            >
+              Group by family
+            </Button>
             <div className="flex-1" />
             <span className="text-xs text-muted-foreground">
               {checkedCount} of {snap.rows.length} to write
@@ -440,7 +497,7 @@ export default function App() {
                     aria-label="Write all the fonts shown"
                   />
                 </div>
-                {["family", "file", ...fields.map((f) => f.id), "new"].map((id) => {
+                {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
                   const active = sortBy.id === id
                   const Arrow = sortBy.desc ? ArrowDown : ArrowUp
                   return (
