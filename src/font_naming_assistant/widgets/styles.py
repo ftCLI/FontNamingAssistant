@@ -821,6 +821,90 @@ QLineEdit#destinationEdit {
     font-family: "$mono_family", monospace;
     font-size: 9pt;
 }
+QTreeView#rowsTable {
+    background: $surface;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: $radius_xl;
+    selection-background-color: $row_selection;
+    selection-color: $text;
+    outline: none;
+}
+QTreeView#rowsTable::item {
+    border: none;
+    border-bottom: 1px solid $border;
+    padding: 0 8px;
+    height: 34px;
+}
+QTreeView#rowsTable::item:hover {
+    background: $ghost_hover;
+}
+QTreeView#rowsTable::item:selected:active {
+    background: $row_selection;
+    color: $text;
+}
+QTreeView#rowsTable::item:selected:!active {
+    background: $row_selection_inactive;
+    color: $text;
+}
+QTreeView#rowsTable::branch {
+    image: none;
+    border: none;
+}
+QFrame#selectionBar {
+    background: #18181b;
+    border: 1px solid #2e2e33;
+    border-radius: $radius_xl;
+}
+QFrame#selectionBar QLabel#selectionCount {
+    color: #a1a1aa;
+}
+QFrame#selectionBar QPushButton, QFrame#selectionBar QToolButton, QFrame#selectionBar QComboBox {
+    background: transparent;
+    color: #fafafa;
+    border: none;
+    border-radius: $radius_md;
+    padding: 6px 10px;
+    min-height: 0;
+}
+QFrame#selectionBar QPushButton:hover, QFrame#selectionBar QToolButton:hover,
+QFrame#selectionBar QComboBox:hover {
+    background: #2e2e33;
+}
+QFrame#selectionBar QPushButton:disabled {
+    color: #71717a;
+}
+QFrame#selectionBar QPushButton::menu-indicator {
+    width: 0;
+}
+QFrame#selectionBar QComboBox::drop-down {
+    border: none;
+    width: 16px;
+}
+QLineEdit#filterEdit {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: $radius_md;
+    padding: 0 10px;
+    min-height: 30px;
+    max-height: 30px;
+}
+QLineEdit#filterEdit:focus {
+    border-color: $border_hover;
+}
+QPushButton#chip {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: $radius_full_chip;
+    padding: 0 12px;
+    min-height: 30px;
+    max-height: 30px;
+}
+QPushButton#chip:checked {
+    background: $text_title;
+    color: $surface;
+    border-color: $text_title;
+}
 QWidget#segments {
     background: $border;
     border-radius: $radius_lg;
@@ -1459,7 +1543,8 @@ QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QLineEdit:focus {
     background: $field;
     border-color: $accent;
 }
-QCheckBox::indicator, QTableView::indicator, QTreeWidget#instanceTree::indicator {
+QCheckBox::indicator, QTableView::indicator, QTreeView#rowsTable::indicator,
+QTreeWidget#instanceTree::indicator {
     width: ${indicator_content}px;
     height: ${indicator_content}px;
     border: ${indicator_border}px solid $control_border_off;
@@ -1467,16 +1552,18 @@ QCheckBox::indicator, QTableView::indicator, QTreeWidget#instanceTree::indicator
     background: $surface;
 }
 QCheckBox::indicator:unchecked:hover, QTableView::indicator:unchecked:hover,
+QTreeView#rowsTable::indicator:unchecked:hover,
 QTreeWidget#instanceTree::indicator:unchecked:hover, QRadioButton::indicator:unchecked:hover {
     border-color: $control_border_hover;
 }
-QCheckBox::indicator:checked, QTableView::indicator:checked,
+QCheckBox::indicator:checked, QTableView::indicator:checked, QTreeView#rowsTable::indicator:checked,
 QTreeWidget#instanceTree::indicator:checked {
     background: $accent;
     border-color: $accent;
     image: $check_icon;
 }
 QCheckBox::indicator:indeterminate, QTableView::indicator:indeterminate,
+QTreeView#rowsTable::indicator:indeterminate,
 QTreeWidget#instanceTree::indicator:indeterminate {
     background: $accent;
     border-color: $accent;
@@ -1487,11 +1574,11 @@ QCheckBox#warnCheckbox::indicator:checked {
     border-color: $warn_accent;
     image: $check_icon;
 }
-QTableView::indicator:disabled {
+QTableView::indicator:disabled, QTreeView#rowsTable::indicator:disabled {
     background: $disabled_bg;
     border-color: $checkbox_disabled_border;
 }
-QTableView::indicator:checked:disabled {
+QTableView::indicator:checked:disabled, QTreeView#rowsTable::indicator:checked:disabled {
     background: $primary_disabled;
     border-color: $primary_disabled;
 }

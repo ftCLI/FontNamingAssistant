@@ -12,7 +12,7 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
 )
-from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QKeyEvent, QMouseEvent, QPainter, QPen
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -26,6 +26,9 @@ from PySide6.QtWidgets import (
 from font_naming_assistant.project.edits import SLOPES
 from font_naming_assistant.project.rows_model import (
     FAMILY,
+    GROUP_ROLE,
+    NAME,
+    NAMES_ROLE,
     OPTICAL,
     SELECTED,
     SLOPE,
@@ -34,6 +37,7 @@ from font_naming_assistant.project.rows_model import (
     RowsModel,
     words,
 )
+from font_naming_assistant.widgets.styles import colors
 
 Index = QModelIndex | QPersistentModelIndex
 
@@ -41,11 +45,23 @@ Index = QModelIndex | QPersistentModelIndex
 CHECK_SIZE = 16
 
 
-def check_rect(cell: QRect) -> QRect:
-    """The check box of a cell of the check column: centered in the cell."""
+#: Width of the check column; a family row spans the whole row, its box is in this width.
+CHECK_COLUMN_WIDTH = 40
+COLLISION_TEXT = "collision"
+
+
+def check_rect(cell: QRect, spanned: bool = False) -> QRect:
+    """The check box of a cell of the check column (or of a family row): centered in it."""
     rect = QRect(0, 0, CHECK_SIZE, CHECK_SIZE)
-    rect.moveCenter(cell.center())
+    if spanned:
+        rect.moveCenter(QRect(cell.left(), cell.top(), CHECK_COLUMN_WIDTH, cell.height()).center())
+    else:
+        rect.moveCenter(cell.center())
     return rect
+
+
+def _is_group(index: Index) -> bool:
+    return bool(index.data(GROUP_ROLE))
 
 
 def fill_choices(combo: QComboBox, column: int, mapping: StylesMapping) -> None:
@@ -77,11 +93,16 @@ class RowsDelegate(QStyledItemDelegate):
         self._selected_rows = selected_rows
 
     def paint(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
-        if index.column() != SELECTED:
+        if _is_group(index):
+            self._paint_group(painter, option, index)
+        elif index.column() == SELECTED:
+            self._paint_check(painter, option, index)
+        elif index.column() == NAME:
+            self._paint_names(painter, option, index)
+        else:
             super().paint(painter, option, index)
-            return
-        # The default drawing puts the check box after the item padding of the style sheet,
-        # off the center of the narrow column: draw the background, then a centered box.
+
+    def _background(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> QStyle:
         opt = QStyleOptionViewItem(option)
         self.initStyleOption(opt, index)
         widget = opt.widget  # type: ignore[attr-defined]
@@ -89,15 +110,125 @@ class RowsDelegate(QStyledItemDelegate):
         opt.features &= ~QStyleOptionViewItem.ViewItemFeature.HasCheckIndicator
         opt.text = ""
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, widget)
+        return style
+
+    def _draw_box(
+        self, painter: QPainter, option: QStyleOptionViewItem, rect: QRect, state: Qt.CheckState
+    ) -> None:
+        widget = option.widget  # type: ignore[attr-defined]
+        style = widget.style() if widget is not None else QApplication.style()
         box = QStyleOptionViewItem(option)
-        box.rect = check_rect(option.rect)  # type: ignore[attr-defined]
-        checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
-        box.state = (box.state & ~(QStyle.StateFlag.State_On | QStyle.StateFlag.State_Off)) | (  # type: ignore[attr-defined]
-            QStyle.StateFlag.State_On if checked else QStyle.StateFlag.State_Off
+        box.rect = rect  # type: ignore[attr-defined]
+        flags = (
+            QStyle.StateFlag.State_On | QStyle.StateFlag.State_Off | QStyle.StateFlag.State_NoChange
         )
+        box.state &= ~flags  # type: ignore[attr-defined]
+        box.state |= {  # type: ignore[attr-defined]
+            Qt.CheckState.Checked: QStyle.StateFlag.State_On,
+            Qt.CheckState.PartiallyChecked: QStyle.StateFlag.State_NoChange,
+        }.get(state, QStyle.StateFlag.State_Off)
         style.drawPrimitive(
             QStyle.PrimitiveElement.PE_IndicatorItemViewItemCheck, box, painter, widget
         )
+
+    def _paint_check(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        # The default drawing puts the check box after the item padding of the style sheet,
+        # off the center of the narrow column: draw the background, then a centered box.
+        self._background(painter, option, index)
+        state = Qt.CheckState(index.data(Qt.ItemDataRole.CheckStateRole))
+        self._draw_box(painter, option, check_rect(option.rect), state)  # type: ignore[attr-defined]
+
+    def _paint_group(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        rect = QRect(option.rect)  # type: ignore[attr-defined]
+        palette = colors()
+        painter.save()
+        painter.fillRect(rect, QColor(palette.list_alt))
+        painter.setPen(QPen(QColor(palette.border)))
+        painter.drawLine(rect.bottomLeft(), rect.bottomRight())
+        painter.restore()
+        if index.column() != 0:
+            return
+        state = Qt.CheckState(index.data(Qt.ItemDataRole.CheckStateRole))
+        self._draw_box(painter, option, check_rect(rect, spanned=True), state)
+        model = index.model()
+        count = model.rowCount(model.index(index.row(), 0)) if model is not None else 0
+        font = QFont(option.font)  # type: ignore[attr-defined]
+        font.setBold(True)
+        painter.save()
+        painter.setFont(font)
+        painter.setPen(QColor(palette.text_title))
+        text_rect = rect.adjusted(CHECK_COLUMN_WIDTH, 0, -8, 0)
+        family = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
+        align = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        painter.drawText(text_rect, align, family)
+        width = QFontMetrics(font).horizontalAdvance(family)
+        painter.setFont(option.font)  # type: ignore[attr-defined]
+        painter.setPen(QColor(palette.text_muted))
+        painter.drawText(
+            text_rect.adjusted(width + 10, 0, 0, 0),
+            align,
+            f"{count} font{'s' if count != 1 else ''}",
+        )
+        painter.restore()
+
+    def _paint_names(self, painter: QPainter, option: QStyleOptionViewItem, index: Index) -> None:
+        """Now → after writing: the old name struck out when it changes, collisions marked."""
+        self._background(painter, option, index)
+        names = index.data(NAMES_ROLE)
+        if names is None:
+            return
+        palette = colors()
+        rect = QRect(option.rect).adjusted(8, 0, -8, 0)  # type: ignore[attr-defined]
+        base = QFont(option.font)  # type: ignore[attr-defined]
+        align = Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignLeft
+        model = index.model()
+        font = model.font_index(index) if isinstance(model, RowsModel) else None
+        collides = font is not None and isinstance(model, RowsModel) and model.collides(font)
+        badge_font = QFont(base)
+        badge_font.setPointSizeF(max(base.pointSizeF() - 1.5, 7))
+        badge_metrics = QFontMetrics(badge_font)
+        badge_width = badge_metrics.horizontalAdvance(COLLISION_TEXT) + 14 if collides else 0
+        available = rect.width() - (badge_width + 8 if collides else 0)
+        painter.save()
+        painter.setClipRect(option.rect)  # type: ignore[attr-defined]
+        x = rect.left()
+        if names.changed and names.current:
+            old_font = QFont(base)
+            old_font.setStrikeOut(True)
+            metrics = QFontMetrics(old_font)
+            old = metrics.elidedText(
+                names.current, Qt.TextElideMode.ElideRight, max(available // 2, 40)
+            )
+            painter.setFont(old_font)
+            painter.setPen(QColor(palette.text_muted))
+            painter.drawText(QRect(x, rect.top(), available, rect.height()), align, old)
+            x += metrics.horizontalAdvance(old) + 6
+            painter.setFont(base)
+            arrow = "→"
+            painter.drawText(QRect(x, rect.top(), 20, rect.height()), align, arrow)
+            x += QFontMetrics(base).horizontalAdvance(arrow) + 6
+        new_font = QFont(base)
+        new_font.setWeight(QFont.Weight.DemiBold if names.changed else QFont.Weight.Normal)
+        metrics = QFontMetrics(new_font)
+        room = max(rect.left() + available - x, 20)
+        new = metrics.elidedText(names.new or "—", Qt.TextElideMode.ElideRight, room)
+        painter.setFont(new_font)
+        painter.setPen(QColor(palette.text if names.changed else palette.text_muted))
+        painter.drawText(QRect(x, rect.top(), room, rect.height()), align, new)
+        x += metrics.horizontalAdvance(new) + 8
+        if collides:
+            badge = QRect(x, 0, badge_width, badge_metrics.height() + 4)
+            badge.moveCenter(QRect(x, rect.top(), badge_width, rect.height()).center())
+            danger = QColor(palette.danger)
+            fill = QColor(danger)
+            fill.setAlpha(28)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setPen(QPen(danger, 1))
+            painter.setBrush(fill)
+            painter.drawRoundedRect(badge, badge.height() / 2, badge.height() / 2)
+            painter.setFont(badge_font)
+            painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, COLLISION_TEXT)
+        painter.restore()
 
     def editorEvent(  # noqa: N802
         self,
@@ -106,7 +237,8 @@ class RowsDelegate(QStyledItemDelegate):
         option: QStyleOptionViewItem,
         index: Index,
     ) -> bool:
-        if index.column() != SELECTED:
+        group = _is_group(index)
+        if index.column() != SELECTED and not group:
             return super().editorEvent(event, model, option, index)
         if not index.flags() & Qt.ItemFlag.ItemIsUserCheckable:
             return False
@@ -114,13 +246,14 @@ class RowsDelegate(QStyledItemDelegate):
         if kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonDblClick):
             # Swallow them, so a click on the box doesn't change the selected rows.
             return isinstance(event, QMouseEvent) and check_rect(
-                option.rect  # type: ignore[attr-defined]
+                option.rect,
+                group,  # type: ignore[attr-defined]
             ).contains(event.position().toPoint())
         if kind == QEvent.Type.MouseButtonRelease:
             if not (
                 isinstance(event, QMouseEvent)
                 and event.button() == Qt.MouseButton.LeftButton
-                and check_rect(option.rect).contains(event.position().toPoint())  # type: ignore[attr-defined]
+                and check_rect(option.rect, group).contains(event.position().toPoint())  # type: ignore[attr-defined]
             ):
                 return False
         elif kind == QEvent.Type.KeyPress:
@@ -131,6 +264,7 @@ class RowsDelegate(QStyledItemDelegate):
                 return False
         else:
             return False
+        # A click on a partly or not checked box checks; on a checked one, unchecks.
         checked = index.data(Qt.ItemDataRole.CheckStateRole) == Qt.CheckState.Checked
         new = Qt.CheckState.Unchecked if checked else Qt.CheckState.Checked
         return model.setData(index, new.value, Qt.ItemDataRole.CheckStateRole)
@@ -190,7 +324,10 @@ class RowsDelegate(QStyledItemDelegate):
             value = editor.currentText().strip() if editor.isEditable() else editor.currentData()
         else:
             return
+        if not isinstance(model, RowsModel):
+            return
+        font = model.font_index(index)
+        if font is None:
+            return
         selected = self._selected_rows()
-        rows = selected if index.row() in selected else [index.row()]
-        if isinstance(model, RowsModel):
-            model.apply(rows, index.column(), value)
+        model.apply(selected if font in selected else [font], index.column(), value)

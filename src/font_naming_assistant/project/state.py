@@ -6,10 +6,12 @@ from enum import Enum
 from pathlib import Path
 
 from fontTools.ttLib import TTFont
+from foundrytools_cli.lib.app import assistant_commit
 from foundrytools_cli.lib.assistant.fonts_data import FontRow
-from foundrytools_cli.lib.assistant.naming import NameSet, NamingOptions
+from foundrytools_cli.lib.assistant.naming import FontInfo, NameSet, NamingOptions, build_names
 from foundrytools_cli.lib.assistant.session import AssistantProject
 from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping
+from foundrytools_cli.lib.core.font import Font
 
 #: The name IDs written by ``commit``, with their labels, in display order.
 NAME_IDS: dict[int, str] = {
@@ -212,3 +214,78 @@ def preview_lines(state: ProjectState, row: FontRow) -> tuple[list[PreviewLine],
     }
     lines.extend(PreviewLine(k, other.get(k, ""), v) for k, v in new_other.items())
     return lines, list(name_set.warnings)
+
+
+@dataclass
+class RowNames:
+    """The full name of a font now and after writing, for the table."""
+
+    current: str
+    new: str
+    postscript: str
+    #: The names (and their IDs) that writing changes: "label: now → after".
+    changes: list[str]
+    warnings: list[str]
+
+    @property
+    def changed(self) -> bool:
+        return self.current != self.new
+
+
+class NamesCache:
+    """
+    The names of the rows after writing, built without reading the fonts again: the values the
+    names depend on (version, vendor, dates) and the current names are read once per file.
+    """
+
+    def __init__(self) -> None:
+        self._fonts: dict[Path, tuple[FontInfo, dict[int, str]]] = {}
+
+    def clear(self) -> None:
+        self._fonts.clear()
+
+    def _font(self, file: Path) -> tuple[FontInfo, dict[int, str]]:
+        if file not in self._fonts:
+            try:
+                with Font(file, lazy=True) as font:
+                    info = assistant_commit.get_font_info(font)
+                names, _ = current_values(file)
+            except Exception:  # noqa: BLE001 - a missing or broken font has no current names
+                info, names = FontInfo(font_revision=1.0), {}
+            self._fonts[file] = (info, names)
+        return self._fonts[file]
+
+    def names(self, state: ProjectState, row: FontRow) -> RowNames:
+        info, current = self._font(state.project.font_file(row))
+        try:
+            name_set = build_names(row, info, state.options)
+        except Exception as e:  # noqa: BLE001 - shown in the table
+            return RowNames(current.get(4, ""), "", "", [], [f"Cannot build the names: {e}"])
+        after = names_after_commit(name_set, current, state.options)
+        changes = [
+            f"{label} (ID {name_id}): {current.get(name_id) or '—'}"
+            f" → {after.get(name_id) or '— (removed)'}"
+            for name_id, label in NAME_IDS.items()
+            if current.get(name_id, "") != after.get(name_id, "")
+        ]
+        return RowNames(
+            current=current.get(4, ""),
+            new=after.get(4, ""),
+            postscript=after.get(6, ""),
+            changes=changes,
+            warnings=list(name_set.warnings),
+        )
+
+
+def colliding_rows(rows: list[FontRow], names: list[RowNames]) -> set[int]:
+    """The checked rows whose new full or PostScript name is the same as another checked row's."""
+    full: dict[str, list[int]] = {}
+    postscript: dict[str, list[int]] = {}
+    for i, (row, row_names) in enumerate(zip(rows, names, strict=True)):
+        if not row.selected:
+            continue
+        if row_names.new:
+            full.setdefault(row_names.new.casefold(), []).append(i)
+        if row_names.postscript:
+            postscript.setdefault(row_names.postscript, []).append(i)
+    return {i for group in (*full.values(), *postscript.values()) if len(group) > 1 for i in group}

@@ -167,7 +167,9 @@ def test_control_borders_and_badge_check_contrast() -> None:
 def test_indicator_border_states_in_stylesheet(icon_dir: Path) -> None:
     sheet = build_stylesheet(LIGHT)
     idle = _selector_block(
-        sheet, r"QCheckBox::indicator, QTableView::indicator, QTreeWidget#instanceTree::indicator"
+        sheet,
+        r"QCheckBox::indicator, QTableView::indicator, QTreeView#rowsTable::indicator,\s*"
+        r"QTreeWidget#instanceTree::indicator",
     )
     assert f"solid {LIGHT.control_border_off};" in idle
     hover = _selector_block(sheet, r"QCheckBox::indicator:unchecked:hover,[^{]*")
@@ -212,7 +214,7 @@ def test_stylesheet_has_no_unresolved_tokens(icon_dir: Path) -> None:
     assert not re.search(r"\$[a-z_]+", sheet)
     assert LIGHT.page in sheet
     # The two existing ones, plus the column menu button's (hidden) menu indicator.
-    assert re.findall(r"image: (\S+);", sheet).count("none") == 3
+    assert re.findall(r"image: (\S+);", sheet).count("none") == 4
     assert "QComboBox::down-arrow" in sheet
     for name in ("arrow_downward", "arrow_upward", "expand_more", "expand_less"):
         assert f"{name}_{LIGHT.text_muted[1:]}.svg" in sheet
@@ -435,7 +437,7 @@ def test_checkbox_and_row_selection_tokens_are_applied(icon_dir: Path) -> None:
     checked = _selector_block(
         sheet,
         r"QCheckBox::indicator:checked,\s*QTableView::indicator:checked,\s*"
-        r"QTreeWidget#instanceTree::indicator:checked",
+        r"QTreeView#rowsTable::indicator:checked,\s*QTreeWidget#instanceTree::indicator:checked",
     )
     assert f"background: {LIGHT.accent};" in checked
     assert f"border-color: {LIGHT.accent};" in checked

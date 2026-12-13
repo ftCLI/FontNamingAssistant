@@ -341,7 +341,8 @@ class MainWindow(QMainWindow):
     def _on_written(self, report: ApplyReport) -> None:
         self._set_writing(False)
         self.last_report = report
-        self.session.changed.emit()  # the preview reads the fonts again
+        self.fonts_page.names_cache.clear()  # the fonts have new names: read them again
+        self.session.changed.emit()
         self._update_status()
         self._show_report(report)
 
