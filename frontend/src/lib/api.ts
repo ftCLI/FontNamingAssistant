@@ -52,6 +52,14 @@ export type WriteReport = {
   fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
 }
 export type Preview = { lines: { label: string; old: string; new: string; changed: boolean }[]; warnings: string[] }
+export type DetailLine = { label: string; old: string; new: string; changed: boolean; other_platform: boolean }
+export type Details = {
+  file: string
+  error?: string
+  summary?: [string, string][]
+  sections?: { title: string; note: string; lines: DetailLine[] }[]
+  warnings?: string[]
+}
 export type Snapshot = {
   folder: string
   source: string
@@ -99,6 +107,7 @@ export const api = {
   setChecked: (ids: number[], value: boolean) => call<Snapshot>("set_checked", ids, value),
   edit: (ids: number[], field: Field | "family", value: string | number) => call<Snapshot>("edit", ids, field, value),
   preview: (id: number) => call<Preview>("preview", id),
+  details: (id: number) => call<Details>("details", id),
   recalc: (ids: number[], source: number) => call<Snapshot>("recalc", ids, source),
   rebuild: () => call<Snapshot>("rebuild"),
   save: () => call<Snapshot>("save"),

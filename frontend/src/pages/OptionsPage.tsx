@@ -331,7 +331,7 @@ function PreviewPanel({ snap }: { snap: Snapshot }) {
   )
 }
 
-function Lines({ lines }: { lines: Preview["lines"] }): ReactNode {
+export function Lines({ lines }: { lines: Preview["lines"] }): ReactNode {
   return lines.map((l) => (
     <div key={l.label} className="border-b py-1.5 last:border-b-0">
       <div className="text-xs text-muted-foreground">{l.label}</div>

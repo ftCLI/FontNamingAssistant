@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, PanelRight, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -28,6 +28,7 @@ import {
 import { OptionsPage } from "@/pages/OptionsPage"
 import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
+import { DetailsPanel } from "@/pages/DetailsPanel"
 import { cn } from "@/lib/utils"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -118,6 +119,10 @@ export default function App() {
   const [page, setPage] = useState<Page>("fonts")
   const [grouped, setGrouped] = useState(() => localStorage.getItem("fna.grouped") !== "0")
   useEffect(() => localStorage.setItem("fna.grouped", grouped ? "1" : "0"), [grouped])
+  const [detailsOpen, setDetailsOpen] = useState(() => localStorage.getItem("fna.details") !== "0")
+  useEffect(() => localStorage.setItem("fna.details", detailsOpen ? "1" : "0"), [detailsOpen])
+  /** The font shown in the details: the last one clicked. */
+  const [focusId, setFocusId] = useState<number | null>(null)
 
   const run = useCallback(async (call: () => Promise<Snapshot | null>, done?: string) => {
     setBusy(true)
@@ -202,6 +207,7 @@ export default function App() {
   const setOptions = (options: Options) => attempt(() => api.setOptions(options))
 
   const clickRow = (e: React.MouseEvent, id: number) => {
+    setFocusId(id)
     if ((e.target as HTMLElement).closest("button,[role=checkbox],[role=menuitem]")) return
     const ids = visible.map((r) => r.id)
     if (e.shiftKey && anchor.current !== null && ids.includes(anchor.current)) {
@@ -223,6 +229,10 @@ export default function App() {
       const layer = document.querySelector("[role=menu],[role=dialog]")
       if (e.key === "Escape" && !typing && !layer && page === "fonts") setSelected(new Set())
       const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === "i" && page === "fonts") {
+        e.preventDefault()
+        setDetailsOpen((v) => !v)
+      }
       if (mod && e.key.toLowerCase() === "f" && page === "fonts") {
         e.preventDefault()
         document.getElementById("filter")?.focus()
@@ -334,6 +344,7 @@ export default function App() {
         key={r.id}
         onClick={(e) => clickRow(e, r.id)}
         onContextMenu={() => {
+          setFocusId(r.id)
           if (!selected.has(r.id)) {
             anchor.current = r.id
             setSelected(new Set([r.id]))
@@ -520,92 +531,113 @@ export default function App() {
             <Button variant="ghost" size="sm" onClick={() => setRebuildOpen(true)}>
               Rebuild from fonts
             </Button>
+            <Button
+              variant={detailsOpen ? "default" : "outline"}
+              size="sm"
+              onClick={() => setDetailsOpen((v) => !v)}
+              title="Show or hide the details of the font clicked last (Ctrl+I)"
+            >
+              <PanelRight /> Details
+            </Button>
           </div>
           {/* The commands for the selected rows float over the bottom of the table. */}
           {selectedIds.length > 0 && (
-            <div className={cn(barTone, "fixed bottom-16 left-1/2 z-40 h-11 -translate-x-1/2 rounded-lg shadow-xl")}>
+            <div
+              className={cn(barTone, "fixed bottom-16 left-1/2 z-40 h-11 -translate-x-1/2 rounded-lg shadow-xl")}
+              // Centred on the table, not on the window, when the details take the right side.
+              style={detailsOpen ? { left: "calc(50% - 200px)" } : undefined}
+            >
               {barBody}
             </div>
           )}
 
-          <ContextMenu>
-            <ContextMenuTrigger asChild>
-              <main className="min-h-0 flex-1 overflow-auto border-y">
-                <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
-                  <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
-                    <div className="grid place-items-center">
-                      <Checkbox
-                        checked={triSel(visible)}
-                        onCheckedChange={() =>
-                          toggleSel(
-                            visible.map((r) => r.id),
-                            triSel(visible) !== true,
-                          )
-                        }
-                        aria-label="Select all the fonts shown"
-                      />
+          <div className="flex min-h-0 flex-1">
+            <ContextMenu>
+              <ContextMenuTrigger asChild>
+                <main className="min-h-0 min-w-0 flex-1 overflow-auto border-y">
+                  <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
+                    <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
+                      <div className="grid place-items-center">
+                        <Checkbox
+                          checked={triSel(visible)}
+                          onCheckedChange={() =>
+                            toggleSel(
+                              visible.map((r) => r.id),
+                              triSel(visible) !== true,
+                            )
+                          }
+                          aria-label="Select all the fonts shown"
+                        />
+                      </div>
+                      {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
+                        const active = sortBy.id === id
+                        const Arrow = sortBy.desc ? ArrowDown : ArrowUp
+                        return (
+                          <button
+                            key={id}
+                            className={cn(
+                              "flex items-center gap-1 text-left hover:text-foreground",
+                              id !== "file" && id !== "new" && "pl-2",
+                              active && "text-foreground",
+                            )}
+                            onClick={() => setSortBy({ id, desc: active ? !sortBy.desc : false })}
+                          >
+                            {String(table.getColumn(id)!.columnDef.header)}
+                            {active && <Arrow className="size-3" />}
+                          </button>
+                        )
+                      })}
                     </div>
-                    {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
-                      const active = sortBy.id === id
-                      const Arrow = sortBy.desc ? ArrowDown : ArrowUp
-                      return (
-                        <button
-                          key={id}
-                          className={cn(
-                            "flex items-center gap-1 text-left hover:text-foreground",
-                            id !== "file" && id !== "new" && "pl-2",
-                            active && "text-foreground",
-                          )}
-                          onClick={() => setSortBy({ id, desc: active ? !sortBy.desc : false })}
-                        >
-                          {String(table.getColumn(id)!.columnDef.header)}
-                          {active && <Arrow className="size-3" />}
-                        </button>
-                      )
-                    })}
+                    {body}
+                    {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
                   </div>
-                  {body}
-                  {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
-                </div>
-              </main>
-            </ContextMenuTrigger>
-            {selectedIds.length > 0 && (
-              <ContextMenuContent>
-                <ContextMenuItem onSelect={() => setFamilyIds(selectedIds)}>
-                  Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…
-                </ContextMenuItem>
-                {fields.map((f) => (
-                  <ContextMenuSub key={f.id}>
-                    <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
+                </main>
+              </ContextMenuTrigger>
+              {selectedIds.length > 0 && (
+                <ContextMenuContent>
+                  <ContextMenuItem onSelect={() => setFamilyIds(selectedIds)}>
+                    Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…
+                  </ContextMenuItem>
+                  {fields.map((f) => (
+                    <ContextMenuSub key={f.id}>
+                      <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
+                      <ContextMenuSubContent>
+                        <ChoiceItems
+                          Item={ContextMenuItem}
+                          choices={snap.choices[f.id]}
+                          current={new Set(selectedRows.map((r) => String(r[f.id])))}
+                          onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+                        />
+                      </ContextMenuSubContent>
+                    </ContextMenuSub>
+                  ))}
+                  <ContextMenuSub>
+                    <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
                     <ContextMenuSubContent>
-                      <ChoiceItems
-                        Item={ContextMenuItem}
-                        choices={snap.choices[f.id]}
-                        current={new Set(selectedRows.map((r) => String(r[f.id])))}
-                        onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
-                      />
+                      {snap.choices.recalc.map(([v, l]) => (
+                        <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
+                          From {l.charAt(0).toLowerCase() + l.slice(1)}
+                        </ContextMenuItem>
+                      ))}
                     </ContextMenuSubContent>
                   </ContextMenuSub>
-                ))}
-                <ContextMenuSub>
-                  <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
-                  <ContextMenuSubContent>
-                    {snap.choices.recalc.map(([v, l]) => (
-                      <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                        From {l.charAt(0).toLowerCase() + l.slice(1)}
-                      </ContextMenuItem>
-                    ))}
-                  </ContextMenuSubContent>
-                </ContextMenuSub>
-                <ContextMenuSeparator />
-                {selSkipped ? (
-                  <ContextMenuItem onSelect={() => setChecked(selectedIds, true)}>Write again</ContextMenuItem>
-                ) : (
-                  <ContextMenuItem onSelect={() => setChecked(selectedIds, false)}>Don't write</ContextMenuItem>
-                )}
-              </ContextMenuContent>
+                  <ContextMenuSeparator />
+                  {selSkipped ? (
+                    <ContextMenuItem onSelect={() => setChecked(selectedIds, true)}>Write again</ContextMenuItem>
+                  ) : (
+                    <ContextMenuItem onSelect={() => setChecked(selectedIds, false)}>Don't write</ContextMenuItem>
+                  )}
+                </ContextMenuContent>
+              )}
+            </ContextMenu>
+            {detailsOpen && (
+              <DetailsPanel
+                snap={snap}
+                rowId={focusId !== null && snap.rows.some((r) => r.id === focusId) ? focusId : (selectedIds[0] ?? null)}
+                onClose={() => setDetailsOpen(false)}
+              />
             )}
-          </ContextMenu>
+          </div>
         </>
       )}
 

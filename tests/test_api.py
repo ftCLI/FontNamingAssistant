@@ -229,3 +229,29 @@ def test_preview(fonts_folder: Path) -> None:
     assert family["new"] == "Previewed" and family["changed"] is True
     with pytest.raises(ValueError, match="No row"):
         api.preview(99)
+
+
+def test_details(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    snapshot = api.initial()
+    assert snapshot is not None
+    cff_row = next(r["id"] for r in snapshot["rows"] if r["file"] == "SourceSans3-Regular.otf")
+    before = (fonts_folder / "SourceSans3-Regular.otf").read_bytes()
+    api.edit([cff_row], "family", "Detailed")
+    details = api.details(cff_row)
+    sections = {s["title"]: s for s in details["sections"]}
+    assert list(sections) == ["Name table", "CFF names", "OS/2", "head", "post"]
+    family = next(line for line in sections["Name table"]["lines"] if line["label"] == "1 · Family")
+    assert family["old"] == "Source Sans 3" and family["new"] == "Detailed" and family["changed"]
+    assert any(line["other_platform"] for line in sections["Name table"]["lines"])
+    # CFF names are written only with the option on.
+    assert sections["CFF names"]["note"]
+    assert not any(line["changed"] for line in sections["CFF names"]["lines"])
+    options = dict(snapshot["options"], cff=True)
+    api.set_options(options)
+    cff = {line["label"]: line for line in api.details(cff_row)["sections"][1]["lines"]}
+    assert cff["FamilyName"]["new"] == "Detailed" and cff["FamilyName"]["changed"]
+    # Nothing is written to the font.
+    assert (fonts_folder / "SourceSans3-Regular.otf").read_bytes() == before
+    with pytest.raises(ValueError, match="No row"):
+        api.details(99)
