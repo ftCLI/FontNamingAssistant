@@ -45,6 +45,13 @@ def test_collisions_banner(qtbot: QtBot, fonts_folder: Path) -> None:
     page.model.apply(page.selected_rows(), SLOPE, "upright")
     assert not page.collisions.isHidden()
     assert "collide" in page.collisions.text()
+    assert page.collisions.summary.text().endswith("nothing is written while names collide.")
+    # The list is closed: one line only, whatever the number of collisions.
+    assert page.collisions.details.isHidden()
+    page.collisions.toggle.click()
+    assert not page.collisions.details.isHidden()
+    assert page.collisions.details.count() >= 1
+    assert page.collisions.toggle.text() == "Hide"
     assert page.session.dirty
 
 

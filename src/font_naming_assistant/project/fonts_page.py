@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QLineEdit,
+    QListWidget,
     QMenu,
     QMessageBox,
     QPushButton,
@@ -129,6 +130,55 @@ class PreviewPanel(QWidget):
         self.warnings.setVisible(bool(warnings))
 
 
+class CollisionsBanner(QWidget):
+    """One line with the number of name collisions; the list opens below it, scrolling."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.setObjectName("collisionsBanner")
+        # A plain QWidget paints a style sheet background only with this attribute.
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.summary = QLabel()
+        self.summary.setObjectName("collisionsText")
+        self.toggle = QPushButton("Show")
+        self.toggle.setObjectName("collisionsToggle")
+        self.toggle.setCheckable(True)
+        self.toggle.toggled.connect(self._toggled)
+        self.details = QListWidget()
+        self.details.setObjectName("collisionsList")
+        self.details.setMaximumHeight(160)
+        self.details.setWordWrap(True)
+        self.details.hide()
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.addWidget(self.summary, stretch=1)
+        top.addWidget(self.toggle)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(12, 6, 8, 6)
+        layout.setSpacing(6)
+        layout.addLayout(top)
+        layout.addWidget(self.details)
+
+    def set_collisions(self, collisions: list[str]) -> None:
+        count = len(collisions)
+        self.summary.setText(
+            f"{count} name collision{'s' if count != 1 else ''}: "
+            "nothing is written while names collide."
+        )
+        self.details.clear()
+        self.details.addItems(collisions)
+        self.setVisible(bool(collisions))
+
+    def text(self) -> str:
+        """The summary and the collisions, one per line."""
+        items = [self.details.item(i).text() for i in range(self.details.count())]
+        return "\n".join([self.summary.text(), *items])
+
+    def _toggled(self, shown: bool) -> None:
+        self.details.setVisible(shown)
+        self.toggle.setText("Hide" if shown else "Show")
+
+
 class FontsPage(QWidget):
     """The rows of the project, and the inspector of the selected rows with their preview.
 
@@ -215,9 +265,7 @@ class FontsPage(QWidget):
         toolbar.addWidget(self.recalc_button)
         toolbar.addWidget(self.rebuild_button)
 
-        self.collisions = QLabel()
-        self.collisions.setObjectName("collisionsBanner")
-        self.collisions.setWordWrap(True)
+        self.collisions = CollisionsBanner()
         self.collisions.hide()
         self.preview = PreviewPanel()
         self.inspector = Inspector(self.model, self.selected_rows, self.preview)
@@ -428,11 +476,8 @@ class FontsPage(QWidget):
             )
         self.model.mapping = state.mapping
         collisions = state.project.find_collisions(state.rows, state.options)
-        self.collisions.setText(
-            "Names that would collide (nothing is written while there are any):\n"
-            + "\n".join(f"• {c}" for c in collisions)
-        )
-        self.collisions.setVisible(bool(collisions))
+        self.collisions.set_collisions(collisions)
+
         self._apply_filter()
         self._shown = None
         self._on_selection()

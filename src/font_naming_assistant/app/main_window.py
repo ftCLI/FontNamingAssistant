@@ -4,7 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QCloseEvent, QKeySequence
+from PySide6.QtGui import QCloseEvent, QFont, QFontMetrics, QKeySequence, QShowEvent
 from PySide6.QtWidgets import (
     QButtonGroup,
     QFileDialog,
@@ -75,8 +75,24 @@ def nav_button(text: str, count: QLabel | None = None) -> QPushButton:
     button.toggled.connect(restyle)
     restyle(False)
     button.setMinimumHeight(30)
-    button.setMinimumWidth(row.sizeHint().width())
+    fit_nav_button(button)
     return button
+
+
+def fit_nav_button(button: QPushButton) -> None:
+    """Make a segment wide enough for its labels in the bold font of the current page."""
+    layout = button.layout()
+    if layout is None:
+        return
+    margins = layout.contentsMargins()
+    labels = [child for child in button.findChildren(QLabel) if child.text()]
+    width = margins.left() + margins.right() + layout.spacing() * max(len(labels) - 1, 0)
+    for label in labels:
+        label.ensurePolished()
+        font = QFont(label.font())
+        font.setWeight(QFont.Weight.Bold)
+        width += QFontMetrics(font).horizontalAdvance(label.text()) + 2
+    button.setMinimumWidth(width)
 
 
 def status_text(state: ProjectState) -> str:
@@ -244,6 +260,11 @@ class MainWindow(QMainWindow):
         layout.addLayout(bottom_holder)
         self.setCentralWidget(central)
 
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802
+        super().showEvent(event)
+        for button in self.nav_buttons:
+            fit_nav_button(button)
+
     def show_page(self, number: int) -> None:
         """Show a page of the project: 0 fonts, 1 styles mapping, 2 naming options."""
         self.pages.setCurrentIndex(number)
@@ -391,6 +412,7 @@ class MainWindow(QMainWindow):
             return
         self.status_label.setText(status_text(state))
         self.fonts_count.setText(str(len(state.rows)))
+        fit_nav_button(self.nav_buttons[0])
         checked = sum(1 for row in state.rows if row.selected)
         self.write_button.setText(write_text(checked))
         self.write_button.setEnabled(not self.writing and checked > 0)

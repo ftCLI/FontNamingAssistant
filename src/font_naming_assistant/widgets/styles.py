@@ -896,6 +896,28 @@ QLabel#folderLabel {
 QLabel#projectStatus {
     color: $text_muted;
 }
+QWidget#collisionsBanner QLabel#collisionsText {
+    color: $danger;
+    background: transparent;
+}
+QWidget#collisionsBanner QListWidget#collisionsList {
+    background: $surface;
+    border: 1px solid $danger_border;
+    border-radius: $radius_sm;
+    color: $text;
+}
+QWidget#collisionsBanner QPushButton#collisionsToggle {
+    background: transparent;
+    border: none;
+    color: $danger;
+    font-weight: 600;
+    padding: 2px 8px;
+}
+QWidget#collisionsBanner {
+    background: $danger_bg;
+    border: 1px solid $danger_border;
+    border-radius: $radius_md;
+}
 QLabel#collisionsBanner {
     background: $danger_bg;
     border: 1px solid $danger_border;
