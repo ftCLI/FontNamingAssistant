@@ -31,7 +31,7 @@ jobs:
         run: |
           SAFE="--exclude-module lxml --exclude-module brotli --exclude-module _brotli --exclude-module zopfli --exclude-module pyclipper --exclude-module unicodedata2"
           LEAN="$SAFE --exclude-module pathops --exclude-module defcon --exclude-module ufo2ft --exclude-module fontMath --exclude-module cffsubr --exclude-module booleanOperations --exclude-module ufoLib2"
-          b(){ n=$1; shift; $PY -m PyInstaller -y --log-level ERROR --onedir --windowed --name $n --distpath dist --workpath build/$n "$@" .measure/entry.py; }
+          b(){ n=$1; shift; $PY -m PyInstaller -y --log-level ERROR --onedir --name $n --distpath dist --workpath build/$n "$@" .measure/entry.py; }
           b base; b safe $SAFE
           $PY .measure/patch_lazy.py "$SP"
           b lean $LEAN
@@ -46,5 +46,5 @@ jobs:
         run: |
           for n in safe lean; do
             exe=$(ls dist/$n/$n.exe 2>/dev/null || ls dist/$n/$n 2>/dev/null)
-            echo "$n: $($exe --smoke tests/fixtures/fonts 2>&1 | tail -2)" | tee -a $GITHUB_STEP_SUMMARY
+            out=$(timeout 120 $exe --smoke tests/fixtures/fonts 2>&1); echo "$n: exit $? $(echo "$out" | tail -3)" | tee -a $GITHUB_STEP_SUMMARY
           done
