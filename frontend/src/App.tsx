@@ -598,7 +598,7 @@ export default function App() {
               <ContextMenuTrigger asChild>
                 <main className="min-h-0 min-w-0 flex-1 overflow-auto border-y">
                   <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
-                    <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
+                    <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-muted font-semibold text-muted-foreground")}>
                       <div className="grid place-items-center">
                         <Checkbox
                           checked={triSel(visible)}
@@ -935,7 +935,7 @@ const THEMES: [ThemeMode, string, typeof Sun][] = [
 function ThemeSwitch() {
   const [mode, setMode] = useState<ThemeMode>(themeMode)
   return (
-    <div className="flex h-8 border" role="radiogroup" aria-label="Theme">
+    <div className="flex h-8 overflow-hidden rounded-md border" role="radiogroup" aria-label="Theme">
       {THEMES.map(([value, label, Icon]) => (
         <button
           key={value}
