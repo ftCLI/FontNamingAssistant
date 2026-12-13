@@ -1223,6 +1223,12 @@ QComboBoxPrivateContainer {
     background: transparent;
     border: none;
 }
+QComboBox#cellCombo {
+    border-radius: $radius_sm;
+    min-height: 0px;
+    max-height: 1000px;
+    padding: 0 6px;
+}
 QComboBox QAbstractItemView {
     background: $surface;
     color: $text;

@@ -10,6 +10,7 @@ from PySide6.QtCore import (
     QPersistentModelIndex,
     QRect,
     Qt,
+    QTimer,
 )
 from PySide6.QtGui import QKeyEvent, QMouseEvent, QPainter
 from PySide6.QtWidgets import (
@@ -143,8 +144,24 @@ class RowsDelegate(QStyledItemDelegate):
         if column == FAMILY:
             return QLineEdit(parent)
         combo = QComboBox(parent)
+        combo.setObjectName("cellCombo")
         fill_choices(combo, column, mapping)
+        # The cell is often narrower than the choices: size the editor and its list to them.
+        combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
+        view = combo.view()
+        view.setMinimumWidth(view.sizeHintForColumn(0) + 32)
+        if not combo.isEditable():
+            # Open the list at once: the double click that started the edit picks a value.
+            QTimer.singleShot(0, combo, combo.showPopup)
         return combo
+
+    def updateEditorGeometry(  # noqa: N802
+        self, editor: QWidget, option: QStyleOptionViewItem, index: Index
+    ) -> None:
+        rect = QRect(option.rect)  # type: ignore[attr-defined]
+        if isinstance(editor, QComboBox):
+            rect.setWidth(max(rect.width(), editor.sizeHint().width()))
+        editor.setGeometry(rect)
 
     def setEditorData(self, editor: QWidget, index: Index) -> None:  # noqa: N802
         value = index.data(Qt.ItemDataRole.EditRole)
