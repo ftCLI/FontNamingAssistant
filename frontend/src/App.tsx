@@ -1,0 +1,659 @@
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
+import {
+  columnFilteringFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  tableFeatures,
+  useTable,
+  type SortingState,
+} from "@tanstack/react-table"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Search, TriangleAlert, X } from "lucide-react"
+import { api, ready, type Choice, type Field, type FontRow, type Snapshot } from "@/lib/api"
+import { cn } from "@/lib/utils"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+
+// TanStack Table: sorting and the text filter. The family always sorts first, so that the
+// fonts of a family stay together under its header row.
+const features = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
+  columnFilteringFeature,
+  globalFilteringFeature,
+  filteredRowModel: createFilteredRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+})
+const helper = createColumnHelper<typeof features, FontRow>()
+const columns = helper.columns([
+  helper.accessor("family", { sortFn: "alphanumeric" }),
+  helper.accessor("file", { header: "File", sortFn: "alphanumeric" }),
+  helper.accessor("width", { header: "Width", sortFn: "basic" }),
+  helper.accessor("weight", { header: "Weight", sortFn: "basic" }),
+  helper.accessor("slope", { header: "Slope", sortFn: "alphanumeric" }),
+  helper.accessor("optical", { header: "Optical size", sortFn: "alphanumeric" }),
+  helper.accessor("new", { header: "Full name · now → after writing", sortFn: "alphanumeric" }),
+  helper.accessor("old", {}),
+  helper.accessor("widthText", {}),
+  helper.accessor("weightText", {}),
+  helper.accessor("slopeText", {}),
+  helper.accessor("opticalText", {}),
+])
+const FILTERED = ["family", "file", "new", "old", "widthText", "weightText", "slopeText", "opticalText"]
+const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
+  { id: "width", title: "Width", text: "widthText" },
+  { id: "weight", title: "Weight", text: "weightText" },
+  { id: "slope", title: "Slope", text: "slopeText" },
+  { id: "optical", title: "Optical size", text: "opticalText" },
+]
+const EMPTY: FontRow[] = []
+
+type Tri = boolean | "indeterminate"
+const tri = (rows: FontRow[]): Tri => {
+  const n = rows.filter((r) => r.checked).length
+  return n === 0 ? false : n === rows.length ? true : "indeterminate"
+}
+
+export default function App() {
+  const [snap, setSnap] = useState<Snapshot | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
+  const [filter, setFilter] = useState("")
+  const [onlyChanged, setOnlyChanged] = useState(false)
+  const [selected, setSelected] = useState<Set<number>>(new Set())
+  const anchor = useRef<number | null>(null)
+  const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>({ id: "file", desc: false })
+  const [familyOpen, setFamilyOpen] = useState(false)
+  const [rebuildOpen, setRebuildOpen] = useState(false)
+
+  const run = useCallback(async (call: () => Promise<Snapshot | null>, done?: string) => {
+    setBusy(true)
+    try {
+      const s = await call()
+      if (s) setSnap(s)
+      if (done) setMessage({ text: done })
+    } catch (e) {
+      setMessage({ text: e instanceof Error ? e.message : String(e), error: true })
+    } finally {
+      setBusy(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    ready()
+      .then(() => run(api.initial))
+      .finally(() => setLoading(false))
+  }, [run])
+  useEffect(() => {
+    if (!message || message.error) return
+    const t = setTimeout(() => setMessage(null), 2500)
+    return () => clearTimeout(t)
+  }, [message])
+
+  const open = (recursive: boolean) =>
+    run(async () => {
+      const s = await api.pickFolder(recursive)
+      if (s) setSelected(new Set())
+      return s
+    })
+
+  const data = useMemo(() => (snap ? (onlyChanged ? snap.rows.filter((r) => r.changed) : snap.rows) : EMPTY), [snap, onlyChanged])
+  const sorting = useMemo<SortingState>(() => [{ id: "family", desc: false }, sortBy], [sortBy])
+  const table = useTable({
+    features,
+    columns,
+    data,
+    getRowId: (r) => String(r.id),
+    state: { sorting, globalFilter: filter },
+    onSortingChange: () => {},
+    onGlobalFilterChange: setFilter,
+    globalFilterFn: "includesString",
+    getColumnCanGlobalFilter: (c) => FILTERED.includes(c.id),
+  })
+  const visible = table.getRowModel().rows.map((r) => r.original)
+  const selectedIds = visible.filter((r) => selected.has(r.id)).map((r) => r.id)
+  const selectedRows = snap ? snap.rows.filter((r) => selectedIds.includes(r.id)) : EMPTY
+
+  const edit = (ids: number[], field: Field | "family", value: string | number) => run(() => api.edit(ids, field, value))
+  const recalc = (ids: number[], source: number) => run(() => api.recalc(ids, source), "Recalculated")
+  const setChecked = (ids: number[], value: boolean) => run(() => api.setChecked(ids, value))
+  const save = () => run(api.save, "Project saved in ftCLI_files")
+
+  const clickRow = (e: React.MouseEvent, id: number) => {
+    if ((e.target as HTMLElement).closest("button,[role=checkbox],[role=menuitem]")) return
+    const ids = visible.map((r) => r.id)
+    if (e.shiftKey && anchor.current !== null && ids.includes(anchor.current)) {
+      const [a, b] = [ids.indexOf(anchor.current), ids.indexOf(id)].sort((x, y) => x - y)
+      setSelected(new Set(ids.slice(a, b + 1)))
+      return
+    }
+    anchor.current = id
+    if (e.ctrlKey || e.metaKey) {
+      const next = new Set(selected)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      setSelected(next)
+    } else setSelected(new Set([id]))
+  }
+  /** The rows an action on a row applies to: the selection when the row is in it. */
+  const targets = (id: number) => (selected.has(id) ? selectedIds : [id])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest("input,textarea")
+      // Escape closes an open menu or dialog first; the next one clears the selection.
+      const layer = document.querySelector("[role=menu],[role=dialog]")
+      if (e.key === "Escape" && !typing && !layer) setSelected(new Set())
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === "f") {
+        e.preventDefault()
+        document.getElementById("filter")?.focus()
+      }
+      if (mod && e.key.toLowerCase() === "s" && snap) {
+        e.preventDefault()
+        save()
+      }
+      if (mod && e.key.toLowerCase() === "a" && !typing) {
+        e.preventDefault()
+        setSelected(new Set(visible.map((r) => r.id)))
+      }
+    }
+    // Capture phase: runs before a menu or dialog closes itself on Escape.
+    window.addEventListener("keydown", onKey, true)
+    return () => window.removeEventListener("keydown", onKey, true)
+  })
+
+  if (!snap)
+    return (
+      <div className="grid h-full place-items-center text-center">
+        {!loading && (
+          <div className="flex max-w-sm flex-col items-center gap-2">
+            <FolderOpen className="mb-2 size-8 text-muted-foreground" strokeWidth={1.5} />
+            <h1 className="text-xl font-semibold">Open a fonts folder</h1>
+            <p className="text-muted-foreground">
+              The rows, names and collisions come from foundrytools-cli. Nothing is written to the fonts until you write them.
+            </p>
+            <div className="mt-3 flex gap-2">
+              <Button onClick={() => open(false)} disabled={busy}>
+                Open folder…
+              </Button>
+              <Button variant="outline" onClick={() => open(true)} disabled={busy}>
+                Open folder and subfolders…
+              </Button>
+            </div>
+            {message?.error && <p className="mt-2 text-destructive">{message.text}</p>}
+          </div>
+        )}
+      </div>
+    )
+
+  const checkedCount = snap.rows.filter((r) => r.checked).length
+  const fields = FIELDS.filter((f) => f.id !== "optical" || snap.uses_optical)
+  const grid = cn(
+    "grid items-center",
+    snap.uses_optical
+      ? "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_150px_minmax(300px,2.4fr)]"
+      : "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_minmax(300px,2.6fr)]",
+  )
+  const common = (field: Field) => {
+    const text = FIELDS.find((f) => f.id === field)!.text
+    return selectedRows.length && selectedRows.every((r) => r[text] === selectedRows[0][text])
+      ? String(selectedRows[0][text]) || "—"
+      : undefined
+  }
+
+  // Body rows, with a header row before each family.
+  const body: React.ReactNode[] = []
+  let family: string | null = null
+  for (const r of visible) {
+    if (r.family !== family) {
+      family = r.family
+      const group = visible.filter((x) => x.family === family)
+      body.push(
+        <div key={`g-${family}`} className={cn(grid, "h-9 border-b bg-background")}>
+          <div className="grid place-items-center">
+            <Checkbox
+              checked={tri(group)}
+              onCheckedChange={() => setChecked(group.map((x) => x.id), tri(group) !== true)}
+              aria-label={`Write the fonts of ${family}`}
+            />
+          </div>
+          <div className="col-span-full col-start-2 flex items-baseline gap-2 font-semibold">
+            {family || <span className="text-muted-foreground italic">No family</span>}
+            <span className="text-xs font-normal text-muted-foreground">
+              {group.length} font{group.length === 1 ? "" : "s"}
+            </span>
+          </div>
+        </div>,
+      )
+    }
+    const isSel = selected.has(r.id)
+    body.push(
+      <div
+        key={r.id}
+        onClick={(e) => clickRow(e, r.id)}
+        onContextMenu={() => {
+          if (!selected.has(r.id)) {
+            anchor.current = r.id
+            setSelected(new Set([r.id]))
+          }
+        }}
+        className={cn(
+          grid,
+          "group h-9 border-b border-l-2 border-l-transparent hover:bg-muted/60",
+          isSel && "border-l-primary bg-selection hover:bg-selection",
+        )}
+      >
+        <div className="grid place-items-center">
+          <Checkbox checked={r.checked} onCheckedChange={(v) => setChecked([r.id], v === true)} aria-label="Write this font" />
+        </div>
+        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
+          {r.file}
+        </div>
+        {fields.map((f) => (
+          <ValueMenu
+            key={f.id}
+            label={String(r[f.text]) || (f.id === "slope" ? "" : "—")}
+            value={String(r[f.id])}
+            choices={snap.choices[f.id]}
+            onPick={(v) => edit(targets(r.id), f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+          />
+        ))}
+        <NameCell row={r} />
+      </div>,
+    )
+  }
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex items-center gap-4 border-b px-4 py-2.5">
+        <span className="text-[15px] font-semibold">Font Naming Assistant</span>
+        <div className="flex-1" />
+        <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
+          {snap.folder}
+        </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm" disabled={busy}>
+              Open folder… <ChevronDown className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => open(false)}>Open folder…</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => open(true)}>Open folder and subfolders…</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+
+      {snap.errors.length > 0 && (
+        <details className="mx-4 mt-2 rounded-md border border-destructive/30 px-3 py-1.5 text-xs text-destructive">
+          <summary>
+            {snap.errors.length} problem{snap.errors.length === 1 ? "" : "s"} reading the project
+          </summary>
+          <div className="mt-1 max-h-24 overflow-auto select-text">
+            {snap.errors.map((e) => (
+              <div key={e}>{e}</div>
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* While rows are selected, the filter row turns into the commands for them. */}
+      <div className="flex h-12 shrink-0 items-center gap-2 px-4">
+        {selectedIds.length ? (
+          <div className="flex h-9 flex-1 items-center gap-1 rounded-md bg-accent px-2">
+            <span className="px-2 font-semibold text-accent-text">{selectedIds.length} selected for editing</span>
+            <Button variant="ghost" size="sm" onClick={() => setFamilyOpen(true)}>
+              Family…
+            </Button>
+            {fields.map((f) => (
+              <DropdownMenu key={f.id}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className={cn(!common(f.id) && "text-muted-foreground")}>
+                    {common(f.id) ?? f.title} <ChevronDown className="text-muted-foreground" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <ChoiceItems
+                    Item={DropdownMenuItem}
+                    choices={snap.choices[f.id]}
+                    current={new Set(selectedRows.map((r) => String(r[f.id])))}
+                    onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+                  />
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ))}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm">
+                  Recalculate <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start">
+                {snap.choices.recalc.map(([v, l]) => (
+                  <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
+                    From {l.charAt(0).toLowerCase() + l.slice(1)}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <div className="flex-1" />
+            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSelected(new Set())}>
+              <X /> Clear selection
+            </Button>
+          </div>
+        ) : (
+          <>
+            <div className="relative w-full max-w-md">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="filter"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+                placeholder="Filter by file, family or name"
+                className="h-8 pl-8"
+              />
+            </div>
+            <Button variant={onlyChanged ? "default" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
+              Only changed
+            </Button>
+            <div className="flex-1" />
+            <span className="text-xs text-muted-foreground">
+              {checkedCount} of {snap.rows.length} to write
+              {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
+            </span>
+            <Button variant="ghost" size="sm" onClick={() => setRebuildOpen(true)}>
+              Rebuild from fonts
+            </Button>
+          </>
+        )}
+      </div>
+
+      <ContextMenu>
+        <ContextMenuTrigger asChild>
+          <main className="min-h-0 flex-1 overflow-auto border-y">
+            <div className="min-w-[960px]">
+              <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
+                <div className="grid place-items-center">
+                  <Checkbox
+                    checked={tri(visible)}
+                    onCheckedChange={() => setChecked(visible.map((r) => r.id), tri(visible) !== true)}
+                    aria-label="Write all the fonts shown"
+                  />
+                </div>
+                {["file", ...fields.map((f) => f.id), "new"].map((id) => {
+                  const active = sortBy.id === id
+                  const Arrow = sortBy.desc ? ArrowDown : ArrowUp
+                  return (
+                    <button
+                      key={id}
+                      className={cn("flex items-center gap-1 text-left hover:text-foreground", id !== "file" && id !== "new" && "pl-2", active && "text-foreground")}
+                      onClick={() => setSortBy({ id, desc: active ? !sortBy.desc : false })}
+                    >
+                      {String(table.getColumn(id)!.columnDef.header)}
+                      {active && <Arrow className="size-3" />}
+                    </button>
+                  )
+                })}
+              </div>
+              {body}
+              {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
+            </div>
+          </main>
+        </ContextMenuTrigger>
+        {selectedIds.length > 0 && (
+          <ContextMenuContent>
+            <ContextMenuItem onSelect={() => setFamilyOpen(true)}>Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…</ContextMenuItem>
+            {fields.map((f) => (
+              <ContextMenuSub key={f.id}>
+                <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
+                <ContextMenuSubContent>
+                  <ChoiceItems
+                    Item={ContextMenuItem}
+                    choices={snap.choices[f.id]}
+                    current={new Set(selectedRows.map((r) => String(r[f.id])))}
+                    onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+                  />
+                </ContextMenuSubContent>
+              </ContextMenuSub>
+            ))}
+            <ContextMenuSub>
+              <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
+              <ContextMenuSubContent>
+                {snap.choices.recalc.map(([v, l]) => (
+                  <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
+                    From {l.charAt(0).toLowerCase() + l.slice(1)}
+                  </ContextMenuItem>
+                ))}
+              </ContextMenuSubContent>
+            </ContextMenuSub>
+            <ContextMenuSeparator />
+            <ContextMenuItem onSelect={() => setChecked(selectedIds, true)}>Check the selected rows</ContextMenuItem>
+            <ContextMenuItem onSelect={() => setChecked(selectedIds, false)}>Uncheck the selected rows</ContextMenuItem>
+          </ContextMenuContent>
+        )}
+      </ContextMenu>
+
+      <footer className="flex items-center gap-4 px-4 py-2.5">
+        {snap.collisions.length ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-1.5 text-destructive outline-none hover:underline">
+                <TriangleAlert className="size-4" />
+                {snap.collisions.length} name collision{snap.collisions.length === 1 ? "" : "s"}: nothing can be written
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="max-w-xl">
+              {snap.collisions.map((c) => (
+                <div key={c} className="px-2 py-1 text-xs select-text">
+                  {c}
+                </div>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          <span className="text-muted-foreground">No name collisions</span>
+        )}
+        <span className="text-muted-foreground">
+          {snap.source}
+          {snap.dirty && " · unsaved changes"}
+        </span>
+        <div className="flex-1" />
+        <Button variant="outline" onClick={save} disabled={busy}>
+          Save project
+        </Button>
+        <Button disabled title="Writing to the fonts comes in the next version of this app.">
+          Write {checkedCount} font{checkedCount === 1 ? "" : "s"}…
+        </Button>
+      </footer>
+
+      <FamilyDialog
+        open={familyOpen}
+        onOpenChange={setFamilyOpen}
+        count={selectedIds.length}
+        initial={selectedRows.every((r) => r.family === selectedRows[0]?.family) ? (selectedRows[0]?.family ?? "") : ""}
+        onApply={(v) => edit(selectedIds, "family", v)}
+      />
+      <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rebuild from the fonts?</DialogTitle>
+            <DialogDescription>All the rows are read again from the fonts. The changes made to the rows are lost.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button
+              onClick={() => {
+                setRebuildOpen(false)
+                setSelected(new Set())
+                run(api.rebuild, "Rows rebuilt from the fonts")
+              }}
+            >
+              Rebuild
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {message && (
+        <div
+          role="status"
+          className={cn(
+            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-lg",
+            message.error ? "bg-destructive text-white" : "bg-foreground text-background",
+          )}
+        >
+          <span className="select-text">{message.text}</span>
+          {message.error && (
+            <button onClick={() => setMessage(null)} aria-label="Close">
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** A value picked from a menu: plain text, with a field and an arrow under the pointer. */
+function ValueMenu(props: { label: string; value: string; choices: Choice[]; onPick: (value: string) => void }) {
+  return (
+    <div className="pr-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring data-[state=open]:border-ring">
+            <span className="truncate">{props.label}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          <ChoiceItems Item={DropdownMenuItem} choices={props.choices} current={new Set([props.value])} onPick={props.onPick} />
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  )
+}
+
+/** The choices of a menu; the current one is bold with a check mark. */
+function ChoiceItems(props: {
+  Item: typeof DropdownMenuItem | typeof ContextMenuItem
+  choices: Choice[]
+  current: Set<string>
+  onPick: (value: string) => void
+}) {
+  const { Item } = props
+  const one = props.current.size === 1
+  return (
+    <>
+      {props.choices.map(([v, l], i) => {
+        const isCurrent = one && props.current.has(String(v))
+        return (
+          <Fragment key={String(v)}>
+            {i === 1 && props.choices[0][0] === "" && <div role="separator" className="-mx-1 my-1 h-px bg-border" />}
+            <Item onSelect={() => props.onPick(String(v))} className={cn("pl-7", isCurrent && "font-semibold")}>
+              {isCurrent && <Check className="absolute left-2 text-primary" />}
+              {l}
+            </Item>
+          </Fragment>
+        )
+      })}
+    </>
+  )
+}
+
+function NameCell({ row: r }: { row: FontRow }) {
+  const tip = [
+    r.collision ? "Collides with another checked font." : "",
+    ...(r.changes.length ? r.changes : ["Writing changes no name."]),
+    ...r.warnings.map((w) => `⚠ ${w}`),
+    r.ps && `PostScript name: ${r.ps}`,
+  ]
+    .filter(Boolean)
+    .join("\n")
+  return (
+    <div className={cn("flex min-w-0 items-center gap-2 pr-4 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
+      {r.changed && (
+        <>
+          <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
+          <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+        </>
+      )}
+      <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
+      {r.collision && <Badge variant="destructive">collision</Badge>}
+      {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-amber-600" />}
+    </div>
+  )
+}
+
+function FamilyDialog(props: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  count: number
+  initial: string
+  onApply: (value: string) => void
+}) {
+  const [value, setValue] = useState(props.initial)
+  useEffect(() => {
+    if (props.open) setValue(props.initial)
+  }, [props.open, props.initial])
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent>
+        <form
+          className="grid gap-4"
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (value.trim()) props.onApply(value.trim())
+            props.onOpenChange(false)
+          }}
+        >
+          <DialogHeader>
+            <DialogTitle>Set family</DialogTitle>
+            <DialogDescription>
+              For {props.count} selected font{props.count === 1 ? "" : "s"}. The rows move under the new family.
+            </DialogDescription>
+          </DialogHeader>
+          <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="outline">
+                Cancel
+              </Button>
+            </DialogClose>
+            <Button type="submit" disabled={!value.trim()}>
+              Set family
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

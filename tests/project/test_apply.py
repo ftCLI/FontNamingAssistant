@@ -5,7 +5,6 @@ from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 from foundrytools_cli.lib.core.font import Font
 
 from font_naming_assistant.project.apply import CollisionError, apply_rows
-from font_naming_assistant.project.apply_dialog import report_text
 from font_naming_assistant.project.state import open_project
 
 
@@ -30,7 +29,6 @@ def test_apply_writes_the_checked_rows(fonts_folder: Path) -> None:
     # A second run changes nothing.
     again = apply_rows(state, SaveOptions(overwrite=True))
     assert again.count(FontStatus.UNCHANGED) == 2
-    assert "2 unchanged" in report_text(again)
 
 
 def test_apply_to_a_folder(fonts_folder: Path, tmp_path: Path) -> None:
@@ -43,7 +41,6 @@ def test_apply_to_a_folder(fonts_folder: Path, tmp_path: Path) -> None:
     assert report.count(FontStatus.SAVED) == 3
     assert (fonts_folder / "SourceSans3-Regular.otf").read_bytes() == original
     assert sorted(p.name for p in out.iterdir()) == sorted(r.file_name for r in state.rows)
-    assert "→" in report_text(report)
 
 
 def test_apply_refuses_collisions(fonts_folder: Path) -> None:
@@ -66,5 +63,3 @@ def test_missing_and_broken_fonts_are_reported(fonts_folder: Path) -> None:
     assert report.missing == ["SourceSans3-It.otf"]
     failed = [f for f in report.fonts if f.status is FontStatus.FAILED]
     assert [f.file.name for f in failed] == ["IBMPlexSans-Bold.ttf"]
-    text = report_text(report)
-    assert "file not found" in text and "✖" in text
