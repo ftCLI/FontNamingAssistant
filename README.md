@@ -30,4 +30,18 @@ cd frontend && npm run dev                          # opens the page, calls the 
 
 On Windows the window uses WebView2 (part of Windows 10 and 11); on macOS, WebKit. On Linux pywebview needs GTK or Qt: see the [pywebview installation notes](https://pywebview.flowrl.com/guide/installation.html).
 
+## Builds
+
+The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon), on every push and pull request: open the run on GitHub and download the zip from its artifacts. Nothing is signed yet, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
+
+To build locally (needs Node for the interface):
+
+```sh
+cd frontend && npm ci && npm run build && cd ..
+uv sync --no-default-groups --group build
+uv run pyinstaller packaging/font_naming_assistant.spec    # dist/Font Naming Assistant[.app]
+```
+
+The spec leaves out modules of `foundrytools-cli` and `fontTools` that the app never imports (lxml, brotli, zopfli, pyclipper, unicodedata2): about 10 MB less. `afdko` and `ttfautohint` are not imported by the app, so PyInstaller does not collect them. Before the app, CI builds `packaging/smoke.py` with the same spec (`FNA_BUNDLE_SMOKE=1`) and runs it on the test fonts, so a module that is still needed fails the build.
+
 The package layout and its rules are in [docs/architecture.md](docs/architecture.md).
