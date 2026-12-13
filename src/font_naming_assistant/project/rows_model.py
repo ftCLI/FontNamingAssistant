@@ -1,6 +1,7 @@
 """The rows of the fonts data as a Qt table model."""
 
 from collections.abc import Callable, Iterable
+from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 from foundrytools_cli.lib.assistant.fonts_data import FontRow
@@ -44,9 +45,20 @@ def flags(row: FontRow) -> str:
     return " ".join(letter for letter, on in letters if on)
 
 
+def display_file_name(file_name: str) -> str:
+    """
+    The file as shown in the table: relative to the fonts folder, as the fonts data stores it.
+    A path the fonts data keeps absolute (a font outside the folder, or a project written by
+    another version) shows only the file name; the tooltip has the whole path.
+    """
+    if PureWindowsPath(file_name).is_absolute() or PurePosixPath(file_name).is_absolute():
+        return PureWindowsPath(file_name).name
+    return file_name
+
+
 def cell_text(row: FontRow, column: int) -> str:
     if column == FILE:
-        return row.file_name
+        return display_file_name(row.file_name)
     if column == FAMILY:
         return row.family_name
     if column == WIDTH:

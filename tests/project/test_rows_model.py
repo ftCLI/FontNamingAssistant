@@ -69,3 +69,12 @@ def test_family_edit_regroups(qapp: object) -> None:
     assert [f for f, _ in model.families] == ["A", "B"]
     model.apply([1], FAMILY, "A")
     assert model.families == [("A", [0, 1])]
+
+
+def test_display_file_name_hides_absolute_folders() -> None:
+    from font_naming_assistant.project.rows_model import display_file_name
+
+    assert display_file_name("sub/Font-Bold.otf") == "sub/Font-Bold.otf"
+    assert display_file_name(r"C:\Users\me\fonts\Font-Bold.ttf") == "Font-Bold.ttf"
+    assert display_file_name("C:/Users/me/fonts/Font-Bold.ttf") == "Font-Bold.ttf"
+    assert display_file_name("/home/me/fonts/Font-Bold.ttf") == "Font-Bold.ttf"

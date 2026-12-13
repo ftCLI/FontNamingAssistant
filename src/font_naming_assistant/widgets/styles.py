@@ -883,6 +883,17 @@ QFrame#selectionBar QPushButton::menu-indicator {
 QFrame#selectionBar QToolButton#selectionClose {
     color: $text_muted;
 }
+QLineEdit#filterEdit {
+    background: $surface;
+    border: 1px solid $border;
+    border-radius: $radius_md;
+    padding: 0 10px;
+    min-height: 30px;
+    max-height: 30px;
+}
+QLineEdit#filterEdit:focus {
+    border-color: $border_hover;
+}
 QPushButton#chip {
     background: $surface;
     border: 1px solid $border;
@@ -1454,8 +1465,8 @@ QPushButton#importButton:disabled {
     color: $import_disabled_text;
 }
 QFrame#folderSplitButton {
-    background: $button;
-    border: 2px solid transparent;
+    background: $surface;
+    border: 1px solid $border_strong;
     border-radius: $radius_md;
 }
 QFrame#folderSplitButton[focusWithin="true"] {

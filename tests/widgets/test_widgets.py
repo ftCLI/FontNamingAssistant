@@ -92,15 +92,14 @@ def test_folder_split_focus_and_menu_share_frame(qapp: QApplication) -> None:
 
         assert split.size() == original_size
         assert split.property("focusWithin") == focused
-        # Borderless secondary button: the 2px frame only shows the accent on focus.
-        assert pixel(split.width() // 2, 0) == (LIGHT.accent if focused else LIGHT.button)
-        assert pixel(0, split.height() // 2) == (LIGHT.accent if focused else LIGHT.button)
-        assert pixel(split.width() - 1, split.height() // 2) == (
-            LIGHT.accent if focused else LIGHT.button
-        )
+        # A visible frame on the window background; it turns to the accent on focus.
+        frame = LIGHT.accent if focused else LIGHT.border_strong
+        assert pixel(split.width() // 2, 0) == frame
+        assert pixel(0, split.height() // 2) == frame
+        assert pixel(split.width() - 1, split.height() // 2) == frame
         assert pixel(divider_x, split.height() // 2) == LIGHT.border_strong
         assert pixel(split.arrow_button.x() + 3, 5) == (
-            LIGHT.button_pressed if opened else LIGHT.button
+            LIGHT.button_pressed if opened else LIGHT.surface
         )
 
     check_frame(False, False)
