@@ -431,7 +431,7 @@ export default function App() {
   )
   return (
     <div className="flex h-full flex-col">
-      <header className="title-bar flex items-center gap-4 px-4 py-2.5">
+      <header className="flex items-center gap-4 border-b px-4 py-2.5">
         <span className="text-[15px] font-semibold">Font Naming Assistant</span>
         <nav className="ml-4 flex gap-5 self-stretch">
           {(
