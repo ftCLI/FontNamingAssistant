@@ -230,7 +230,8 @@ class RowsModel(QAbstractItemModel):
                 return f"{family}: {len(fonts)} font{'s' if len(fonts) != 1 else ''}"
             return None
         font = self.font_index(index)
-        assert font is not None
+        if font is None:
+            return None
         row = self._rows[font]
         column = index.column()
         if role == GROUP_ROLE:
@@ -267,7 +268,8 @@ class RowsModel(QAbstractItemModel):
             fonts = [i for i in self._groups[group][1] if self.is_shown(i)]
             return self.apply(fonts, SELECTED, Qt.CheckState(value) == Qt.CheckState.Checked)
         font = self.font_index(index)
-        assert font is not None
+        if font is None:
+            return False
         if index.column() == SELECTED and role == Qt.ItemDataRole.CheckStateRole:
             return self.apply([font], SELECTED, Qt.CheckState(value) == Qt.CheckState.Checked)
         if role == Qt.ItemDataRole.EditRole and index.column() in EDITABLE:
