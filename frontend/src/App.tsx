@@ -41,8 +41,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 
-// TanStack Table: sorting and the text filter. The family always sorts first, so that the
-// fonts of a family stay together under its header row.
+// TanStack Table: sorting and the text filter. Ties sort by file name.
 const features = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
@@ -54,7 +53,7 @@ const features = tableFeatures({
 })
 const helper = createColumnHelper<typeof features, FontRow>()
 const columns = helper.columns([
-  helper.accessor("family", { sortFn: "alphanumeric" }),
+  helper.accessor("family", { header: "Family", sortFn: "alphanumeric" }),
   helper.accessor("file", { header: "File", sortFn: "alphanumeric" }),
   helper.accessor("width", { header: "Width", sortFn: "basic" }),
   helper.accessor("weight", { header: "Weight", sortFn: "basic" }),
@@ -92,8 +91,9 @@ export default function App() {
   const [onlyChanged, setOnlyChanged] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const anchor = useRef<number | null>(null)
-  const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>({ id: "file", desc: false })
-  const [familyOpen, setFamilyOpen] = useState(false)
+  const [sortBy, setSortBy] = useState<{ id: string; desc: boolean }>({ id: "family", desc: false })
+  /** The rows of the Set family dialog; null when it is closed. */
+  const [familyIds, setFamilyIds] = useState<number[] | null>(null)
   const [rebuildOpen, setRebuildOpen] = useState(false)
   const [writeOpen, setWriteOpen] = useState(false)
   const [page, setPage] = useState<Page>("fonts")
@@ -130,7 +130,10 @@ export default function App() {
     })
 
   const data = useMemo(() => (snap ? (onlyChanged ? snap.rows.filter((r) => r.changed) : snap.rows) : EMPTY), [snap, onlyChanged])
-  const sorting = useMemo<SortingState>(() => [{ id: "family", desc: false }, sortBy], [sortBy])
+  const sorting = useMemo<SortingState>(
+    () => (sortBy.id === "file" ? [sortBy] : [sortBy, { id: "file", desc: false }]),
+    [sortBy],
+  )
   const table = useTable({
     features,
     columns,
@@ -233,12 +236,13 @@ export default function App() {
     )
 
   const checkedCount = snap.rows.filter((r) => r.checked).length
+  const familyRows = familyIds ? snap.rows.filter((r) => familyIds.includes(r.id)) : EMPTY
   const fields = FIELDS.filter((f) => f.id !== "optical" || snap.uses_optical)
   const grid = cn(
     "grid items-center",
     snap.uses_optical
-      ? "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_150px_minmax(300px,2.4fr)]"
-      : "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_minmax(300px,2.6fr)]",
+      ? "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
+      : "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
   )
   const common = (field: Field) => {
     const text = FIELDS.find((f) => f.id === field)!.text
@@ -247,33 +251,9 @@ export default function App() {
       : undefined
   }
 
-  // Body rows, with a header row before each family.
-  const body: React.ReactNode[] = []
-  let family: string | null = null
-  for (const r of visible) {
-    if (r.family !== family) {
-      family = r.family
-      const group = visible.filter((x) => x.family === family)
-      body.push(
-        <div key={`g-${family}`} className={cn(grid, "h-9 border-b bg-background")}>
-          <div className="grid place-items-center">
-            <Checkbox
-              checked={tri(group)}
-              onCheckedChange={() => setChecked(group.map((x) => x.id), tri(group) !== true)}
-              aria-label={`Write the fonts of ${family}`}
-            />
-          </div>
-          <div className="col-span-full col-start-2 flex items-baseline gap-2 font-semibold">
-            {family || <span className="text-muted-foreground italic">No family</span>}
-            <span className="text-xs font-normal text-muted-foreground">
-              {group.length} font{group.length === 1 ? "" : "s"}
-            </span>
-          </div>
-        </div>,
-      )
-    }
+  const body = visible.map((r) => {
     const isSel = selected.has(r.id)
-    body.push(
+    return (
       <div
         key={r.id}
         onClick={(e) => clickRow(e, r.id)}
@@ -292,6 +272,15 @@ export default function App() {
         <div className="grid place-items-center">
           <Checkbox checked={r.checked} onCheckedChange={(v) => setChecked([r.id], v === true)} aria-label="Write this font" />
         </div>
+        <div className="pr-2">
+          <button
+            className="flex h-7 w-full items-center rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring"
+            onClick={() => setFamilyIds(targets(r.id))}
+            title="Set family…"
+          >
+            <span className={cn("truncate", !r.family && "text-muted-foreground italic")}>{r.family || "No family"}</span>
+          </button>
+        </div>
         <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
           {r.file}
         </div>
@@ -305,9 +294,9 @@ export default function App() {
           />
         ))}
         <NameCell row={r} />
-      </div>,
+      </div>
     )
-  }
+  })
 
   return (
     <div className="flex h-full flex-col">
@@ -373,7 +362,7 @@ export default function App() {
         {selectedIds.length ? (
           <div className="flex h-9 flex-1 items-center gap-1 rounded-md bg-accent px-2">
             <span className="px-2 font-semibold text-accent-text">{selectedIds.length} selected for editing</span>
-            <Button variant="ghost" size="sm" onClick={() => setFamilyOpen(true)}>
+            <Button variant="ghost" size="sm" onClick={() => setFamilyIds(selectedIds)}>
               Family…
             </Button>
             {fields.map((f) => (
@@ -451,7 +440,7 @@ export default function App() {
                     aria-label="Write all the fonts shown"
                   />
                 </div>
-                {["file", ...fields.map((f) => f.id), "new"].map((id) => {
+                {["family", "file", ...fields.map((f) => f.id), "new"].map((id) => {
                   const active = sortBy.id === id
                   const Arrow = sortBy.desc ? ArrowDown : ArrowUp
                   return (
@@ -473,7 +462,7 @@ export default function App() {
         </ContextMenuTrigger>
         {selectedIds.length > 0 && (
           <ContextMenuContent>
-            <ContextMenuItem onSelect={() => setFamilyOpen(true)}>Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…</ContextMenuItem>
+            <ContextMenuItem onSelect={() => setFamilyIds(selectedIds)}>Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…</ContextMenuItem>
             {fields.map((f) => (
               <ContextMenuSub key={f.id}>
                 <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
@@ -544,11 +533,11 @@ export default function App() {
       </footer>
 
       <FamilyDialog
-        open={familyOpen}
-        onOpenChange={setFamilyOpen}
-        count={selectedIds.length}
-        initial={selectedRows.every((r) => r.family === selectedRows[0]?.family) ? (selectedRows[0]?.family ?? "") : ""}
-        onApply={(v) => edit(selectedIds, "family", v)}
+        open={familyIds !== null}
+        onOpenChange={(o) => !o && setFamilyIds(null)}
+        count={familyIds?.length ?? 0}
+        initial={familyRows.length && familyRows.every((r) => r.family === familyRows[0].family) ? familyRows[0].family : ""}
+        onApply={(v) => familyIds && edit(familyIds, "family", v)}
       />
       <WriteDialog
         open={writeOpen}
@@ -696,7 +685,7 @@ function FamilyDialog(props: {
           <DialogHeader>
             <DialogTitle>Set family</DialogTitle>
             <DialogDescription>
-              For {props.count} selected font{props.count === 1 ? "" : "s"}. The rows move under the new family.
+              For {props.count === 1 ? "this font" : `the ${props.count} selected fonts`}.
             </DialogDescription>
           </DialogHeader>
           <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
