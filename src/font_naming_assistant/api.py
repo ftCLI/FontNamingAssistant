@@ -25,6 +25,7 @@ from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 
 from font_naming_assistant.project import edits
 from font_naming_assistant.project.apply import CollisionError, apply_rows
+from font_naming_assistant.project.details import font_details
 from font_naming_assistant.project.state import (
     NamesCache,
     ProjectState,
@@ -33,6 +34,7 @@ from font_naming_assistant.project.state import (
     colliding_rows,
     default_options,
     open_project,
+    preview_lines,
 )
 
 Json = dict[str, Any]
@@ -137,6 +139,13 @@ class Api:
             self._dirty = False
             return self._snapshot()
 
+    def close(self) -> None:
+        """Close the open folder, back to the start: nothing is saved or written."""
+        with self._lock:
+            self._state = None
+            self._names.clear()
+            self._dirty = False
+
     # State -----------------------------------------------------------------------------------
 
     def snapshot(self) -> Json | None:
@@ -166,6 +175,7 @@ class Api:
             "uses_optical": any(row.optical or row.opt for row in state.rows),
             "mapping": mapping_to_json(mapping),
             "options": options_to_dict(state.options),
+            "default_options": options_to_dict(default_options()),
             "name_ids": {
                 "all": list(NAME_IDS),
                 "shorten_width": list(SHORTEN_WIDTH_IDS),
@@ -240,6 +250,60 @@ class Api:
                     raise ValueError(f"Unknown field: {field}")
             self._dirty = True
             return self._snapshot()
+
+    def preview(self, row_id: int) -> Json:
+        """What writing a row would write to its font, next to what the font has now."""
+        with self._lock:
+            state = self._require()
+            if not 0 <= row_id < len(state.rows):
+                raise ValueError(f"No row {row_id}.")
+            lines, warnings = preview_lines(state, state.rows[row_id])
+            return {
+                "lines": [
+                    {
+                        "label": line.label,
+                        "old": line.current,
+                        "new": line.new,
+                        "changed": line.changed,
+                    }
+                    for line in lines
+                ],
+                "warnings": warnings,
+            }
+
+    def details(self, row_id: int) -> Json:
+        """The name records, CFF names, classes and flags of a font, now and after writing."""
+        with self._lock:
+            state = self._require()
+            if not 0 <= row_id < len(state.rows):
+                raise ValueError(f"No row {row_id}.")
+            row = state.rows[row_id]
+            try:
+                details = font_details(state, row)
+            except Exception as e:  # noqa: BLE001 - shown in the panel
+                return {"file": display_file_name(row.file_name), "error": str(e)}
+            return {
+                "file": display_file_name(details.file),
+                "summary": details.summary,
+                "sections": [
+                    {
+                        "title": section.title,
+                        "note": section.note,
+                        "lines": [
+                            {
+                                "label": line.label,
+                                "old": line.old,
+                                "new": line.new,
+                                "changed": line.changed,
+                                "other_platform": line.other_platform,
+                            }
+                            for line in section.lines
+                        ],
+                    }
+                    for section in details.sections
+                ],
+                "warnings": [plain_warning(w) for w in details.warnings],
+            }
 
     def recalc(self, ids: list[int], source: int = SOURCE_FILE_NAME) -> Json:
         """Rebuild the values of rows from the file name or a name of the font."""

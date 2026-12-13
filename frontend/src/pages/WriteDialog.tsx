@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 
 const joinPath = (folder: string, name: string) => folder.replace(/[\\/]+$/, "") + (folder.includes("\\") ? "\\" : "/") + name
 
-/** Write the checked rows: over the fonts or as copies in a folder, then the report. */
+/** Write the fonts that change (not the skipped ones): over the fonts or as copies in a folder, then the report. */
 export function WriteDialog(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -58,11 +58,11 @@ export function WriteDialog(props: {
           <>
             <DialogHeader>
               <DialogTitle>
-                Write {props.count} font{props.count === 1 ? "" : "s"}
+                Write {props.count} changed font{props.count === 1 ? "" : "s"}
               </DialogTitle>
               <DialogDescription>
-                The names, style flags and classes of the checked rows are written to the fonts. The project files are saved
-                first. Fonts that would not change are left as they are.
+                The new names, style flags and classes are written to the fonts that change. Skipped fonts and fonts that
+                would not change are left as they are. The project files are saved first.
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
