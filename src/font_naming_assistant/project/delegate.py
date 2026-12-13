@@ -212,6 +212,12 @@ class RowsDelegate(QStyledItemDelegate):
         # The default drawing puts the check box after the item padding of the style sheet,
         # off the center of the narrow column: draw the background, then a centered box.
         self._background(painter, option, index)
+        if option.state & QStyle.StateFlag.State_Selected:  # type: ignore[attr-defined]
+            # A stripe on the left ties the selected rows to the selection bar.
+            rect = option.rect  # type: ignore[attr-defined]
+            painter.fillRect(
+                QRect(rect.left(), rect.top(), 3, rect.height()), QColor(colors().accent)
+            )
         state = Qt.CheckState(index.data(Qt.ItemDataRole.CheckStateRole))
         self._draw_box(painter, option, check_rect(option.rect), state)  # type: ignore[attr-defined]
 

@@ -142,7 +142,7 @@ class SelectionBar(QFrame):
         if not fonts or self.page.state is None:
             self.page.top.setCurrentIndex(0)
             return
-        self.count.setText(f"{len(fonts)} selected")
+        self.count.setText(f"{len(fonts)} selected for editing")
         for column, button in self.choice_buttons.items():
             value = common(self.page.model, fonts, column)
             labels = {v: label for label, v in choices(column, self.page.model.mapping)}

@@ -264,11 +264,11 @@ def test_selection_bar_edits_all_the_selected_rows(qtbot: QtBot, fonts_folder: P
     qtbot.waitExposed(page)
     bar = page.bar
     page.select_fonts([1])
-    assert bar.isVisible() and bar.count.text() == "1 selected"
+    assert bar.isVisible() and bar.count.text() == "1 selected for editing"
     weight = bar.choice_buttons[WEIGHT]
     assert weight.text() == "400 · Regular (Rg)"
     page.select_fonts([0, 1, 2])
-    assert bar.count.text() == "3 selected"
+    assert bar.count.text() == "3 selected for editing"
     assert weight.text() == "Weight"  # 700 and 400: the placeholder shows
     _pick(page.choices_menu(page.selected_rows(), WEIGHT), "600 · SemiBold (SBd)")
     assert {r.us_weight_class for r in page.model.rows} == {600}

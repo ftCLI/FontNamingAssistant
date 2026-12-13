@@ -13,7 +13,7 @@ Index = QModelIndex | QPersistentModelIndex
 
 #: (header, tooltip) of each column.
 COLUMNS: tuple[tuple[str, str], ...] = (
-    ("", "Checked: only the checked fonts are written"),
+    ("", "Fonts to write: only the checked fonts are written"),
     ("File", "The font file, relative to the fonts folder"),
     ("Width", "usWidthClass and its words"),
     ("Weight", "usWeightClass and its words"),

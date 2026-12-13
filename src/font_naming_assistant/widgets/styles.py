@@ -844,7 +844,7 @@ QTreeView#rowsTable::item:selected:active {
     color: $text;
 }
 QTreeView#rowsTable::item:selected:!active {
-    background: $row_selection_inactive;
+    background: $row_selection;
     color: $text;
 }
 QTreeView#rowsTable::branch {
