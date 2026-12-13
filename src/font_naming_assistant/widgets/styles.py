@@ -852,45 +852,36 @@ QTreeView#rowsTable::branch {
     border: none;
 }
 QFrame#selectionBar {
-    background: #18181b;
-    border: 1px solid #2e2e33;
-    border-radius: $radius_xl;
+    background: $accent_tint;
+    border: 1px solid $border;
+    border-radius: $radius_lg;
 }
 QFrame#selectionBar QLabel#selectionCount {
-    color: #a1a1aa;
+    color: $accent_text;
+    font-weight: 600;
 }
-QFrame#selectionBar QPushButton, QFrame#selectionBar QToolButton, QFrame#selectionBar QComboBox {
+QFrame#selectionBar QPushButton, QFrame#selectionBar QToolButton {
     background: transparent;
-    color: #fafafa;
+    color: $text;
     border: none;
     border-radius: $radius_md;
-    padding: 6px 10px;
+    padding: 5px 10px;
     min-height: 0;
 }
-QFrame#selectionBar QPushButton:hover, QFrame#selectionBar QToolButton:hover,
-QFrame#selectionBar QComboBox:hover {
-    background: #2e2e33;
+QFrame#selectionBar QPushButton:hover, QFrame#selectionBar QToolButton:hover {
+    background: $accent_tint_hover;
 }
 QFrame#selectionBar QPushButton:disabled {
-    color: #71717a;
+    color: $text_disabled;
+}
+QFrame#selectionBar QPushButton[mixed="true"] {
+    color: $text_muted;
 }
 QFrame#selectionBar QPushButton::menu-indicator {
     width: 0;
 }
-QFrame#selectionBar QComboBox::drop-down {
-    border: none;
-    width: 16px;
-}
-QLineEdit#filterEdit {
-    background: $surface;
-    border: 1px solid $border;
-    border-radius: $radius_md;
-    padding: 0 10px;
-    min-height: 30px;
-    max-height: 30px;
-}
-QLineEdit#filterEdit:focus {
-    border-color: $border_hover;
+QFrame#selectionBar QToolButton#selectionClose {
+    color: $text_muted;
 }
 QPushButton#chip {
     background: $surface;

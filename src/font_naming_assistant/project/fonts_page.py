@@ -6,6 +6,7 @@ floating selection bar edits together.
 
 import copy
 from collections.abc import Callable
+from functools import partial
 
 from foundrytools_cli.lib.assistant.fonts_data import SOURCES, FontRow
 from PySide6.QtCore import QEvent, QModelIndex, QObject, QPoint, QSize, Qt
@@ -22,6 +23,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QStackedWidget,
     QToolButton,
     QTreeView,
     QVBoxLayout,
@@ -92,10 +94,10 @@ def common(model: RowsModel, fonts: list[int], column: int) -> object | None:
 
 
 class SelectionBar(QFrame):
-    """Floats over the bottom of the table while rows are selected: edits them all at once."""
+    """Takes the place of the filter bar while rows are selected: edits them all at once."""
 
     def __init__(self, page: "FontsPage") -> None:
-        super().__init__(page.table)
+        super().__init__()
         self.setObjectName("selectionBar")
         self.page = page
         self.count = QLabel()
@@ -105,7 +107,7 @@ class SelectionBar(QFrame):
         self.family_button.clicked.connect(page.set_family_of_selected)
         self.choice_buttons: dict[int, QPushButton] = {}
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(12, 6, 6, 6)
+        layout.setContentsMargins(12, 2, 4, 2)
         layout.setSpacing(4)
         layout.addWidget(self.count)
         layout.addSpacing(6)
@@ -127,18 +129,18 @@ class SelectionBar(QFrame):
             action.triggered.connect(lambda _=False, s=source: page.recalc(s))
         self.recalc_button.setMenu(menu)
         layout.addWidget(self.recalc_button)
+        layout.addStretch(1)
         self.close_button = QToolButton()
         self.close_button.setObjectName("selectionClose")
-        self.close_button.setText("✕")
+        self.close_button.setText("✕  Clear selection")
         self.close_button.setToolTip("Clear the selection (Esc)")
         self.close_button.clicked.connect(page.table.clearSelection)
         layout.addWidget(self.close_button)
-        self.hide()
 
     def refresh(self) -> None:
         fonts = self.page.selected_rows()
         if not fonts or self.page.state is None:
-            self.hide()
+            self.page.top.setCurrentIndex(0)
             return
         self.count.setText(f"{len(fonts)} selected")
         for column, button in self.choice_buttons.items():
@@ -146,27 +148,19 @@ class SelectionBar(QFrame):
             labels = {v: label for label, v in choices(column, self.page.model.mapping)}
             text = labels.get(value, str(value)) if value is not None else BAR_COLUMNS[column]
             button.setText(text)
-            button.setIcon(QIcon(render_icon("expand_more", "#a1a1aa", QSize(16, 16), 2.0)))
+            ratio = self.devicePixelRatioF()
+            icon = render_icon("expand_more", colors().text_muted, QSize(16, 16), ratio)
+            button.setIcon(QIcon(icon))
             button.setProperty("mixed", value is None)
             button.style().unpolish(button)
             button.style().polish(button)
-        self.adjustSize()
-        self.place()
-        self.show()
-        self.raise_()
-
-    def place(self) -> None:
-        """Bottom center of the table."""
-        area = self.page.table.rect()
-        x = max((area.width() - self.width()) // 2, 8)
-        self.move(x, area.height() - self.height() - 18)
+        self.page.top.setCurrentWidget(self)
 
     def _pick(self, column: int) -> None:
         button = self.choice_buttons[column]
         menu = self.page.choices_menu(self.page.selected_rows(), column)
-        # The bar is at the bottom: the menu opens above the button.
-        top = button.mapToGlobal(QPoint(0, 0))
-        self.page.exec_menu(menu, QPoint(top.x(), top.y() - menu.sizeHint().height() - 4))
+        menu.setMinimumWidth(button.width())
+        self.page.exec_menu(menu, button.mapToGlobal(QPoint(0, button.height() + 2)))
 
 
 class FontsPage(QWidget):
@@ -252,7 +246,9 @@ class FontsPage(QWidget):
         self.summary.setObjectName("projectStatus")
         self.busy_label = QLabel()
         self.busy_label.setObjectName("projectStatus")
-        toolbar = QHBoxLayout()
+        filters = QWidget()
+        toolbar = QHBoxLayout(filters)
+        toolbar.setContentsMargins(0, 0, 0, 0)
         toolbar.setSpacing(10)
         toolbar.addWidget(self.select_all)
         toolbar.addWidget(self.filter_edit, stretch=1)
@@ -262,11 +258,16 @@ class FontsPage(QWidget):
         toolbar.addWidget(self.summary)
         toolbar.addWidget(self.rebuild_button)
 
+        # The filter bar, or the selection bar while rows are selected.
+        self.top = QStackedWidget()
+        self.top.addWidget(filters)
         self.bar = SelectionBar(self)
+        self.top.addWidget(self.bar)
+        self.top.setFixedHeight(40)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 12, 16, 12)
         layout.setSpacing(10)
-        layout.addLayout(toolbar)
+        layout.addWidget(self.top)
         layout.addWidget(self.table, stretch=1)
 
         self.model.dataChanged.connect(self._update_checks)
@@ -395,6 +396,15 @@ class FontsPage(QWidget):
             f"Set family of the {count} selected row{'s' if count != 1 else ''}…",
             self.set_family_of_selected,
         )
+        fonts = self.selected_rows()
+        for column, title in BAR_COLUMNS.items():
+            submenu = self.choices_menu(fonts, column)
+            submenu.setTitle(title)
+            menu.addMenu(submenu)
+        recalc = menu.addMenu("Recalculate")
+        for source, label in SOURCES.items():
+            action = recalc.addAction(f"From {label[0].lower()}{label[1:]}")
+            action.triggered.connect(partial(self.recalc, source))
         menu.addSeparator()
         menu.addAction("Check the selected rows", lambda: self._check_selected(True))
         menu.addAction("Uncheck the selected rows", lambda: self._check_selected(False))
@@ -550,7 +560,7 @@ class FontsPage(QWidget):
         """Show the rows, their names and the collisions again after a change."""
         state = self.state
         if state is None:
-            self.bar.hide()
+            self.top.setCurrentIndex(0)
             self._update_checks()
             return
         self.model.mapping = state.mapping
@@ -592,10 +602,12 @@ class FontsPage(QWidget):
             if event.type() == QEvent.Type.KeyPress and event.key() in keys:
                 self.open_choices(self.table.currentIndex())
                 return True
-        if watched is self.table:
-            if event.type() == QEvent.Type.Resize and self.bar.isVisible():
-                self.bar.place()
-            elif event.type() == QEvent.Type.KeyPress and event.key() == Qt.Key.Key_Escape:  # type: ignore[attr-defined]
-                self.table.clearSelection()
-                return True
+        if (
+            watched is self.table
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() == Qt.Key.Key_Escape
+        ):
+            self.table.clearSelection()
+            return True
         return super().eventFilter(watched, event)
