@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, PanelRight, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, PanelRight, RotateCcw, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -528,8 +528,13 @@ export default function App() {
               {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
               {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
             </span>
-            <Button variant="ghost" size="sm" onClick={() => setRebuildOpen(true)}>
-              Rebuild from fonts
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRebuildOpen(true)}
+              title="Read the fonts again and start the rows over"
+            >
+              <RotateCcw /> Rebuild from fonts
             </Button>
             <Button
               variant={detailsOpen ? "default" : "outline"}
