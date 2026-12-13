@@ -31,7 +31,7 @@ jobs:
         run: |
           SAFE="--exclude-module lxml --exclude-module brotli --exclude-module _brotli --exclude-module zopfli --exclude-module pyclipper --exclude-module unicodedata2"
           LEAN="$SAFE --exclude-module pathops --exclude-module defcon --exclude-module ufo2ft --exclude-module fontMath --exclude-module cffsubr --exclude-module booleanOperations --exclude-module ufoLib2"
-          b(){ n=$1; shift; $PY -m PyInstaller -y --log-level ERROR --onedir --name $n --distpath dist --workpath build/$n "$@" .measure/entry.py; }
+          b(){ n=$1; shift; $PY -m PyInstaller -y --log-level ERROR --onedir --name $n --distpath dist --workpath build/$n --collect-data foundrytools_cli "$@" .measure/entry.py; }
           b base; b safe $SAFE
           $PY .measure/patch_lazy.py "$SP"
           b lean $LEAN
