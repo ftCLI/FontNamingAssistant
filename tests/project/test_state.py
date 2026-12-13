@@ -8,6 +8,7 @@ from font_naming_assistant.project.state import (
     PreviewLine,
     Source,
     current_values,
+    default_options,
     names_after_commit,
     open_project,
     preview_lines,
@@ -29,7 +30,8 @@ def test_new_project_is_scanned_and_nothing_is_written(fonts_folder: Path) -> No
         "SourceSans3-It.otf",
         "SourceSans3-Regular.otf",
     ]
-    assert state.options == NamingOptions()
+    assert state.options == default_options()
+    assert state.options.linked_styles == (400, 700)
     assert state.errors == []
     assert progress == ["Reading the fonts…"]
     assert _snapshot(fonts_folder) == before

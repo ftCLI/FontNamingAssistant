@@ -26,6 +26,16 @@ NAME_IDS: dict[int, str] = {
 }
 
 
+#: The weights linked as regular and bold by default (as ``ftcli assistant commit`` does since
+#: foundrytools-cli PR 497; set here too, for the releases before it).
+LINKED_STYLES = (400, 700)
+
+
+def default_options() -> NamingOptions:
+    """The options of a project without ``assistant_options.json``."""
+    return NamingOptions(linked_styles=LINKED_STYLES)
+
+
 class Source(Enum):
     """Where the rows of a project come from."""
 
@@ -76,10 +86,10 @@ def open_project(
             has_mapping_file = False
 
     try:
-        options = project.load_options() or NamingOptions()
+        options = project.load_options() or default_options()
     except Exception as e:  # noqa: BLE001
         errors.append(f"{e}. Using the default options.")
-        options = NamingOptions()
+        options = default_options()
 
     rows: list[FontRow] | None = None
     source = Source.SCANNED

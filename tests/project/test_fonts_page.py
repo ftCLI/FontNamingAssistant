@@ -1,16 +1,29 @@
+import json
 from pathlib import Path
 
+import pytest
+from foundrytools_cli.lib.assistant.fonts_data import SOURCE_FILE_NAME
+from PySide6.QtWidgets import QComboBox, QLineEdit, QStyleOptionViewItem, QWidget
 from pytestqt.qtbot import QtBot
 
+from font_naming_assistant.project.delegate import RowsDelegate
 from font_naming_assistant.project.fonts_page import NO_ROW, FontsPage
 from font_naming_assistant.project.loader import ProjectLoader
-from font_naming_assistant.project.state import ProjectState, open_project
+from font_naming_assistant.project.rows_model import FAMILY, SELECTED, SLOPE, WEIGHT
+from font_naming_assistant.project.session import ProjectSession
+from font_naming_assistant.project.state import ProjectState, Source, open_project
+
+
+def make_page(qtbot: QtBot, folder: Path, answer: bool = True) -> FontsPage:
+    session = ProjectSession()
+    page = FontsPage(session, ask=lambda *_: answer)
+    qtbot.addWidget(page)
+    session.set_state(open_project(folder))
+    return page
 
 
 def test_page_shows_rows_and_preview(qtbot: QtBot, fonts_folder: Path) -> None:
-    page = FontsPage()
-    qtbot.addWidget(page)
-    page.set_state(open_project(fonts_folder))
+    page = make_page(qtbot, fonts_folder)
     assert page.model.rowCount() == 3
     # The first row is selected and previewed.
     assert page.preview.title.text() == "IBMPlexSans-Bold.ttf"
@@ -24,17 +37,118 @@ def test_page_shows_rows_and_preview(qtbot: QtBot, fonts_folder: Path) -> None:
 
 
 def test_collisions_banner(qtbot: QtBot, fonts_folder: Path) -> None:
-    state = open_project(fonts_folder)
-    for row in state.rows:
-        row.family_name = "Same"
-        row.is_italic = False
-        row.slope = row.slp = ""
-        row.us_weight_class, row.weight, row.wgt = 400, "Regular", "Rg"
-    page = FontsPage()
-    qtbot.addWidget(page)
-    page.set_state(state)
+    page = make_page(qtbot, fonts_folder)
+    assert page.collisions.isHidden()
+    page.table.selectAll()
+    page.model.apply(page.selected_rows(), FAMILY, "Same")
+    page.model.apply(page.selected_rows(), WEIGHT, 400)
+    page.model.apply(page.selected_rows(), SLOPE, "upright")
     assert not page.collisions.isHidden()
     assert "collide" in page.collisions.text()
+    assert page.session.dirty
+
+
+def test_edit_updates_preview_and_marks_dirty(qtbot: QtBot, fonts_folder: Path) -> None:
+    page = make_page(qtbot, fonts_folder)
+    assert not page.session.dirty
+    page.model.apply([0], FAMILY, "Renamed Sans")
+    assert page.session.dirty
+    new_values = [
+        page.preview.table.item(i, 2).text() for i in range(page.preview.table.rowCount())
+    ]
+    assert any(v.startswith("Renamed Sans") for v in new_values)
+
+
+def test_delegate_applies_to_all_selected_rows(qtbot: QtBot, fonts_folder: Path) -> None:
+    page = make_page(qtbot, fonts_folder)
+    page.table.selectAll()
+    delegate = page.table.itemDelegate()
+    assert isinstance(delegate, RowsDelegate)
+    parent = QWidget()
+    qtbot.addWidget(parent)
+
+    index = page.model.index(1, FAMILY)
+    editor = delegate.createEditor(parent, QStyleOptionViewItem(), index)
+    assert isinstance(editor, QLineEdit)
+    delegate.setEditorData(editor, index)
+    assert editor.text() == "Source Sans 3"
+    editor.setText("Shared")
+    delegate.setModelData(editor, page.model, index)
+    assert {r.family_name for r in page.model.rows} == {"Shared"}
+
+    index = page.model.index(0, WEIGHT)
+    combo = delegate.createEditor(parent, QStyleOptionViewItem(), index)
+    assert isinstance(combo, QComboBox)
+    delegate.setEditorData(combo, index)
+    assert combo.currentData() == 700
+    combo.setCurrentIndex(combo.findData(300))
+    delegate.setModelData(combo, page.model, index)
+    assert {(r.us_weight_class, r.weight) for r in page.model.rows} == {(300, "Light")}
+
+    # A row outside the selection changes alone.
+    page.table.clearSelection()
+    page.table.selectRow(0)
+    index = page.model.index(2, SLOPE)
+    combo = delegate.createEditor(parent, QStyleOptionViewItem(), index)
+    assert isinstance(combo, QComboBox)
+    combo.setCurrentIndex(combo.findData("oblique"))
+    delegate.setModelData(combo, page.model, index)
+    rows = page.model.rows
+    assert rows[2].is_oblique and rows[2].slope == "Oblique"
+    assert not rows[0].is_oblique
+
+
+def test_check_all_and_none(qtbot: QtBot, fonts_folder: Path) -> None:
+    page = make_page(qtbot, fonts_folder)
+    page.check_none_button.click()
+    assert not any(r.selected for r in page.model.rows)
+    page.check_all_button.click()
+    assert all(r.selected for r in page.model.rows)
+    page.model.setData(page.model.index(0, SELECTED), 0, 10)  # CheckStateRole, unchecked
+    assert not page.model.rows[0].selected
+
+
+def test_recalc_from_file_names(qtbot: QtBot, fonts_folder: Path) -> None:
+    page = make_page(qtbot, fonts_folder)
+    state = page.state
+    assert state is not None
+    page.model.apply([1], SLOPE, "upright")
+    with qtbot.waitSignal(page.session.changed, timeout=20000):
+        page.recalc(SOURCE_FILE_NAME)
+    italic = next(r for r in state.rows if r.file_name == "SourceSans3-It.otf")
+    assert italic.is_italic
+
+
+@pytest.mark.parametrize("answer", [True, False])
+def test_rebuild_asks_first(qtbot: QtBot, fonts_folder: Path, answer: bool) -> None:
+    page = make_page(qtbot, fonts_folder, answer=answer)
+    page.model.apply([0], FAMILY, "Edited")
+    if answer:
+        with qtbot.waitSignal(page.session.changed, timeout=20000):
+            page.rebuild()
+        assert page.model.rows[0].family_name == "IBM Plex Sans"
+    else:
+        page.rebuild()
+        assert page.model.rows[0].family_name == "Edited"
+
+
+def test_session_save(qtbot: QtBot, fonts_folder: Path) -> None:
+    page = make_page(qtbot, fonts_folder)
+    session = page.session
+    page.model.apply([0], FAMILY, "Saved Sans")
+    written = session.save()
+    assert not session.dirty
+    project_dir = fonts_folder / "ftCLI_files"
+    assert sorted(p.name for p in written) == ["fonts_data.json", "styles_mapping.json"]
+    data = json.loads((project_dir / "fonts_data.json").read_text(encoding="utf-8"))
+    assert "Saved Sans" in json.dumps(data)
+    state = open_project(fonts_folder)
+    assert state.source is Source.SAVED
+    assert state.rows[0].family_name == "Saved Sans"
+    # Options are written only when they are not the defaults.
+    assert session.state is not None
+    session.state.options.super_family = True
+    assert project_dir / "assistant_options.json" in session.save()
 
 
 def test_loader(qtbot: QtBot, fonts_folder: Path) -> None:

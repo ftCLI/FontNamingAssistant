@@ -49,4 +49,6 @@ def test_model(qapp: object) -> None:
     unchecked = model.data(model.index(1, SELECTED), Qt.ItemDataRole.CheckStateRole)
     assert checked == Qt.CheckState.Checked and unchecked == Qt.CheckState.Unchecked
     assert model.headerData(WEIGHT, Qt.Orientation.Horizontal) == "Weight"
-    assert not model.flags(model.index(0, WEIGHT)) & Qt.ItemFlag.ItemIsEditable
+    assert model.flags(model.index(0, WEIGHT)) & Qt.ItemFlag.ItemIsEditable
+    assert not model.flags(model.index(0, FLAGS)) & Qt.ItemFlag.ItemIsEditable
+    assert model.flags(model.index(0, SELECTED)) & Qt.ItemFlag.ItemIsUserCheckable
