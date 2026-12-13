@@ -232,3 +232,36 @@ def test_inspector_edits_all_the_selected_rows(qtbot: QtBot, fonts_folder: Path)
     page.table.clearSelection()
     assert inspector.title.text() == "No font selected"
     assert not inspector.form.isEnabled()
+
+
+def test_set_family_of_checked_and_selected(qtbot: QtBot, fonts_folder: Path) -> None:
+    asked: list[tuple[str, str]] = []
+    answers = ["New Family", None, "  ", "Other"]
+
+    def ask_text(_parent: QWidget, question: str, text: str) -> str | None:
+        asked.append((question, text))
+        return answers.pop(0)
+
+    session = ProjectSession()
+    page = FontsPage(session, ask=lambda *_: True, ask_text=ask_text)
+    qtbot.addWidget(page)
+    session.set_state(open_project(fonts_folder))
+    page.set_checked(True)
+    page.model.apply([0], SELECTED, False)
+    page.family_button.click()
+    assert asked[0][0] == "Family name of the 2 checked fonts:"
+    families = [r.family_name for r in page.model.rows]
+    assert families[1:] == ["New Family", "New Family"]
+    assert families[0] != "New Family"
+    assert page.session.dirty
+    # Cancel and an empty name change nothing.
+    page.family_button.click()
+    page.family_button.click()
+    assert asked[1][1] == "New Family"  # the common name is offered
+    assert [r.family_name for r in page.model.rows] == families
+    # The selected rows (the highlighted lines), whatever their check box.
+    page.table.selectRow(0)
+    page.set_family_of_selected()
+    assert asked[3][0] == "Family name of the 1 selected font:"
+    assert page.model.rows[0].family_name == "Other"
+    assert page.model.rows[1].family_name == "New Family"

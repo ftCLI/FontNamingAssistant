@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QCheckBox,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -51,6 +52,14 @@ def ask(parent: QWidget, question: str) -> bool:
     """Ask a yes/no question (replaced in tests)."""
     answer = QMessageBox.question(parent, "Font Naming Assistant", question)
     return answer == QMessageBox.StandardButton.Yes
+
+
+def ask_text(parent: QWidget, question: str, text: str) -> str | None:
+    """Ask for a line of text; None when cancelled (replaced in tests)."""
+    value, ok = QInputDialog.getText(
+        parent, "Font Naming Assistant", question, QLineEdit.EchoMode.Normal, text
+    )
+    return value if ok else None
 
 
 class PreviewPanel(QWidget):
@@ -127,10 +136,16 @@ class FontsPage(QWidget):
     inspector edits. "Select all" checks or unchecks the rows the filter shows.
     """
 
-    def __init__(self, session: ProjectSession, ask: Callable[[QWidget, str], bool] = ask) -> None:
+    def __init__(
+        self,
+        session: ProjectSession,
+        ask: Callable[[QWidget, str], bool] = ask,
+        ask_text: Callable[[QWidget, str, str], str | None] = ask_text,
+    ) -> None:
         super().__init__()
         self.session = session
         self._ask = ask
+        self._ask_text = ask_text
         self._shown: int | None = None
         self.model = RowsModel()
         self.table = QTableView()
@@ -170,6 +185,9 @@ class FontsPage(QWidget):
         self.filter_edit.setPlaceholderText("Filter by file, family or style")
         self.filter_edit.setClearButtonEnabled(True)
         self.filter_edit.textChanged.connect(self._apply_filter)
+        self.family_button = QPushButton("Set family…")
+        self.family_button.setToolTip("Give the same family name to all the checked fonts")
+        self.family_button.clicked.connect(self.set_family_of_checked)
         self.recalc_button = QPushButton("Recalculate from…")
         self.recalc_button.setToolTip(
             "Rebuild the style words of the checked fonts from a name of the font"
@@ -193,6 +211,7 @@ class FontsPage(QWidget):
         toolbar.setSpacing(10)
         toolbar.addWidget(self.select_all)
         toolbar.addWidget(self.filter_edit, stretch=1)
+        toolbar.addWidget(self.family_button)
         toolbar.addWidget(self.recalc_button)
         toolbar.addWidget(self.rebuild_button)
 
@@ -290,10 +309,36 @@ class FontsPage(QWidget):
             self.table.setRowHidden(i, bool(needle) and needle not in haystack)
         self._update_checks()
 
+    def set_family_of_checked(self) -> None:
+        self.set_family(self.checked_rows(), "checked")
+
+    def set_family_of_selected(self) -> None:
+        self.set_family(self.selected_rows(), "selected")
+
+    def set_family(self, rows: list[int], which: str) -> None:
+        """Ask for a family name and give it to the rows."""
+        if not rows:
+            QMessageBox.information(self, "Font Naming Assistant", f"No {which} fonts.")
+            return
+        names = {self.model.rows[i].family_name for i in rows}
+        current = names.pop() if len(names) == 1 else self.model.rows[rows[0]].family_name
+        count = len(rows)
+        question = f"Family name of the {count} {which} font{'s' if count != 1 else ''}:"
+        value = self._ask_text(self, question, current)
+        if value is None or not value.strip():
+            return
+        self.model.apply(rows, FAMILY, value)
+
     def _show_context_menu(self, position: QPoint) -> None:
         if self.state is None or not self.selected_rows():
             return
         menu = QMenu(self.table)
+        count = len(self.selected_rows())
+        menu.addAction(
+            f"Set family of the {count} selected row{'s' if count != 1 else ''}…",
+            self.set_family_of_selected,
+        )
+        menu.addSeparator()
         menu.addAction("Check the selected rows", lambda: self._check_selected(True))
         menu.addAction("Uncheck the selected rows", lambda: self._check_selected(False))
         menu.exec(self.table.viewport().mapToGlobal(position))
@@ -351,7 +396,7 @@ class FontsPage(QWidget):
         self.busy_label.setText(text)
         self.busy_label.setToolTip("")
         enabled = not text and self.state is not None
-        for button in (self.recalc_button, self.rebuild_button):
+        for button in (self.family_button, self.recalc_button, self.rebuild_button):
             button.setEnabled(enabled)
 
     def _on_state_replaced(self) -> None:
