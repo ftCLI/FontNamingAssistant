@@ -10,6 +10,6 @@ A project is the `ftCLI_files` folder of a fonts folder, the same one that `ftcl
 | --- | --- | --- |
 | `widgets` | Theme, style sheet, icons and reusable widgets, with no font logic | Qt and the standard library |
 | `app` | Main window, app setup and look | `widgets`, Qt, `project` (no `foundrytools_cli` or `fontTools`) |
-| `project` (next PRs) | The bridge to `foundrytools_cli.lib.assistant`: models and workers | `foundrytools_cli`, Qt |
+| `project` | The bridge to `foundrytools_cli.lib.assistant`: project state (no Qt in `state.py`), Qt models, workers and the pages | `foundrytools_cli`, `fontTools`, Qt, `widgets` |
 
 `tests/test_layering.py` enforces these rules.

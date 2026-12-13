@@ -22,12 +22,16 @@ def test_starts_with_the_drop_zone(qtbot: QtBot) -> None:
 def test_open_folder_shows_the_tabs(qtbot: QtBot, tmp_path: Path) -> None:
     window = MainWindow()
     qtbot.addWidget(window)
-    with qtbot.waitSignal(window.folder_opened) as blocker:
+    with (
+        qtbot.waitSignal(window.folder_opened) as blocker,
+        qtbot.waitSignal(window.loader.loaded, timeout=20000),
+    ):
         window.open_folder(tmp_path, recursive=True)
     assert blocker.args == [tmp_path.resolve(), True]
     assert window.folder == tmp_path.resolve()
     assert window.recursive
     assert window.stack.currentWidget() is window.tabs
+    assert window.status_label.text().startswith("0 fonts · New project")
     assert window.folder_label.text().endswith("(and subfolders)")
     assert window.windowTitle() == f"{tmp_path.name} · {APP_TITLE}"
 
@@ -37,7 +41,8 @@ def test_a_font_file_opens_its_folder(qtbot: QtBot, tmp_path: Path) -> None:
     font.write_bytes(b"")
     window = MainWindow()
     qtbot.addWidget(window)
-    window.drop_zone.paths_dropped.emit([str(font)])
+    with qtbot.waitSignal(window.loader.loaded, timeout=20000):
+        window.drop_zone.paths_dropped.emit([str(font)])
     assert window.folder == tmp_path.resolve()
     assert not window.recursive
 
