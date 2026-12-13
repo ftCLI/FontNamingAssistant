@@ -5,15 +5,9 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from PySide6.QtWidgets import QApplication
-
 from font_naming_assistant import __version__
-from font_naming_assistant.app.appearance import (
-    set_windows_app_id,
-    setup_application,
-    style_window,
-)
-from font_naming_assistant.app.main_window import MainWindow
+from font_naming_assistant.api import Api
+from font_naming_assistant.server import WEB, serve
 
 APP_NAME = "Font Naming Assistant"
 
@@ -27,6 +21,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "-r", "--recursive", action="store_true", help="Include the fonts in the subfolders."
     )
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="Serve the interface on 127.0.0.1 instead of opening a window (to work on it).",
+    )
+    parser.add_argument("--port", type=int, default=8765, help="Port of --browser.")
     parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser.parse_args(argv)
 
@@ -36,18 +36,38 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.folder is not None and not args.folder.is_dir():
         print(f"font-naming-assistant: not a folder: {args.folder}", file=sys.stderr)
         return 2
-    set_windows_app_id()
-    existing = QApplication.instance()
-    app = existing if isinstance(existing, QApplication) else QApplication(sys.argv[:1])
-    app.setApplicationName(APP_NAME)
-    app.setOrganizationName("ftCLI")
-    setup_application(app)
-    window = MainWindow()
-    style_window(app, window)
-    if args.folder is not None:
-        window.open_folder(args.folder, args.recursive)
-    window.show()
-    return int(app.exec())
+    if not (WEB / "index.html").is_file():
+        print(
+            "font-naming-assistant: the interface is not built: run `npm ci && npm run build` "
+            "in frontend/",
+            file=sys.stderr,
+        )
+        return 1
+    api = Api(str(args.folder) if args.folder else None, args.recursive)
+    if args.browser:
+        serve(api, args.port)
+        return 0
+
+    import webview  # noqa: PLC0415 - only the app window needs it
+
+    window = webview.create_window(
+        APP_NAME,
+        url=str(WEB / "index.html"),
+        js_api=api,
+        width=1280,
+        height=820,
+        min_size=(900, 560),
+    )
+    if window is None:
+        return 1
+
+    def choose_folder() -> str | None:
+        picked = window.create_file_dialog(webview.FileDialog.FOLDER)
+        return str(picked[0]) if picked else None
+
+    api._folder_dialog = choose_folder
+    webview.start()
+    return 0
 
 
 if __name__ == "__main__":
