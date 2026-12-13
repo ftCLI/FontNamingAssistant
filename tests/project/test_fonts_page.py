@@ -165,3 +165,26 @@ def test_loader_reports_failures(qtbot: QtBot, tmp_path: Path) -> None:
     with qtbot.waitSignal(loader.failed, timeout=20000) as blocker:
         loader.load(tmp_path / "missing")
     assert "Cannot open" in blocker.args[0]
+
+
+def test_click_on_the_centered_check_box(qtbot: QtBot, fonts_folder: Path) -> None:
+    from PySide6.QtCore import Qt
+
+    from font_naming_assistant.project.delegate import check_rect
+
+    page = make_page(qtbot, fonts_folder)
+    page.resize(900, 400)
+    page.show()
+    qtbot.waitExposed(page)
+    page.table.clearSelection()
+    cell = page.table.visualRect(page.model.index(1, SELECTED))
+    box = check_rect(cell)
+    assert box.center() == cell.center()
+    before = page.model.rows[1].selected
+    qtbot.mouseClick(page.table.viewport(), Qt.MouseButton.LeftButton, pos=box.center())
+    assert page.model.rows[1].selected is (not before)
+    # A click on the box doesn't select the row.
+    assert page.selected_rows() == []
+    # Next to the box (in the cell's padding) nothing changes.
+    qtbot.mouseClick(page.table.viewport(), Qt.MouseButton.LeftButton, pos=cell.topLeft())
+    assert page.model.rows[1].selected is (not before)
