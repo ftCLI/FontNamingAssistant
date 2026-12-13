@@ -308,7 +308,7 @@ function PreviewPanel({ snap }: { snap: Snapshot }) {
         <div className="mb-2 flex items-baseline justify-between">
           <h2 className="font-semibold">Preview</h2>
           <span className="text-xs text-muted-foreground">
-            {changing} of {checked.length} checked fonts change
+            {changing} of {snap.rows.length} fonts change
           </span>
         </div>
         <Picker value={String(rowId)} label={row?.file ?? "—"} choices={choices} onPick={(v) => setRowId(Number(v))} className="w-full" />

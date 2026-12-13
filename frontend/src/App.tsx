@@ -14,7 +14,17 @@ import {
   type SortingState,
 } from "@tanstack/react-table"
 import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Search, TriangleAlert, X } from "lucide-react"
-import { api, ready, type Choice, type Field, type FontRow, type MappingEntry, type MappingKind, type Options, type Snapshot } from "@/lib/api"
+import {
+  api,
+  ready,
+  type Choice,
+  type Field,
+  type FontRow,
+  type MappingEntry,
+  type MappingKind,
+  type Options,
+  type Snapshot,
+} from "@/lib/api"
 import { OptionsPage } from "@/pages/OptionsPage"
 import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
@@ -32,13 +42,16 @@ import {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 
 // TanStack Table: sorting and the text filter. Ties sort by file name.
@@ -76,6 +89,9 @@ const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
 const EMPTY: FontRow[] = []
 
 type Page = "fonts" | "styles" | "options"
+/** The floating bar of the commands for the selected rows. */
+const barTone =
+  "flex items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground [&_button]:text-primary-foreground [&_button:hover]:bg-white/15 [&_button[data-state=open]]:bg-white/15 [&_svg]:text-primary-foreground/80"
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -158,6 +174,18 @@ export default function App() {
   const edit = (ids: number[], field: Field | "family", value: string | number) => run(() => api.edit(ids, field, value))
   const recalc = (ids: number[], source: number) => run(() => api.recalc(ids, source), "Recalculated")
   const setChecked = (ids: number[], value: boolean) => run(() => api.setChecked(ids, value))
+  const triSel = (rows: FontRow[]): Tri => {
+    const n = rows.filter((r) => selected.has(r.id)).length
+    return n === 0 ? false : n === rows.length ? true : "indeterminate"
+  }
+  const toggleSel = (ids: number[], on: boolean) => {
+    const next = new Set(selected)
+    for (const id of ids) {
+      if (on) next.add(id)
+      else next.delete(id)
+    }
+    setSelected(next)
+  }
   const save = () => run(api.save, "Project saved in ftCLI_files")
   const showError = (e: unknown) => setMessage({ text: e instanceof Error ? e.message : String(e), error: true })
   /** Page edits that can be refused: false after showing why, so that the page puts its value back. */
@@ -181,13 +209,9 @@ export default function App() {
       setSelected(new Set(ids.slice(a, b + 1)))
       return
     }
+    // A click toggles the row, as its check box does.
     anchor.current = id
-    if (e.ctrlKey || e.metaKey) {
-      const next = new Set(selected)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      setSelected(next)
-    } else setSelected(new Set([id]))
+    toggleSel([id], !selected.has(id))
   }
   /** The rows an action on a row applies to: the selection when the row is in it. */
   const targets = (id: number) => (selected.has(id) ? selectedIds : [id])
@@ -241,7 +265,9 @@ export default function App() {
       </div>
     )
 
-  const checkedCount = snap.rows.filter((r) => r.checked).length
+  const toWrite = snap.rows.filter((r) => r.checked && r.changed).length
+  const skipped = snap.rows.filter((r) => !r.checked).length
+  const selSkipped = selectedRows.length > 0 && selectedRows.every((r) => !r.checked)
   const familyRows = familyIds ? snap.rows.filter((r) => familyIds.includes(r.id)) : EMPTY
   const fields = FIELDS.filter((f) => f.id !== "optical" || snap.uses_optical)
   // Grouped, the family is in the header rows; otherwise it is the first column.
@@ -275,8 +301,13 @@ export default function App() {
         >
           <div className="grid place-items-center">
             <Checkbox
-              checked={tri(group)}
-              onCheckedChange={() => setChecked(group.map((x) => x.id), tri(group) !== true)}
+              checked={triSel(group)}
+              onCheckedChange={() =>
+                toggleSel(
+                  group.map((x) => x.id),
+                  triSel(group) !== true,
+                )
+              }
               aria-label={`Write the fonts of ${family}`}
             />
           </div>
@@ -315,18 +346,25 @@ export default function App() {
         )}
       >
         <div className="grid place-items-center">
-          <Checkbox checked={r.checked} onCheckedChange={(v) => setChecked([r.id], v === true)} aria-label="Write this font" />
+          <Checkbox
+            checked={isSel}
+            onCheckedChange={(v) => {
+              anchor.current = r.id
+              toggleSel([r.id], v === true)
+            }}
+            aria-label="Select this font"
+          />
         </div>
         {!grouped && (
-        <div className="pr-2">
-          <button
-            className="flex h-7 w-full items-center rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring"
-            onClick={() => setFamilyIds(targets(r.id))}
-            title="Set family…"
-          >
-            <span className={cn("truncate", !r.family && "text-muted-foreground italic")}>{r.family || "No family"}</span>
-          </button>
-        </div>
+          <div className="pr-2">
+            <button
+              className="flex h-7 w-full items-center rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring"
+              onClick={() => setFamilyIds(targets(r.id))}
+              title="Set family…"
+            >
+              <span className={cn("truncate", !r.family && "text-muted-foreground italic")}>{r.family || "No family"}</span>
+            </button>
+          </div>
         )}
         <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
           {r.file}
@@ -345,6 +383,52 @@ export default function App() {
     )
   }
 
+  const barBody = (
+    <>
+      <span className="px-2 font-semibold whitespace-nowrap">{selectedIds.length} selected</span>
+      <Button variant="ghost" size="sm" onClick={() => setFamilyIds(selectedIds)}>
+        Family…
+      </Button>
+      {fields.map((f) => (
+        <DropdownMenu key={f.id}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="sm" className={cn(!common(f.id) && "text-muted-foreground")}>
+              {common(f.id) ?? f.title} <ChevronDown className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <ChoiceItems
+              Item={DropdownMenuItem}
+              choices={snap.choices[f.id]}
+              current={new Set(selectedRows.map((r) => String(r[f.id])))}
+              onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ))}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm">
+            Recalculate <ChevronDown className="text-muted-foreground" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start">
+          {snap.choices.recalc.map(([v, l]) => (
+            <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
+              From {l.charAt(0).toLowerCase() + l.slice(1)}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Button variant="ghost" size="sm" onClick={() => setChecked(selectedIds, selSkipped)}>
+        {selSkipped ? "Write again" : "Don't write"}
+      </Button>
+      <div className="flex-1" />
+      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSelected(new Set())}>
+        <X /> Clear selection
+      </Button>
+    </>
+  )
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-4 border-b px-4 py-2.5">
@@ -403,53 +487,8 @@ export default function App() {
       {page === "styles" && <StylesPage snap={snap} onSet={setMapping} onReset={(kind) => run(() => api.resetMapping(kind))} />}
       {page === "options" && <OptionsPage snap={snap} onSet={setOptions} />}
       {page === "fonts" && (
-      <>
-      {/* While rows are selected, the filter row turns into the commands for them. */}
-      <div className="flex h-12 shrink-0 items-center gap-2 px-4">
-        {selectedIds.length ? (
-          <div className="flex h-9 flex-1 items-center gap-1 rounded-md bg-accent px-2">
-            <span className="px-2 font-semibold text-accent-text">{selectedIds.length} selected for editing</span>
-            <Button variant="ghost" size="sm" onClick={() => setFamilyIds(selectedIds)}>
-              Family…
-            </Button>
-            {fields.map((f) => (
-              <DropdownMenu key={f.id}>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className={cn(!common(f.id) && "text-muted-foreground")}>
-                    {common(f.id) ?? f.title} <ChevronDown className="text-muted-foreground" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <ChoiceItems
-                    Item={DropdownMenuItem}
-                    choices={snap.choices[f.id]}
-                    current={new Set(selectedRows.map((r) => String(r[f.id])))}
-                    onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
-                  />
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ))}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm">
-                  Recalculate <ChevronDown className="text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                {snap.choices.recalc.map(([v, l]) => (
-                  <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                    From {l.charAt(0).toLowerCase() + l.slice(1)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <div className="flex-1" />
-            <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSelected(new Set())}>
-              <X /> Clear selection
-            </Button>
-          </div>
-        ) : (
-          <>
+        <>
+          <div className="flex h-12 shrink-0 items-center gap-2 px-4">
             <div className="relative w-full max-w-md">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -475,81 +514,99 @@ export default function App() {
             </Button>
             <div className="flex-1" />
             <span className="text-xs text-muted-foreground">
-              {checkedCount} of {snap.rows.length} to write
+              {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
               {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
             </span>
             <Button variant="ghost" size="sm" onClick={() => setRebuildOpen(true)}>
               Rebuild from fonts
             </Button>
-          </>
-        )}
-      </div>
-
-      <ContextMenu>
-        <ContextMenuTrigger asChild>
-          <main className="min-h-0 flex-1 overflow-auto border-y">
-            <div className="min-w-[960px]">
-              <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
-                <div className="grid place-items-center">
-                  <Checkbox
-                    checked={tri(visible)}
-                    onCheckedChange={() => setChecked(visible.map((r) => r.id), tri(visible) !== true)}
-                    aria-label="Write all the fonts shown"
-                  />
-                </div>
-                {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
-                  const active = sortBy.id === id
-                  const Arrow = sortBy.desc ? ArrowDown : ArrowUp
-                  return (
-                    <button
-                      key={id}
-                      className={cn("flex items-center gap-1 text-left hover:text-foreground", id !== "file" && id !== "new" && "pl-2", active && "text-foreground")}
-                      onClick={() => setSortBy({ id, desc: active ? !sortBy.desc : false })}
-                    >
-                      {String(table.getColumn(id)!.columnDef.header)}
-                      {active && <Arrow className="size-3" />}
-                    </button>
-                  )
-                })}
-              </div>
-              {body}
-              {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
+          </div>
+          {/* The commands for the selected rows float over the bottom of the table. */}
+          {selectedIds.length > 0 && (
+            <div className={cn(barTone, "fixed bottom-16 left-1/2 z-40 h-11 -translate-x-1/2 rounded-lg shadow-xl")}>
+              {barBody}
             </div>
-          </main>
-        </ContextMenuTrigger>
-        {selectedIds.length > 0 && (
-          <ContextMenuContent>
-            <ContextMenuItem onSelect={() => setFamilyIds(selectedIds)}>Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…</ContextMenuItem>
-            {fields.map((f) => (
-              <ContextMenuSub key={f.id}>
-                <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
-                <ContextMenuSubContent>
-                  <ChoiceItems
-                    Item={ContextMenuItem}
-                    choices={snap.choices[f.id]}
-                    current={new Set(selectedRows.map((r) => String(r[f.id])))}
-                    onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
-                  />
-                </ContextMenuSubContent>
-              </ContextMenuSub>
-            ))}
-            <ContextMenuSub>
-              <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
-              <ContextMenuSubContent>
-                {snap.choices.recalc.map(([v, l]) => (
-                  <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                    From {l.charAt(0).toLowerCase() + l.slice(1)}
-                  </ContextMenuItem>
+          )}
+
+          <ContextMenu>
+            <ContextMenuTrigger asChild>
+              <main className="min-h-0 flex-1 overflow-auto border-y">
+                <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
+                  <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-background font-medium text-muted-foreground")}>
+                    <div className="grid place-items-center">
+                      <Checkbox
+                        checked={triSel(visible)}
+                        onCheckedChange={() =>
+                          toggleSel(
+                            visible.map((r) => r.id),
+                            triSel(visible) !== true,
+                          )
+                        }
+                        aria-label="Select all the fonts shown"
+                      />
+                    </div>
+                    {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
+                      const active = sortBy.id === id
+                      const Arrow = sortBy.desc ? ArrowDown : ArrowUp
+                      return (
+                        <button
+                          key={id}
+                          className={cn(
+                            "flex items-center gap-1 text-left hover:text-foreground",
+                            id !== "file" && id !== "new" && "pl-2",
+                            active && "text-foreground",
+                          )}
+                          onClick={() => setSortBy({ id, desc: active ? !sortBy.desc : false })}
+                        >
+                          {String(table.getColumn(id)!.columnDef.header)}
+                          {active && <Arrow className="size-3" />}
+                        </button>
+                      )
+                    })}
+                  </div>
+                  {body}
+                  {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
+                </div>
+              </main>
+            </ContextMenuTrigger>
+            {selectedIds.length > 0 && (
+              <ContextMenuContent>
+                <ContextMenuItem onSelect={() => setFamilyIds(selectedIds)}>
+                  Set family of {selectedIds.length === 1 ? "this font" : `the ${selectedIds.length} selected fonts`}…
+                </ContextMenuItem>
+                {fields.map((f) => (
+                  <ContextMenuSub key={f.id}>
+                    <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
+                    <ContextMenuSubContent>
+                      <ChoiceItems
+                        Item={ContextMenuItem}
+                        choices={snap.choices[f.id]}
+                        current={new Set(selectedRows.map((r) => String(r[f.id])))}
+                        onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
+                      />
+                    </ContextMenuSubContent>
+                  </ContextMenuSub>
                 ))}
-              </ContextMenuSubContent>
-            </ContextMenuSub>
-            <ContextMenuSeparator />
-            <ContextMenuItem onSelect={() => setChecked(selectedIds, true)}>Check the selected rows</ContextMenuItem>
-            <ContextMenuItem onSelect={() => setChecked(selectedIds, false)}>Uncheck the selected rows</ContextMenuItem>
-          </ContextMenuContent>
-        )}
-      </ContextMenu>
-      </>
+                <ContextMenuSub>
+                  <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
+                  <ContextMenuSubContent>
+                    {snap.choices.recalc.map(([v, l]) => (
+                      <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
+                        From {l.charAt(0).toLowerCase() + l.slice(1)}
+                      </ContextMenuItem>
+                    ))}
+                  </ContextMenuSubContent>
+                </ContextMenuSub>
+                <ContextMenuSeparator />
+                {selSkipped ? (
+                  <ContextMenuItem onSelect={() => setChecked(selectedIds, true)}>Write again</ContextMenuItem>
+                ) : (
+                  <ContextMenuItem onSelect={() => setChecked(selectedIds, false)}>Don't write</ContextMenuItem>
+                )}
+              </ContextMenuContent>
+            )}
+          </ContextMenu>
+        </>
       )}
 
       <footer className={cn("flex items-center gap-4 px-4 py-2.5", page !== "fonts" && "border-t")}>
@@ -582,10 +639,10 @@ export default function App() {
         </Button>
         <Button
           onClick={() => setWriteOpen(true)}
-          disabled={busy || !checkedCount || snap.collisions.length > 0}
-          title={snap.collisions.length ? "Solve the name collisions first." : !checkedCount ? "Check the fonts to write." : undefined}
+          disabled={busy || !toWrite || snap.collisions.length > 0}
+          title={snap.collisions.length ? "Solve the name collisions first." : !toWrite ? "Nothing to write." : undefined}
         >
-          Write {checkedCount} font{checkedCount === 1 ? "" : "s"}…
+          Write {toWrite} changed font{toWrite === 1 ? "" : "s"}…
         </Button>
       </footer>
 
@@ -600,7 +657,7 @@ export default function App() {
         open={writeOpen}
         onOpenChange={setWriteOpen}
         snap={snap}
-        count={checkedCount}
+        count={toWrite}
         onWritten={setSnap}
         onError={showError}
       />
@@ -608,7 +665,9 @@ export default function App() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rebuild from the fonts?</DialogTitle>
-            <DialogDescription>All the rows are read again from the fonts. The changes made to the rows are lost.</DialogDescription>
+            <DialogDescription>
+              All the rows are read again from the fonts. The changes made to the rows are lost.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
@@ -712,6 +771,7 @@ function NameCell({ row: r }: { row: FontRow }) {
       )}
       <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
       {r.collision && <Badge variant="destructive">collision</Badge>}
+      {!r.checked && <Badge variant="outline">skipped</Badge>}
       {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-amber-600" />}
     </div>
   )
@@ -741,9 +801,7 @@ function FamilyDialog(props: {
         >
           <DialogHeader>
             <DialogTitle>Set family</DialogTitle>
-            <DialogDescription>
-              For {props.count === 1 ? "this font" : `the ${props.count} selected fonts`}.
-            </DialogDescription>
+            <DialogDescription>For {props.count === 1 ? "this font" : `the ${props.count} selected fonts`}.</DialogDescription>
           </DialogHeader>
           <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
           <DialogFooter>
