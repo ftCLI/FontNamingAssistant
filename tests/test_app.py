@@ -113,3 +113,37 @@ def test_opening_another_folder_can_be_cancelled(qtbot: QtBot, tmp_path: Path) -
     window.open_folder(second)
     assert window.folder == first.resolve()
     assert FAMILY  # the rows model is wired to the window's session
+
+
+def test_write_fonts(qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import shutil
+
+    from foundrytools_cli.lib.batch import FontStatus
+
+    from font_naming_assistant.project.apply_dialog import ApplyDialog
+
+    fixtures = Path(__file__).parent / "fixtures" / "fonts"
+    shutil.copy(fixtures / "SourceSans3-Regular.otf", tmp_path / "A.otf")
+    window = MainWindow()
+    qtbot.addWidget(window)
+    _open(qtbot, window, tmp_path)
+    assert window.write_button.isEnabled()
+    window.fonts_page.model.apply([0], FAMILY, "Written Sans")
+
+    dialogs: list[ApplyDialog] = []
+
+    def fake_dialog(count: int, folder: Path) -> ApplyDialog:
+        dialog = ApplyDialog(count, folder)
+        monkeypatch.setattr(dialog, "exec", lambda: 1)
+        dialogs.append(dialog)
+        return dialog
+
+    monkeypatch.setattr(window, "_apply_dialog", fake_dialog)
+    monkeypatch.setattr(window, "_show_report", lambda report: None)
+    window.write_fonts()
+    qtbot.waitUntil(lambda: window.last_report is not None, timeout=20000)
+    assert window.last_report is not None
+    assert window.last_report.count(FontStatus.SAVED) == 1
+    assert not window.session.dirty  # the project was saved first
+    assert (tmp_path / "ftCLI_files" / "fonts_data.json").exists()
+    assert window.save_button.isEnabled() and not window.writing

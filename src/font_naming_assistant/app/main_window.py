@@ -18,12 +18,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from font_naming_assistant.project.apply import ApplyReport, apply_rows
+from font_naming_assistant.project.apply_dialog import ApplyDialog, ReportDialog
 from font_naming_assistant.project.fonts_page import FontsPage
 from font_naming_assistant.project.loader import ProjectLoader
 from font_naming_assistant.project.options_page import OptionsPage
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, Source
 from font_naming_assistant.project.styles_page import StylesPage
+from font_naming_assistant.project.tasks import run_in_thread
 from font_naming_assistant.widgets.controls import DropZone, ElidedLabel, FolderSplitButton
 
 APP_TITLE = "Font Naming Assistant"
@@ -80,6 +83,8 @@ class MainWindow(QMainWindow):
     def __init__(self, ask_unsaved: Callable[[QWidget], str] = ask_unsaved) -> None:
         super().__init__()
         self._ask_unsaved = ask_unsaved
+        self.writing = False
+        self.last_report: ApplyReport | None = None
         self.setWindowTitle(APP_TITLE)
         self.resize(1200, 760)
         self._folder: Path | None = None
@@ -105,7 +110,6 @@ class MainWindow(QMainWindow):
         bar_layout.addWidget(self.status_label)
         self.save_button = QPushButton("Save project")
         self.save_button.setProperty("runAction", True)
-        self.save_button.setProperty("runPrimary", True)
         self.save_button.setShortcut(QKeySequence.StandardKey.Save)
         shortcut = QKeySequence(QKeySequence.StandardKey.Save).toString()
         self.save_button.setToolTip(
@@ -115,6 +119,13 @@ class MainWindow(QMainWindow):
         self.save_button.setEnabled(False)
         self.save_button.clicked.connect(self.save)
         bar_layout.addWidget(self.save_button)
+        self.write_button = QPushButton("Write to fonts…")
+        self.write_button.setProperty("runAction", True)
+        self.write_button.setProperty("runPrimary", True)
+        self.write_button.setToolTip("Write the names of the checked rows to the fonts")
+        self.write_button.setEnabled(False)
+        self.write_button.clicked.connect(self.write_fonts)
+        bar_layout.addWidget(self.write_button)
 
         self.drop_zone = FolderDropZone()
         self.drop_zone.paths_dropped.connect(self._on_dropped)
@@ -174,6 +185,63 @@ class MainWindow(QMainWindow):
         self.status_label.setToolTip("\n".join(f"Saved {f}" for f in written))
         return True
 
+    def write_fonts(self) -> None:
+        """Ask where to write, save the project, then write the checked rows in a worker."""
+        state = self.state
+        if state is None:
+            return
+        collisions = state.project.find_collisions(state.rows, state.options)
+        if collisions:
+            QMessageBox.warning(
+                self,
+                APP_TITLE,
+                "Nothing can be written while names collide:\n\n" + "\n".join(collisions),
+            )
+            return
+        checked = sum(1 for row in state.rows if row.selected)
+        if not checked:
+            QMessageBox.information(self, APP_TITLE, "No font is checked.")
+            return
+        dialog = self._apply_dialog(checked, state.project.root)
+        if not dialog.exec():
+            return
+        save_options = dialog.save_options()
+        if not self.save():
+            return
+        self._set_writing(True)
+
+        self.status_label.setText(f"Writing {checked} font(s)…")
+        run_in_thread(
+            lambda: apply_rows(state, save_options),
+            self._on_written,
+            self._on_write_failed,
+            self,
+        )
+
+    def _apply_dialog(self, count: int, folder: Path) -> ApplyDialog:
+        return ApplyDialog(count, folder, self)
+
+    def _show_report(self, report: ApplyReport) -> None:
+        ReportDialog(report, self).exec()
+
+    def _on_written(self, report: ApplyReport) -> None:
+        self._set_writing(False)
+        self.last_report = report
+        self.session.changed.emit()  # the preview reads the fonts again
+        self._update_status()
+        self._show_report(report)
+
+    def _on_write_failed(self, message: str) -> None:
+        self._set_writing(False)
+        self._update_status()
+        if message:
+            QMessageBox.warning(self, APP_TITLE, f"Cannot write the fonts: {message}")
+
+    def _set_writing(self, writing: bool) -> None:
+        self.writing = writing
+        for widget in (self.save_button, self.write_button, self.folder_button, self.tabs):
+            widget.setEnabled(not writing)
+
     def confirm_leave(self) -> bool:
         """Whether the open project can be closed: no unsaved changes, or saved or discarded."""
         if not self.session.dirty:
@@ -202,6 +270,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle(f"{self._folder.name} · {APP_TITLE}")
         self.session.set_state(None)
         self.save_button.setEnabled(False)
+        self.write_button.setEnabled(False)
         self.status_label.setText("Opening…")
         self.status_label.setToolTip("")
         self.drop_zone.set_scanning(True)
@@ -213,6 +282,7 @@ class MainWindow(QMainWindow):
         self.drop_zone.set_scanning(False)
         self.session.set_state(state)
         self.save_button.setEnabled(True)
+        self.write_button.setEnabled(True)
         self._update_status()
         self.status_label.setToolTip("\n".join(state.errors))
         self.stack.setCurrentWidget(self.tabs)
