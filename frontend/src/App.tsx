@@ -460,7 +460,13 @@ export default function App() {
                 page === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground",
               )}
             >
-              {title}
+              {/* The medium weight of the open page is reserved, so the tabs never move. */}
+              <span className="grid">
+                <span className="invisible col-start-1 row-start-1 font-medium" aria-hidden>
+                  {title}
+                </span>
+                <span className="col-start-1 row-start-1">{title}</span>
+              </span>
               {count !== null && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
             </button>
           ))}
