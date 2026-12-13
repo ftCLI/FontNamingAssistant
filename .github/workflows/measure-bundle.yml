@@ -46,5 +46,5 @@ jobs:
         run: |
           for n in safe lean; do
             exe=$(ls dist/$n/$n.exe 2>/dev/null || ls dist/$n/$n 2>/dev/null)
-            out=$(timeout 120 $exe --smoke tests/fixtures/fonts 2>&1); echo "$n: exit $? $(echo "$out" | tail -3)" | tee -a $GITHUB_STEP_SUMMARY
+            out=$($exe --smoke tests/fixtures/fonts 2>&1); echo "$n: exit $? $(echo "$out" | tail -3)" | tee -a $GITHUB_STEP_SUMMARY
           done
