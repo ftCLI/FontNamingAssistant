@@ -1,4 +1,4 @@
-"""The Options tab: the naming options of ``ftcli assistant commit``."""
+"""The Naming options page: the naming options of ``ftcli assistant commit``."""
 
 from collections.abc import Iterable
 
@@ -13,7 +13,7 @@ from foundrytools_cli.lib.assistant.naming import (
 from PySide6.QtWidgets import (
     QCheckBox,
     QFormLayout,
-    QGroupBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import LINKED_STYLES, default_options
+from font_naming_assistant.widgets.card import Card
 
 FLAGS = {
     "super_family": (
@@ -97,30 +98,45 @@ class OptionsPage(QWidget):
             spin.setRange(1, 1000)
             spin.setSingleStep(50)
         linked_row = QHBoxLayout()
-        linked_row.addWidget(self.linked)
+        linked_row.setSpacing(8)
         linked_row.addWidget(QLabel("Regular"))
         linked_row.addWidget(self.linked_regular)
+        linked_row.addSpacing(12)
         linked_row.addWidget(QLabel("Bold"))
         linked_row.addWidget(self.linked_bold)
         linked_row.addStretch()
         self.linked_error = QLabel("The two weights must differ.")
         self.linked_error.setObjectName("previewWarnings")
         self.linked_error.hide()
+        linked_card = Card(
+            "Linked styles",
+            "The regular and bold weights form one family, as in Word's Bold button.",
+        )
+        linked_card.body.addWidget(self.linked)
+        linked_card.body.addLayout(linked_row)
+        linked_card.body.addWidget(self.linked_error)
 
-        elidable_box = QGroupBox("Elidable words (left out of the names)")
-        elidable_form = QFormLayout(elidable_box)
+        elidable_card = Card(
+            "Elidable words", "Words left out of the names, as in 'Regular' or 'Normal'."
+        )
+        elidable_form = QFormLayout()
+        elidable_form.setHorizontalSpacing(12)
         self.elidable: dict[str, tuple[QLineEdit, QCheckBox]] = {}
         for key, (label, _, _) in ELIDABLE.items():
             edit = QLineEdit()
-            keep = QCheckBox("Keep it in the names")
+            keep = QCheckBox("Keep it")
+            keep.setToolTip("Keep the word in the names even though it can be left out")
             row = QHBoxLayout()
-            row.addWidget(edit)
+            row.addWidget(edit, stretch=1)
             row.addWidget(keep)
             elidable_form.addRow(label, row)
             self.elidable[key] = (edit, keep)
+        elidable_card.body.addLayout(elidable_form)
 
-        names_box = QGroupBox("Name IDs")
-        names_form = QFormLayout(names_box)
+        names_card = Card("Name IDs", "Which names are written, and where the short words go.")
+        names_form = QFormLayout()
+        names_form.setHorizontalSpacing(12)
+        names_form.setVerticalSpacing(10)
         self.exclude = IdChecks(NAME_IDS)
         names_form.addRow("Don't write", self.exclude)
         self.shorten: dict[str, IdChecks] = {}
@@ -128,17 +144,22 @@ class OptionsPage(QWidget):
             checks = IdChecks(ids)
             self.shorten[field_name] = checks
             names_form.addRow(f"Short {label.lower()} word in", checks)
+        names_card.body.addLayout(names_form)
 
-        flags_box = QGroupBox("Other options")
-        flags_layout = QVBoxLayout(flags_box)
+        flags_card = Card("Other options")
         self.flags: dict[str, QCheckBox] = {}
-        for field_name, (label, tooltip) in FLAGS.items():
+        for field_name, (label, description) in FLAGS.items():
             box = QCheckBox(label)
-            box.setToolTip(tooltip)
+            box.setToolTip(description)
             self.flags[field_name] = box
-            flags_layout.addWidget(box)
+            text = QLabel(description)
+            text.setObjectName("optionDescription")
+            text.setWordWrap(True)
+            flags_card.body.addWidget(box)
+            flags_card.body.addWidget(text)
 
         self.reset_button = QPushButton("Reset defaults")
+        self.reset_button.setToolTip("Put back the default options")
         self.reset_button.clicked.connect(self.reset)
         note = QLabel(
             "The options of 'ftcli assistant commit'. They are saved in "
@@ -146,21 +167,35 @@ class OptionsPage(QWidget):
         )
         note.setObjectName("projectStatus")
         note.setWordWrap(True)
+        top = QHBoxLayout()
+        top.addWidget(note, stretch=1)
+        top.addWidget(self.reset_button)
 
+        left = QVBoxLayout()
+        left.setSpacing(12)
+        left.addWidget(elidable_card)
+        left.addWidget(names_card)
+        left.addStretch()
+        right = QVBoxLayout()
+        right.setSpacing(12)
+        right.addWidget(linked_card)
+        right.addWidget(flags_card)
+        right.addStretch()
+        columns = QHBoxLayout()
+        columns.setSpacing(12)
+        columns.addLayout(left, stretch=1)
+        columns.addLayout(right, stretch=1)
         content = QWidget()
+        content.setObjectName("page")
         layout = QVBoxLayout(content)
-        layout.addWidget(note)
-        layout.addLayout(linked_row)
-        layout.addWidget(self.linked_error)
-        layout.addWidget(elidable_box)
-        layout.addWidget(names_box)
-        layout.addWidget(flags_box)
-        reset_row = QHBoxLayout()
-        reset_row.addStretch()
-        reset_row.addWidget(self.reset_button)
-        layout.addLayout(reset_row)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(10)
+        layout.addLayout(top)
+        layout.addLayout(columns)
         layout.addStretch()
         scroll = QScrollArea()
+        scroll.setObjectName("pageScroll")
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
         scroll.setWidgetResizable(True)
         scroll.setWidget(content)
         outer = QVBoxLayout(self)

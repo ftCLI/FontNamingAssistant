@@ -1,4 +1,4 @@
-"""The Styles tab: the styles mapping (weights, widths, slopes, optical sizes)."""
+"""The Styles mapping page: the styles mapping (weights, widths, slopes, optical sizes)."""
 
 from collections.abc import Callable
 from functools import partial
@@ -13,7 +13,6 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QGridLayout,
-    QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -25,15 +24,22 @@ from PySide6.QtWidgets import (
 )
 
 from font_naming_assistant.project.session import ProjectSession
+from font_naming_assistant.widgets.card import Card
 
 #: The kinds of entries, with the class range of each (None: a list without classes).
 WEIGHTS, WIDTHS, SLOPES, OPTICAL = "weights", "widths", "slopes", "optical"
 CLASS_RANGES = {WEIGHTS: (1, 1000), WIDTHS: (1, 9)}
 TITLES = {
-    WEIGHTS: "Weights (usWeightClass)",
-    WIDTHS: "Widths (usWidthClass)",
+    WEIGHTS: "Weights",
+    WIDTHS: "Widths",
     SLOPES: "Slopes",
-    OPTICAL: "Optical sizes (smallest first)",
+    OPTICAL: "Optical sizes",
+}
+HINTS = {
+    WEIGHTS: "The words of each usWeightClass",
+    WIDTHS: "The words of each usWidthClass",
+    SLOPES: "The words of italic and oblique fonts",
+    OPTICAL: "From the smallest to the largest",
 }
 NOTE = (
     "The words used for each class. Changing them does not change the rows: use "
@@ -116,28 +122,31 @@ class StylesPage(QWidget):
         note.setObjectName("projectStatus")
         note.setWordWrap(True)
         grid = QGridLayout()
+        grid.setSpacing(12)
         for position, kind in enumerate((WEIGHTS, WIDTHS, SLOPES, OPTICAL)):
             table = MappingTable(kind, partial(self._edited, kind))
             self.tables[kind] = table
-            box = QGroupBox(TITLES[kind])
-            box_layout = QVBoxLayout(box)
-            box_layout.addWidget(table)
-            buttons = QHBoxLayout()
+            card = Card(TITLES[kind], HINTS[kind])
+            reset = QPushButton("Reset defaults")
+            reset.setToolTip(f"Put back the default {TITLES[kind].lower()}")
+            reset.clicked.connect(lambda _=False, k=kind: self.reset(k))
+            card.header_actions.addWidget(reset)
+            card.body.addWidget(table, stretch=1)
             if kind != SLOPES:
+                buttons = QHBoxLayout()
                 add = QPushButton("Add")
                 add.clicked.connect(lambda _=False, k=kind: self.add_entry(k))
                 remove = QPushButton("Remove")
+                remove.setToolTip("Remove the selected lines")
                 remove.clicked.connect(lambda _=False, k=kind: self.remove_selected(k))
                 buttons.addWidget(add)
                 buttons.addWidget(remove)
-            reset = QPushButton("Reset defaults")
-            reset.clicked.connect(lambda _=False, k=kind: self.reset(k))
-            buttons.addStretch()
-            buttons.addWidget(reset)
-            box_layout.addLayout(buttons)
-            grid.addWidget(box, position // 2, position % 2)
+                buttons.addStretch()
+                card.body.addLayout(buttons)
+            grid.addWidget(card, position // 2, position % 2)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 8, 0, 0)
+        layout.setSpacing(10)
         layout.addWidget(note)
         layout.addWidget(self.errors)
         layout.addLayout(grid, stretch=1)

@@ -830,6 +830,14 @@ QWidget#actionBar, QWidget#panelCard, QWidget#inspector {
     border: 1px solid $border;
     border-radius: $radius_xl;
 }
+QLabel#optionDescription {
+    color: $text_muted;
+    padding: 0 0 4px 26px;
+}
+QScrollArea#pageScroll {
+    background: transparent;
+    border: none;
+}
 QLabel#appTitle {
     color: $text_title;
     font-size: 15px;
