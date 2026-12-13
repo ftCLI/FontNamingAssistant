@@ -192,6 +192,27 @@ export default function App() {
     setSelected(next)
   }
   const save = () => run(api.save, "Project saved in ftCLI_files")
+  const [closeOpen, setCloseOpen] = useState(false)
+  /** Back to the start: no folder, no fonts. Nothing is saved. */
+  const closeFolder = async (saveFirst = false) => {
+    setCloseOpen(false)
+    setBusy(true)
+    try {
+      if (saveFirst) await api.save()
+      await api.close()
+      setSnap(null)
+      setSelected(new Set())
+      setFocusId(null)
+      setFilter("")
+      setOnlyChanged(false)
+      setPage("fonts")
+      setMessage(null)
+    } catch (e) {
+      showError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
   const showError = (e: unknown) => setMessage({ text: e instanceof Error ? e.message : String(e), error: true })
   /** Page edits that can be refused: false after showing why, so that the page puts its value back. */
   const attempt = async (call: () => Promise<Snapshot>) => {
@@ -475,6 +496,15 @@ export default function App() {
         <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
           {snap.folder}
         </span>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy}
+          onClick={() => (snap.dirty ? setCloseOpen(true) : closeFolder())}
+          title="Close this folder and start again from the choice of a folder"
+        >
+          <X /> Close folder
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" disabled={busy}>
@@ -704,6 +734,27 @@ export default function App() {
         onWritten={setSnap}
         onError={showError}
       />
+      <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Close the folder?</DialogTitle>
+            <DialogDescription>
+              The project has unsaved changes. Save them in ftCLI_files first, or close without saving: the fonts are not
+              touched either way.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Cancel</Button>
+            </DialogClose>
+            <Button variant="outline" onClick={() => closeFolder(false)}>
+              Close without saving
+            </Button>
+            <Button onClick={() => closeFolder(true)}>Save and close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>
         <DialogContent>
           <DialogHeader>

@@ -255,3 +255,14 @@ def test_details(fonts_folder: Path) -> None:
     assert (fonts_folder / "SourceSans3-Regular.otf").read_bytes() == before
     with pytest.raises(ValueError, match="No row"):
         api.details(99)
+
+
+def test_close(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([0], "family", "Unsaved")
+    assert api.close() is None
+    assert api.snapshot() is None
+    assert not (fonts_folder / "ftCLI_files").exists()
+    with pytest.raises(RuntimeError, match="No fonts folder"):
+        api.preview(0)

@@ -139,6 +139,13 @@ class Api:
             self._dirty = False
             return self._snapshot()
 
+    def close(self) -> None:
+        """Close the open folder, back to the start: nothing is saved or written."""
+        with self._lock:
+            self._state = None
+            self._names.clear()
+            self._dirty = False
+
     # State -----------------------------------------------------------------------------------
 
     def snapshot(self) -> Json | None:

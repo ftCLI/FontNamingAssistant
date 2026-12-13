@@ -104,6 +104,7 @@ export const api = {
   initial: () => call<Snapshot | null>("initial"),
   pickFolder: (recursive: boolean) => call<Snapshot | null>("pick_folder", recursive),
   open: (folder: string, recursive: boolean) => call<Snapshot>("open", folder, recursive),
+  close: () => call<null>("close"),
   setChecked: (ids: number[], value: boolean) => call<Snapshot>("set_checked", ids, value),
   edit: (ids: number[], field: Field | "family", value: string | number) => call<Snapshot>("edit", ids, field, value),
   preview: (id: number) => call<Preview>("preview", id),
