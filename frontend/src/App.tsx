@@ -316,8 +316,8 @@ export default function App() {
         ? "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_150px_minmax(300px,2.4fr)]"
         : "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_minmax(300px,2.6fr)]"
       : snap.uses_optical
-        ? "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
-        : "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
+        ? "grid-cols-[40px_minmax(170px,1.1fr)_minmax(150px,1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
+        : "grid-cols-[40px_minmax(170px,1.1fr)_minmax(150px,1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
   )
   const common = (field: Field) => {
     const text = FIELDS.find((f) => f.id === field)!.text
@@ -394,6 +394,9 @@ export default function App() {
             aria-label="Select this font"
           />
         </div>
+        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
+          {r.file}
+        </div>
         {!grouped && (
           <div className="pr-2">
             <button
@@ -405,9 +408,6 @@ export default function App() {
             </button>
           </div>
         )}
-        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
-          {r.file}
-        </div>
         {fields.map((f) => (
           <ValueMenu
             key={f.id}
@@ -618,7 +618,7 @@ export default function App() {
                           aria-label="Select all the fonts shown"
                         />
                       </div>
-                      {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
+                      {["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
                         const active = sortBy.id === id
                         const Arrow = sortBy.desc ? ArrowDown : ArrowUp
                         return (
