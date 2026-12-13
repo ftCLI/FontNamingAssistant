@@ -63,7 +63,10 @@ export type Details = {
 export type Snapshot = {
   folder: string
   source: string
-  dirty: boolean
+  /** Saved since the folder was opened: Revert puts the files back. */
+  revertable: boolean
+  /** Why the last automatic save failed. */
+  save_error: string
   rows: FontRow[]
   collisions: string[]
   errors: string[]
@@ -123,7 +126,7 @@ export const api = {
   details: (id: number) => call<Details>("details", id),
   recalc: (ids: number[], source: number) => call<Snapshot>("recalc", ids, source),
   rebuild: () => call<Snapshot>("rebuild"),
-  save: () => call<Snapshot>("save"),
+  revert: () => call<Snapshot>("revert"),
   setMapping: (kind: MappingKind, entries: MappingEntry[]) => call<Snapshot>("set_mapping", kind, entries),
   resetMapping: (kind: MappingKind) => call<Snapshot>("reset_mapping", kind),
   setOptions: (options: Options) => call<Snapshot>("set_options", options),

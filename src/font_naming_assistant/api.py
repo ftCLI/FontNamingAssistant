@@ -112,7 +112,13 @@ class Api:
         self._recursive = recursive
         self._state: ProjectState | None = None
         self._names = NamesCache()
-        self._dirty = False
+        #: Whether the project was saved since it was opened (Revert restores the files).
+        self._saved_since_open = False
+        #: Why the last automatic save failed, if it did.
+        self._save_error = ""
+        #: The project files as they were when the folder was opened (None: missing).
+        self._opened_files: dict[Path, bytes | None] = {}
+        self._opened: tuple[str, bool] | None = None
         self._lock = threading.Lock()
         #: Shows the native folder dialog (the app window only). Private names are not
         #: exposed to the page.
@@ -134,17 +140,52 @@ class Api:
     def open(self, folder: str, recursive: bool = False) -> Json:
         """Open the project of a fonts folder (nothing is written)."""
         with self._lock:
-            self._state = open_project(Path(folder), recursive=recursive)
-            self._names.clear()
-            self._dirty = False
+            self._open(folder, recursive)
             return self._snapshot()
 
+    def _open(self, folder: str, recursive: bool) -> None:
+        self._state = open_project(Path(folder), recursive=recursive)
+        self._names.clear()
+        self._saved_since_open = False
+        self._save_error = ""
+        self._opened = (folder, recursive)
+        self._opened_files = {
+            file: file.read_bytes() if file.is_file() else None
+            for file in self._project_files(self._state)
+        }
+
+    @staticmethod
+    def _project_files(state: ProjectState) -> list[Path]:
+        project = state.project
+        return [project.styles_mapping_file, project.fonts_data_file, project.options_file]
+
     def close(self) -> None:
-        """Close the open folder, back to the start: nothing is saved or written."""
+        """Close the open folder, back to the start. The changes are already saved."""
         with self._lock:
             self._state = None
             self._names.clear()
-            self._dirty = False
+            self._opened = None
+            self._opened_files = {}
+
+    def revert(self) -> Json:
+        """
+        Put the project files back as they were when the folder was opened (removing the ones
+        that did not exist), and read the project again.
+        """
+        with self._lock:
+            state = self._require()
+            assert self._opened is not None
+            for file, content in self._opened_files.items():
+                if content is None:
+                    file.unlink(missing_ok=True)
+                else:
+                    file.parent.mkdir(parents=True, exist_ok=True)
+                    file.write_bytes(content)
+            project_dir = state.project.project_dir
+            if project_dir.is_dir() and not any(project_dir.iterdir()):
+                project_dir.rmdir()
+            self._open(*self._opened)
+            return self._snapshot()
 
     # State -----------------------------------------------------------------------------------
 
@@ -165,7 +206,8 @@ class Api:
         return {
             "folder": str(state.project.root),
             "source": SOURCE_TEXT[state.source],
-            "dirty": self._dirty,
+            "revertable": self._saved_since_open,
+            "save_error": self._save_error,
             "rows": [
                 self._row(i, row, row_names, i in collisions)
                 for i, (row, row_names) in enumerate(zip(state.rows, names, strict=True))
@@ -226,7 +268,7 @@ class Api:
             state = self._require()
             for i in ids:
                 state.rows[i].selected = bool(value)
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def edit(self, ids: list[int], field: str, value: Any) -> Json:
@@ -248,7 +290,7 @@ class Api:
                     edits.set_optical(row, str(value), state.mapping)
                 else:
                     raise ValueError(f"Unknown field: {field}")
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def preview(self, row_id: int) -> Json:
@@ -323,7 +365,7 @@ class Api:
             finally:
                 for row, checked in zip(state.rows, keep, strict=True):
                     row.selected = checked
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def rebuild(self) -> Json:
@@ -334,7 +376,7 @@ class Api:
                 state.mapping, on_error=lambda f, e: state.errors.append(f"{f}: {e}")
             )
             self._names.clear()
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def save(self) -> Json:
@@ -343,16 +385,27 @@ class Api:
         defaults or the file exists, ``assistant_options.json``.
         """
         with self._lock:
-            state = self._require()
-            project = state.project
-            project.save_styles_mapping(state.mapping)
-            project.save_rows(state.rows)
-            if state.options != default_options() or project.options_file.exists():
-                project.save_options(state.options)
-            state.has_mapping_file = True
-            state.source = Source.SAVED
-            self._dirty = False
+            self._save()
             return self._snapshot()
+
+    def _save(self) -> None:
+        state = self._require()
+        project = state.project
+        project.save_styles_mapping(state.mapping)
+        project.save_rows(state.rows)
+        if state.options != default_options() or project.options_file.exists():
+            project.save_options(state.options)
+        state.has_mapping_file = True
+        state.source = Source.SAVED
+        self._saved_since_open = True
+        self._save_error = ""
+
+    def _changed(self) -> None:
+        """Every change is saved at once: a failure is shown, the change is kept in memory."""
+        try:
+            self._save()
+        except OSError as e:
+            self._save_error = f"The project could not be saved: {e}"
 
     # Styles mapping and options ----------------------------------------------------------------
 
@@ -387,7 +440,7 @@ class Api:
                 mapping.optical_sizes = [words_from(short, long) for _, short, long in entries]
             else:
                 raise ValueError(f"Unknown kind: {kind}")
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def reset_mapping(self, kind: str) -> Json:
@@ -405,7 +458,7 @@ class Api:
                 mapping.reset_optical_sizes()
             else:
                 raise ValueError(f"Unknown kind: {kind}")
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def set_options(self, values: Json) -> Json:
@@ -420,13 +473,13 @@ class Api:
             setattr(options, name, getattr(options, name).strip())
         with self._lock:
             self._require().options = options
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     def reset_options(self) -> Json:
         with self._lock:
             self._require().options = default_options()
-            self._dirty = True
+            self._changed()
             return self._snapshot()
 
     # Writing ---------------------------------------------------------------------------------

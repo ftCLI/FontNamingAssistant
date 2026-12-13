@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -195,14 +195,11 @@ export default function App() {
     }
     setSelected(next)
   }
-  const save = () => run(api.save, "Project saved in ftCLI_files")
-  const [closeOpen, setCloseOpen] = useState(false)
-  /** Back to the start: no folder, no fonts. Nothing is saved. */
-  const closeFolder = async (saveFirst = false) => {
-    setCloseOpen(false)
+  const [revertOpen, setRevertOpen] = useState(false)
+  /** Back to the start: no folder, no fonts. The changes are already saved. */
+  const closeFolder = async () => {
     setBusy(true)
     try {
-      if (saveFirst) await api.save()
       await api.close()
       setSnap(null)
       setSelected(new Set())
@@ -261,10 +258,6 @@ export default function App() {
       if (mod && e.key.toLowerCase() === "f" && page === "fonts") {
         e.preventDefault()
         document.getElementById("filter")?.focus()
-      }
-      if (mod && e.key.toLowerCase() === "s" && snap) {
-        e.preventDefault()
-        save()
       }
       if (mod && e.key.toLowerCase() === "a" && !typing && page === "fonts") {
         e.preventDefault()
@@ -508,7 +501,7 @@ export default function App() {
           variant="outline"
           size="sm"
           disabled={busy}
-          onClick={() => (snap.dirty ? setCloseOpen(true) : closeFolder())}
+          onClick={closeFolder}
           title="Close this folder and start again from the choice of a folder"
         >
           <X /> Close folder
@@ -710,13 +703,17 @@ export default function App() {
         ) : (
           <span className="text-muted-foreground">No name collisions</span>
         )}
-        <span className="text-muted-foreground">
-          {snap.source}
-          {snap.dirty && " · unsaved changes"}
+        <span className={cn(snap.save_error ? "text-destructive" : "text-muted-foreground")}>
+          {snap.save_error || (snap.revertable ? "Changes saved in ftCLI_files" : snap.source)}
         </span>
         <div className="flex-1" />
-        <Button variant="outline" onClick={save} disabled={busy}>
-          Save project
+        <Button
+          variant="outline"
+          onClick={() => setRevertOpen(true)}
+          disabled={busy || !snap.revertable}
+          title="Put the project back as it was when the folder was opened"
+        >
+          <Undo2 /> Revert…
         </Button>
         <Button
           onClick={() => setWriteOpen(true)}
@@ -742,23 +739,28 @@ export default function App() {
         onWritten={setSnap}
         onError={showError}
       />
-      <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
+      <Dialog open={revertOpen} onOpenChange={setRevertOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Close the folder?</DialogTitle>
+            <DialogTitle>Revert the project?</DialogTitle>
             <DialogDescription>
-              The project has unsaved changes. Save them in ftCLI_files first, or close without saving: the fonts are not
-              touched either way.
+              The rows, the styles mapping and the naming options go back to how they were when the folder was opened, in
+              ftCLI_files too. Fonts already written are not touched.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <Button variant="outline" onClick={() => closeFolder(false)}>
-              Close without saving
+            <Button
+              onClick={() => {
+                setRevertOpen(false)
+                setSelected(new Set())
+                run(api.revert, "Project reverted")
+              }}
+            >
+              Revert
             </Button>
-            <Button onClick={() => closeFolder(true)}>Save and close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
