@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from font_naming_assistant.api import Api, display_file_name
+from font_naming_assistant.api import Api, display_file_name, plain_warning
 
 
 def _files(folder: Path) -> dict[str, bytes]:
@@ -123,3 +123,98 @@ def test_rebuild_and_save(fonts_folder: Path) -> None:
 )
 def test_display_file_name(stored: str, shown: str) -> None:
     assert display_file_name(stored) == shown
+
+
+def test_mapping_edits(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    snap = api.initial()
+    assert snap is not None
+    assert snap["mapping"]["slopes"] == [["italic", "It", "Italic"], ["oblique", "Obl", "Oblique"]]
+    weights = snap["mapping"]["weights"]
+    weights = [w if w[0] != 400 else [400, "Normal", "Nm"] for w in weights]
+    snap = api.set_mapping("weights", weights)
+    assert [400, "Nm", "Normal"] in snap["mapping"]["weights"]
+    # The rows keep their words until recalculated.
+    assert snap["rows"][2]["weightText"] == "400 · Regular (Rg)"
+    snap = api.recalc([2], 1)
+    assert snap["rows"][2]["weightText"] == "400 · Normal (Nm)"
+    snap = api.set_mapping("slopes", [["italic", "Ita", "Kursiv"]])
+    assert snap["mapping"]["slopes"][0] == ["italic", "Ita", "Kursiv"]
+    snap = api.set_mapping("optical", [[1, "Sm", "Small"]])
+    assert snap["mapping"]["optical"] == [[1, "Sm", "Small"]]
+    for bad in ([[1001, "X", "Xx"]], [[400, "A", "Aa"], [400, "B", "Bb"]], [[400, "", "A"]], []):
+        with pytest.raises(ValueError):
+            api.set_mapping("weights", bad)
+    with pytest.raises(ValueError):
+        api.set_mapping("colours", [])
+    for kind in ("weights", "widths", "slopes", "optical"):
+        snap = api.reset_mapping(kind)
+    assert [400, "Rg", "Regular"] in snap["mapping"]["weights"]
+    assert snap["mapping"]["slopes"][0] == ["italic", "It", "Italic"]
+
+
+def test_options(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    snap = api.initial()
+    assert snap is not None
+    options = snap["options"]
+    assert options["linked_styles"] == [400, 700]
+    assert snap["name_ids"]["all"] == [1, 2, 3, 4, 5, 6, 16, 17, 21, 22]
+    snap = api.set_options({**options, "linked_styles": [700, 300], "weight_elidable": " Book "})
+    assert snap["options"]["linked_styles"] == [300, 700]
+    assert snap["options"]["weight_elidable"] == "Book"
+    with pytest.raises(ValueError):
+        api.set_options({**options, "linked_styles": [400, 400]})
+    snap = api.set_options({**options, "exclude_name_ids": [3, 5]})
+    assert snap["options"]["exclude_name_ids"] == [3, 5]
+    assert api.reset_options()["options"] == options
+    # Options that are not the defaults are saved.
+    api.set_options({**options, "alt_uid": True})
+    api.save()
+    assert (fonts_folder / "ftCLI_files" / "assistant_options.json").exists()
+
+
+def test_write(fonts_folder: Path, tmp_path: Path) -> None:
+    api = Api(str(fonts_folder), folder_dialog=lambda: str(tmp_path / "out"))
+    api.initial()
+    api.edit([0, 1, 2], "family", "Written")
+    api.set_checked([0], False)
+    out = api.pick_output_folder()
+    assert out is not None
+    result = api.write(out)
+    report = result["report"]
+    assert report["written"] == 2 and report["failed"] == 0
+    assert sorted(f["file"] for f in report["fonts"]) == [
+        "SourceSans3-It.otf",
+        "SourceSans3-Regular.otf",
+    ]
+    assert (tmp_path / "out" / "SourceSans3-Regular.otf").exists()
+    assert result["snapshot"]["dirty"] is False
+    # In place: the names are written, and writing again changes nothing.
+    report = api.write()["report"]
+    assert report["written"] == 2
+    snap = api.snapshot()
+    assert snap is not None and snap["rows"][2]["old"] == "Written Regular"
+    assert api.write()["report"]["unchanged"] == 2
+
+
+def test_write_refuses_collisions(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([0, 1, 2], "family", "Same")
+    api.edit([0, 1, 2], "slope", "upright")
+    api.edit([0, 1, 2], "weight", 400)
+    with pytest.raises(ValueError, match="Nothing was written"):
+        api.write()
+
+
+def test_plain_warning() -> None:
+    cli = (
+        "is_bold is false in the fonts data, but the bold flag is set only for the bold weight "
+        "of --linked-styles: bold flag set"
+    )
+    assert "--linked-styles" not in plain_warning(cli)
+    assert plain_warning(cli.replace("flag set", "flag cleared")).startswith(
+        "The bold flag was set"
+    )
+    assert plain_warning("Name shortened") == "Name shortened"

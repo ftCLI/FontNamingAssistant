@@ -12,8 +12,19 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from foundrytools_cli.lib.assistant.fonts_data import SOURCE_FILE_NAME, SOURCES, FontRow
+from foundrytools_cli.lib.assistant.naming import (
+    NAME_IDS,
+    SHORTEN_OPTICAL_IDS,
+    SHORTEN_SLOPE_IDS,
+    SHORTEN_WEIGHT_IDS,
+    SHORTEN_WIDTH_IDS,
+)
+from foundrytools_cli.lib.assistant.session import options_from_dict, options_to_dict
+from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping, StyleWords
+from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 
 from font_naming_assistant.project import edits
+from font_naming_assistant.project.apply import CollisionError, apply_rows
 from font_naming_assistant.project.state import (
     NamesCache,
     ProjectState,
@@ -34,8 +45,46 @@ SOURCE_TEXT = {
 }
 
 
+#: The kinds of entries of the styles mapping, as the page names them.
+MAPPING_KINDS = ("weights", "widths", "slopes", "optical")
+#: The usWeightClass and usWidthClass ranges.
+CLASS_RANGES = {"weights": (1, 1000), "widths": (1, 9)}
+
+
+def words_from(short: str, long: str) -> StyleWords:
+    """A (short, long) pair, ordered by length as the styles mapping keeps it."""
+    short, long = str(short).strip(), str(long).strip()
+    if not short or not long:
+        raise ValueError("Both words are needed.")
+    first, second = sorted((short, long), key=len)
+    return first, second
+
+
+def mapping_to_json(mapping: StylesMapping) -> Json:
+    return {
+        "weights": [[k, *v] for k, v in sorted(mapping.weights.items())],
+        "widths": [[k, *v] for k, v in sorted(mapping.widths.items())],
+        "slopes": [["italic", *mapping.italic], ["oblique", *mapping.oblique]],
+        "optical": [[i + 1, *v] for i, v in enumerate(mapping.optical_sizes)],
+    }
+
+
 def _words(short: str, long: str) -> str:
     return long if not short or short == long else f"{long} ({short})"
+
+
+def plain_warning(text: str) -> str:
+    """The warnings of ``commit_row`` without the names of the CLI (fonts data, --linked-styles)."""
+    if text.startswith("is_bold is ") and "bold flag set" in text:
+        return (
+            "The bold flag was not set in the font: set, as the bold weight of the linked styles."
+        )
+    if text.startswith("is_bold is ") and "bold flag cleared" in text:
+        return (
+            "The bold flag was set in the font: cleared, as only the bold weight of the "
+            "linked styles has it."
+        )
+    return text
 
 
 def display_file_name(file_name: str) -> str:
@@ -115,6 +164,15 @@ class Api:
             "collisions": state.project.find_collisions(state.rows, state.options),
             "errors": list(state.errors),
             "uses_optical": any(row.optical or row.opt for row in state.rows),
+            "mapping": mapping_to_json(mapping),
+            "options": options_to_dict(state.options),
+            "name_ids": {
+                "all": list(NAME_IDS),
+                "shorten_width": list(SHORTEN_WIDTH_IDS),
+                "shorten_weight": list(SHORTEN_WEIGHT_IDS),
+                "shorten_slope": list(SHORTEN_SLOPE_IDS),
+                "shorten_optical": list(SHORTEN_OPTICAL_IDS),
+            },
             "choices": {
                 "width": [[v, f"{v} · {_words(*w)}"] for v, w in sorted(mapping.widths.items())],
                 "weight": [[v, f"{v} · {_words(*w)}"] for v, w in sorted(mapping.weights.items())],
@@ -231,3 +289,118 @@ class Api:
             state.source = Source.SAVED
             self._dirty = False
             return self._snapshot()
+
+    # Styles mapping and options ----------------------------------------------------------------
+
+    def set_mapping(self, kind: str, entries: list[list[Any]]) -> Json:
+        """
+        Replace one kind of entries of the styles mapping: ``[class, short, long]`` for weights
+        and widths, ``[slope, short, long]`` for slopes, ``[order, short, long]`` for optical
+        sizes. The rows are not changed: Recalculate applies the new words.
+        """
+        with self._lock:
+            state = self._require()
+            mapping = state.mapping
+            if kind in CLASS_RANGES:
+                low, high = CLASS_RANGES[kind]
+                values: dict[int, StyleWords] = {}
+                for value, short, long in entries:
+                    number = int(value)
+                    if not low <= number <= high:
+                        raise ValueError(f"The class {number} is not between {low} and {high}.")
+                    if number in values:
+                        raise ValueError(f"The class {number} is there twice.")
+                    values[number] = words_from(short, long)
+                if not values:
+                    raise ValueError("At least one class is needed.")
+                setattr(mapping, kind, values)
+            elif kind == "slopes":
+                for slope, short, long in entries:
+                    if slope not in ("italic", "oblique"):
+                        raise ValueError(f"Unknown slope: {slope}")
+                    setattr(mapping, slope, words_from(short, long))
+            elif kind == "optical":
+                mapping.optical_sizes = [words_from(short, long) for _, short, long in entries]
+            else:
+                raise ValueError(f"Unknown kind: {kind}")
+            self._dirty = True
+            return self._snapshot()
+
+    def reset_mapping(self, kind: str) -> Json:
+        """Restore the default entries of one kind of the styles mapping."""
+        default = StylesMapping()
+        with self._lock:
+            mapping = self._require().mapping
+            if kind == "weights":
+                mapping.reset_weights()
+            elif kind == "widths":
+                mapping.reset_widths()
+            elif kind == "slopes":
+                mapping.italic, mapping.oblique = default.italic, default.oblique
+            elif kind == "optical":
+                mapping.reset_optical_sizes()
+            else:
+                raise ValueError(f"Unknown kind: {kind}")
+            self._dirty = True
+            return self._snapshot()
+
+    def set_options(self, values: Json) -> Json:
+        """Replace the naming options with the values of the page (the keys of the JSON file)."""
+        options = options_from_dict(values)
+        if options.linked_styles is not None:
+            regular, bold = options.linked_styles
+            if regular == bold:
+                raise ValueError("The regular and the bold weight must differ.")
+            options.linked_styles = (min(regular, bold), max(regular, bold))
+        for name in ("width_elidable", "weight_elidable", "optical_elidable"):
+            setattr(options, name, getattr(options, name).strip())
+        with self._lock:
+            self._require().options = options
+            self._dirty = True
+            return self._snapshot()
+
+    def reset_options(self) -> Json:
+        with self._lock:
+            self._require().options = default_options()
+            self._dirty = True
+            return self._snapshot()
+
+    # Writing ---------------------------------------------------------------------------------
+
+    def pick_output_folder(self) -> str | None:
+        """Ask for the folder of the written copies; ``None`` when cancelled or not available."""
+        return self._folder_dialog() if self._folder_dialog is not None else None
+
+    def write(self, output_dir: str | None = None) -> Json:
+        """
+        Save the project, then write the checked rows to their fonts (over the originals, or as
+        copies in ``output_dir``). A font that would not change is left as it is.
+        """
+        self.save()
+        with self._lock:
+            state = self._require()
+            options = SaveOptions(
+                output_dir=Path(output_dir).expanduser() if output_dir else None, overwrite=True
+            )
+            try:
+                report = apply_rows(state, options)
+            except CollisionError as e:
+                raise ValueError("Nothing was written: " + "; ".join(e.collisions)) from e
+            self._names.clear()
+            result = {
+                "written": report.count(FontStatus.SAVED),
+                "unchanged": report.count(FontStatus.UNCHANGED),
+                "failed": report.count(FontStatus.FAILED),
+                "missing": report.missing,
+                "fonts": [
+                    {
+                        "file": font.file.name,
+                        "status": font.status.name.lower(),
+                        "out_file": str(font.out_file) if font.out_file else "",
+                        "warnings": [plain_warning(w) for w in font.warnings],
+                        "error": font.error,
+                    }
+                    for font in report.fonts
+                ],
+            }
+            return {"report": result, "snapshot": self._snapshot()}
