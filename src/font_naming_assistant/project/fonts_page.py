@@ -4,13 +4,15 @@ import copy
 from collections.abc import Callable
 
 from foundrytools_cli.lib.assistant.fonts_data import SOURCES, FontRow
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QHBoxLayout,
     QHeaderView,
+    QInputDialog,
     QLabel,
+    QLineEdit,
     QMenu,
     QMessageBox,
     QPushButton,
@@ -23,7 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from font_naming_assistant.project.delegate import RowsDelegate
-from font_naming_assistant.project.rows_model import SELECTED, RowsModel
+from font_naming_assistant.project.rows_model import FAMILY, SELECTED, RowsModel
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, preview_lines
 from font_naming_assistant.project.tasks import run_in_thread
@@ -38,6 +40,14 @@ def ask(parent: QWidget, question: str) -> bool:
     """Ask a yes/no question (replaced in tests)."""
     answer = QMessageBox.question(parent, "Font Naming Assistant", question)
     return answer == QMessageBox.StandardButton.Yes
+
+
+def ask_text(parent: QWidget, question: str, text: str) -> str | None:
+    """Ask for a line of text; None when cancelled (replaced in tests)."""
+    value, ok = QInputDialog.getText(
+        parent, "Font Naming Assistant", question, QLineEdit.EchoMode.Normal, text
+    )
+    return value if ok else None
 
 
 class PreviewPanel(QWidget):
@@ -111,13 +121,20 @@ class FontsPage(QWidget):
     """The rows of the project; the preview follows the current row.
 
     Editing a cell of a selected row changes all the selected rows (the highlighted lines, not
-    the check boxes, which choose the fonts to write).
+    the check boxes, which choose the fonts to write). "Set family…" renames the checked fonts;
+    the right-click menu renames, checks or unchecks the selected rows.
     """
 
-    def __init__(self, session: ProjectSession, ask: Callable[[QWidget, str], bool] = ask) -> None:
+    def __init__(
+        self,
+        session: ProjectSession,
+        ask: Callable[[QWidget, str], bool] = ask,
+        ask_text: Callable[[QWidget, str, str], str | None] = ask_text,
+    ) -> None:
         super().__init__()
         self.session = session
         self._ask = ask
+        self._ask_text = ask_text
         self._shown: int | None = None
         self.model = RowsModel()
         self.table = QTableView()
@@ -142,6 +159,8 @@ class FontsPage(QWidget):
         self.table.selectionModel().selectionChanged.connect(self._on_selection)
         self.table.selectionModel().currentChanged.connect(self._on_selection)
         self.model.edited.connect(self.session.mark_changed)
+        self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.table.customContextMenuRequested.connect(self._show_context_menu)
 
         self.check_all_button = QPushButton("Check all")
         self.check_all_button.setToolTip("Write all the fonts")
@@ -149,6 +168,9 @@ class FontsPage(QWidget):
         self.check_none_button = QPushButton("Check none")
         self.check_none_button.setToolTip("Write none of the fonts")
         self.check_none_button.clicked.connect(lambda: self.set_checked(False))
+        self.family_button = QPushButton("Set family…")
+        self.family_button.setToolTip("Give the same family name to all the checked fonts")
+        self.family_button.clicked.connect(self.set_family_of_checked)
         self.recalc_button = QPushButton("Recalculate from…")
         self.recalc_button.setToolTip(
             "Rebuild the style words of the checked fonts from a name of the font"
@@ -168,6 +190,7 @@ class FontsPage(QWidget):
         for button in (
             self.check_all_button,
             self.check_none_button,
+            self.family_button,
             self.recalc_button,
             self.rebuild_button,
         ):
@@ -205,6 +228,47 @@ class FontsPage(QWidget):
 
     def set_checked(self, checked: bool) -> None:
         self.model.apply(range(self.model.rowCount()), SELECTED, checked)
+
+    def checked_rows(self) -> list[int]:
+        """The rows whose check box is on: the fonts to write."""
+        return [i for i, row in enumerate(self.model.rows) if row.selected]
+
+    def set_family_of_checked(self) -> None:
+        self.set_family(self.checked_rows(), "checked")
+
+    def set_family_of_selected(self) -> None:
+        self.set_family(self.selected_rows(), "selected")
+
+    def set_family(self, rows: list[int], which: str) -> None:
+        """Ask for a family name and give it to the rows."""
+        if not rows:
+            QMessageBox.information(self, "Font Naming Assistant", f"No {which} fonts.")
+            return
+        names = {self.model.rows[i].family_name for i in rows}
+        current = names.pop() if len(names) == 1 else self.model.rows[rows[0]].family_name
+        count = len(rows)
+        question = f"Family name of the {count} {which} font{'s' if count != 1 else ''}:"
+        value = self._ask_text(self, question, current)
+        if value is None or not value.strip():
+            return
+        self.model.apply(rows, FAMILY, value)
+
+    def _show_context_menu(self, position: QPoint) -> None:
+        if self.state is None or not self.selected_rows():
+            return
+        menu = QMenu(self.table)
+        count = len(self.selected_rows())
+        menu.addAction(
+            f"Set family of the {count} selected row{'s' if count != 1 else ''}…",
+            self.set_family_of_selected,
+        )
+        menu.addSeparator()
+        menu.addAction("Check the selected rows", lambda: self._check_selected(True))
+        menu.addAction("Uncheck the selected rows", lambda: self._check_selected(False))
+        menu.exec(self.table.viewport().mapToGlobal(position))
+
+    def _check_selected(self, checked: bool) -> None:
+        self.model.apply(self.selected_rows(), SELECTED, checked)
 
     def recalc(self, source: int) -> None:
         """Rebuild the style words of the checked rows from a string of their font."""
@@ -256,7 +320,7 @@ class FontsPage(QWidget):
         self.busy_label.setText(text)
         self.busy_label.setToolTip("")
         enabled = not text and self.state is not None
-        for button in (self.recalc_button, self.rebuild_button):
+        for button in (self.family_button, self.recalc_button, self.rebuild_button):
             button.setEnabled(enabled)
 
     def _on_state_replaced(self) -> None:
