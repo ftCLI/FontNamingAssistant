@@ -332,6 +332,7 @@ class Api:
                     {
                         "title": section.title,
                         "note": section.note,
+                        "compact": section.compact,
                         "lines": [
                             {
                                 "label": line.label,

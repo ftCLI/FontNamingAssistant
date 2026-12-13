@@ -57,7 +57,7 @@ export type Details = {
   file: string
   error?: string
   summary?: [string, string][]
-  sections?: { title: string; note: string; lines: DetailLine[] }[]
+  sections?: { title: string; note: string; compact: boolean; lines: DetailLine[] }[]
   warnings?: string[]
 }
 export type Snapshot = {

@@ -241,16 +241,21 @@ def test_details(fonts_folder: Path) -> None:
     api.edit([cff_row], "family", "Detailed")
     details = api.details(cff_row)
     sections = {s["title"]: s for s in details["sections"]}
-    assert list(sections) == ["Name table", "CFF names", "OS/2", "head", "post"]
-    family = next(line for line in sections["Name table"]["lines"] if line["label"] == "1 · Family")
+    assert list(sections) == ["Names written", "Other names", "CFF names", "OS/2", "head", "post"]
+    assert sections["Other names"]["compact"] and not sections["Names written"]["compact"]
+    assert all(not line["label"].startswith("1 ·") for line in sections["Other names"]["lines"])
+    family = next(
+        line for line in sections["Names written"]["lines"] if line["label"] == "1 · Family"
+    )
     assert family["old"] == "Source Sans 3" and family["new"] == "Detailed" and family["changed"]
-    assert any(line["other_platform"] for line in sections["Name table"]["lines"])
+    names = sections["Names written"]["lines"] + sections["Other names"]["lines"]
+    assert any(line["other_platform"] for line in names)
     # CFF names are written only with the option on.
     assert sections["CFF names"]["note"]
     assert not any(line["changed"] for line in sections["CFF names"]["lines"])
     options = dict(snapshot["options"], cff=True)
     api.set_options(options)
-    cff = {line["label"]: line for line in api.details(cff_row)["sections"][1]["lines"]}
+    cff = {line["label"]: line for line in api.details(cff_row)["sections"][2]["lines"]}
     assert cff["FamilyName"]["new"] == "Detailed" and cff["FamilyName"]["changed"]
     # Nothing is written to the font.
     assert (fonts_folder / "SourceSans3-Regular.otf").read_bytes() == before
