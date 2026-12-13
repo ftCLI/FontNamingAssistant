@@ -143,12 +143,12 @@ def test_accent_contrast() -> None:
     # Disabled Convert keeps its old, deliberately low contrast (about 2.7:1).
     assert 2.5 <= _contrast(LIGHT.convert_disabled_text, LIGHT.footer_disabled_bg) <= 3
     # One accent family: primary, accent and accent text are the same blue.
-    assert LIGHT.primary == LIGHT.accent == LIGHT.accent_text == "#2f5da8"
+    assert LIGHT.primary == LIGHT.accent == LIGHT.accent_text == "#1f56b3"
 
 
 def test_control_borders_and_badge_check_contrast() -> None:
     # Unchecked checkbox / radio borders are non-text UI: WCAG 1.4.11 asks for 3:1.
-    assert LIGHT.control_border_off == "#8a8fa6"
+    assert LIGHT.control_border_off == "#8f8b80"
     assert _contrast(LIGHT.control_border_off, LIGHT.surface) >= 3
     assert _contrast(LIGHT.control_border_hover, LIGHT.surface) >= 3
     # Disabled stays visibly lighter than the idle border.
@@ -157,9 +157,9 @@ def test_control_borders_and_badge_check_contrast() -> None:
     )
     # Completed-step badge check on its circle.
     assert _contrast(LIGHT.step_check, LIGHT.success_bg) >= 4.5
-    # Fields: visible on white cards, placeholder readable on rest and hover fills.
-    assert (LIGHT.field, LIGHT.field_hover) == ("#edf1f6", "#e5eaf1")
-    assert _contrast(LIGHT.field, LIGHT.surface) > 1.1
+    # Fields: white like the cards, told apart by their border; placeholder readable.
+    assert LIGHT.field == LIGHT.field_hover == LIGHT.surface
+    assert _contrast(LIGHT.border_strong, LIGHT.surface) > 1.3
     for fill in (LIGHT.field, LIGHT.field_hover, LIGHT.disabled_bg):
         assert _contrast(LIGHT.placeholder, fill) >= 4.5
 
@@ -182,7 +182,7 @@ def test_indicator_border_states_in_stylesheet(icon_dir: Path) -> None:
 
 
 def test_unchecked_text_contrast() -> None:
-    assert LIGHT.text_dim == "#626678"
+    assert LIGHT.text_dim == "#6b6a64"
     assert _contrast(LIGHT.text_dim, LIGHT.surface) >= 4.5
 
 
@@ -456,12 +456,12 @@ def test_checkbox_and_row_selection_tokens_are_applied(icon_dir: Path) -> None:
         assert f"background: {token};" in selected
     drag_over = _selector_block(sheet, r'QTableView\[dragOver="true"\],[^{]*')
     assert f"background: {LIGHT.row_selected_a};" in drag_over
-    assert LIGHT.row_separator == "#e1e6ee"
+    assert LIGHT.row_separator == "#ebeae6"
     assert LIGHT.success_border == "#bfe3ce"
     assert f"border: 1px solid {LIGHT.success_btn_border};" in sheet
     assert "QPushButton#addInstanceButton" not in sheet
     assert "QPushButton#quietIconButton:focus" in sheet
-    assert LIGHT.accent_border_soft == "#b9c8e2"
+    assert LIGHT.accent_border_soft == "#b8cbec"
 
 
 def test_indicator_marks_are_white_svgs(icon_dir: Path) -> None:
@@ -597,7 +597,7 @@ def test_tinted_svg_falls_back_to_none_on_write_error(
 
 
 def test_selected_row_color_is_distinct_from_hover() -> None:
-    assert LIGHT.row_selection == "#e6ecf5"
+    assert LIGHT.row_selection == "#eaf0fa"
     assert LIGHT.row_selection != LIGHT.row_hover
 
 

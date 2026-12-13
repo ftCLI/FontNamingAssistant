@@ -121,150 +121,148 @@ class Palette:
     chip_neutral_bg: str
 
 
-# "Morbido": white cards with a hairline border on a cool grey page, borderless
-# rounded fields, plum accent.
+# "Sobrio": white everywhere, zones split by hairlines and space, not by grey bands;
+# warm neutral greys, one deep blue accent, small radii. Plain enough for Qt style sheets:
+# no rounded containers around item views, no rounded popups.
 LIGHT = Palette(
-    page="#edf1f6",
+    page="#ffffff",
     surface="#ffffff",
-    field="#edf1f6",
-    field_hover="#e5eaf1",
+    field="#ffffff",
+    field_hover="#ffffff",
     list_bg="#ffffff",
-    list_alt="#f6f8fb",
-    button="#eff2f7",
-    button_hover="#e5eaf1",
-    button_pressed="#dce2ec",
-    disabled_bg="#f2f4f8",
-    border="#e1e6ee",
-    border_strong="#d0d8e4",
-    border_hover="#b3bccb",
-    indicator_border="#8a8fa6",
-    accent="#2f5da8",
-    accent_tint="#e6ecf5",
-    accent_tint_hover="#dae2ef",
-    accent_hover="#4870b2",
-    control_border_off="#8a8fa6",
-    control_border_hover="#626678",
-    text="#1e2030",
-    text_title="#1e2030",
-    text_secondary="#1e2030",
-    text_muted="#626678",
-    text_disabled="#a3a7ba",
-    primary="#2f5da8",
-    primary_hover="#4870b2",
+    list_alt="#ffffff",
+    button="#f5f5f3",
+    button_hover="#ecebe7",
+    button_pressed="#e6e3d8",
+    disabled_bg="#f3f1ea",
+    border="#ebeae6",
+    border_strong="#d9d7d0",
+    border_hover="#bdb8aa",
+    indicator_border="#8f8b80",
+    accent="#1f56b3",
+    accent_tint="#eaf0fa",
+    accent_tint_hover="#dde7f6",
+    accent_hover="#1a4a9c",
+    control_border_off="#8f8b80",
+    control_border_hover="#6b6a64",
+    text="#1f1e1d",
+    text_title="#141413",
+    text_secondary="#1f1e1d",
+    text_muted="#6b6a64",
+    text_disabled="#b2afa6",
+    primary="#1f56b3",
+    primary_hover="#1a4a9c",
     on_primary="#ffffff",
-    primary_disabled="#b9c8e2",
+    primary_disabled="#b8cbec",
     primary_disabled_text="#ffffff",
-    footer_disabled_bg="#e2e8f3",
-    accent_text="#2f5da8",
-    selection_bg="#e6ecf5",
-    selection_text="#1e2030",
-    text_selection_bg="#cbd6e9",
-    tree_selection_bg="#e6ecf5",
-    progress_track="#e1e6ee",
+    footer_disabled_bg="#efece4",
+    accent_text="#1f56b3",
+    selection_bg="#eaf0fa",
+    selection_text="#1f1e1d",
+    text_selection_bg="#cddbf2",
+    tree_selection_bg="#eaf0fa",
+    progress_track="#e6e3da",
     danger="#8f1d24",
     success="#14633a",
-    primary_tint_bg="#e6ecf5",
-    primary_tint_fg="#2f5da8",
-    running_track="#cbd6e9",
-    example_selection="#cbd6e9",
+    primary_tint_bg="#eaf0fa",
+    primary_tint_fg="#1f56b3",
+    running_track="#cddbf2",
+    example_selection="#cddbf2",
     success_bg="#e3f4ea",
     success_fg="#14633a",
     success_border="#bfe3ce",
     success_btn_border="#8cc9a6",
     success_icon="#1f7a4d",
-    step_check="#1f7a4d",  # completed-step badge check
+    step_check="#1f7a4d",
     warn_bg="#fff3dc",
     warn_fill="#fbe3b5",
     warn_border="#d9962e",
     warn_fg="#7a4b00",
     warn_accent="#9a6200",
-    badge_bg="#e5eaf1",
-    badge_muted="#f2f4f8",
-    table_header="#eff2f7",
+    badge_bg="#ebe9e0",
+    badge_muted="#f3f1ea",
+    table_header="#ffffff",
     danger_bg="#fce8e6",
     danger_border="#d7827e",
-    zebra="#f2f4f8",
-    row_hover="#f4f6fa",
-    row_selected_a="#e6ecf5",
-    row_separator="#e1e6ee",
-    row_selection="#e6ecf5",
-    row_selection_inactive="#eff2f7",
-    accent_border_soft="#b9c8e2",
-    control_border_strong="#a3a7ba",
-    accent_pressed="#264a86",
-    import_disabled_bg="#f2f4f8",
-    import_disabled_border="#f2f4f8",
-    import_disabled_text="#a3a7ba",
-    import_disabled_icon="#a3a7ba",
-    placeholder="#626678",
-    text_dim="#626678",
-    fill_dim="#e1e6ee",
-    border_dim="#b3bccb",
-    checkbox_disabled_border="#c8cfdb",
-    border_faint="#e1e6ee",
-    badge_idle_border="#e1e6ee",
-    convert_disabled_text="#6d8ec2",
-    warn_panel_bg="#fff7e6",  # active "Overwrite existing files" card
+    zebra="#ffffff",
+    row_hover="#f7f6f1",
+    row_selected_a="#eaf0fa",
+    row_separator="#ebeae6",
+    row_selection="#eaf0fa",
+    row_selection_inactive="#eaf0fa",
+    accent_border_soft="#b8cbec",
+    control_border_strong="#b2afa6",
+    accent_pressed="#163f86",
+    import_disabled_bg="#f3f1ea",
+    import_disabled_border="#f3f1ea",
+    import_disabled_text="#b2afa6",
+    import_disabled_icon="#b2afa6",
+    placeholder="#6b6a64",
+    text_dim="#6b6a64",
+    fill_dim="#e6e3da",
+    border_dim="#bdb8aa",
+    checkbox_disabled_border="#d3cfc3",
+    border_faint="#e6e3da",
+    badge_idle_border="#e6e3da",
+    convert_disabled_text="#7090cc",
+    warn_panel_bg="#fff7e6",
     warn_panel_border="#ebcb8b",
-    popup_border="#d0d8e4",
-    header_group="#626678",
-    slate="#1e2030",
-    ghost_hover="#eff2f7",
-    ghost_pressed="#e5eaf1",
-    icon_disabled="#a3a7ba",
-    path_text="#1e2030",
-    scroll_handle="#c8cfdb",
-    scroll_handle_hover="#aab4c4",
-    scroll_handle_pressed="#95a1b5",
-    tooltip_bg="#1e2030",
+    popup_border="#d9d5c9",
+    header_group="#6b6a64",
+    slate="#1f1e1d",
+    ghost_hover="#f5f5f3",
+    ghost_pressed="#ebe9e0",
+    icon_disabled="#b2afa6",
+    path_text="#1f1e1d",
+    scroll_handle="#d3cfc3",
+    scroll_handle_hover="#b8b3a5",
+    scroll_handle_pressed="#9d9789",
+    tooltip_bg="#1f1e1d",
     tooltip_text="#ffffff",
-    dropzone_bg="#fafbfd",  # empty drop zone
-    dropzone_bg_active="#e6ecf5",  # while files are dragged over it
-    dropzone_glyph="#d5dce7",  # its decorative "Aa"
-    dropzone_glyph_active="#b7c6dd",
-    chip_running_bg="#2f5da8",
+    dropzone_bg="#faf9f5",
+    dropzone_bg_active="#eaf0fa",
+    dropzone_glyph="#e0ddd2",
+    dropzone_glyph_active="#b8cbec",
+    chip_running_bg="#1f56b3",
     chip_success_bg="#1f7a4d",
     chip_error_bg="#8f1d24",
-    chip_neutral_bg="#1e2030",
+    chip_neutral_bg="#1f1e1d",
 )
 
-# "Ardesia": the dark theme, from the "slate" palette of the "Fontvertx - dark mode" design
-# canvas. Cards a step lighter than the page, a brighter blue for accent marks and a light
-# blue for accent text on tints. Errors, warnings and a paused run share one amber, darker
-# than the canvas's where white text or the paused bar's border needs the contrast.
+# The dark "Sobrio": one uniform warm charcoal for page, cards and lists; a brighter blue.
 DARK = Palette(
-    page="#12141b",
-    surface="#1b1e27",
-    field="#252935",
-    field_hover="#2c3140",
-    list_bg="#1b1e27",
-    list_alt="#1f222c",
-    button="#272b37",
-    button_hover="#2f3442",
-    button_pressed="#373c4b",
+    page="#262624",
+    surface="#262624",
+    field="#262624",
+    field_hover="#3a3a37",
+    list_bg="#262624",
+    list_alt="#262624",
+    button="#3a3a37",
+    button_hover="#42423e",
+    button_pressed="#4a4a46",
     disabled_bg="#20232d",
-    border="#2a2e3b",
-    border_strong="#353a48",
-    border_hover="#4a5063",
+    border="#3f3f3b",
+    border_strong="#4d4c47",
+    border_hover="#62615b",
     indicator_border="#6b7187",
-    accent="#4f7fd6",
-    accent_tint="#22304b",
-    accent_tint_hover="#2a3a5a",
-    accent_hover="#6690dc",
-    control_border_off="#6b7187",
+    accent="#4f8ce6",
+    accent_tint="#22324d",
+    accent_tint_hover="#2a3d5e",
+    accent_hover="#6a9ff0",
+    control_border_off="#8f8b80",
     control_border_hover="#8a90a6",
-    text="#e4e7ef",
-    text_title="#e4e7ef",
-    text_secondary="#e4e7ef",
-    text_muted="#9ba2b6",
-    text_disabled="#5f6579",
-    primary="#3e6cc0",
-    primary_hover="#4672c4",
+    text="#f0eee6",
+    text_title="#faf9f5",
+    text_secondary="#f0eee6",
+    text_muted="#a6a39a",
+    text_disabled="#6b6a64",
+    primary="#2f6fd6",
+    primary_hover="#2563c9",
     on_primary="#ffffff",
     primary_disabled="#2e3b56",
     primary_disabled_text="#9ba2b6",
     footer_disabled_bg="#232a3a",
-    accent_text="#a3bff2",
+    accent_text="#8ab6f5",
     selection_bg="#22314f",
     selection_text="#e4e7ef",
     text_selection_bg="#2f4570",
@@ -276,12 +274,12 @@ DARK = Palette(
     primary_tint_fg="#a3bff2",
     running_track="#283654",
     example_selection="#2f4570",
-    success_bg="#13261d",
-    success_fg="#86d9a8",
-    success_border="#22503a",
+    success_bg="#263a2d",
+    success_fg="#9fd3b0",
+    success_border="#3c5a45",
     success_btn_border="#2f6e4e",
     success_icon="#7dd3a0",
-    step_check="#7dd3a0",  # completed-step badge check
+    step_check="#7dd3a0",
     warn_bg="#2a2213",
     warn_fill="#3a2e16",
     warn_border="#7a5d27",
@@ -289,15 +287,15 @@ DARK = Palette(
     warn_accent="#946618",
     badge_bg="#2c3140",
     badge_muted="#252935",
-    table_header="#20232d",
+    table_header="#262624",
     danger_bg="#2a2213",
     danger_border="#7a5d27",
     zebra="#20232d",
     row_hover="#222530",
     row_selected_a="#22314f",
     row_separator="#252935",
-    row_selection="#22314f",
-    row_selection_inactive="#262a35",
+    row_selection="#22324d",
+    row_selection_inactive="#22324d",
     accent_border_soft="#34497a",
     control_border_strong="#5f6579",
     accent_pressed="#345ca6",
@@ -305,7 +303,7 @@ DARK = Palette(
     import_disabled_border="#20232d",
     import_disabled_text="#5f6579",
     import_disabled_icon="#5f6579",
-    placeholder="#9ba2b6",
+    placeholder="#8f8b80",
     text_dim="#9ba2b6",
     fill_dim="#2a2e3b",
     border_dim="#4a5063",
@@ -313,12 +311,12 @@ DARK = Palette(
     border_faint="#2a2e3b",
     badge_idle_border="#2a2e3b",
     convert_disabled_text="#5e6d92",
-    warn_panel_bg="#2a2213",  # active "Overwrite existing files" card
+    warn_panel_bg="#2a2213",
     warn_panel_border="#7a5d27",
-    popup_border="#353a48",
+    popup_border="#4d4c47",
     header_group="#9ba2b6",
     slate="#e4e7ef",
-    ghost_hover="#272b37",
+    ghost_hover="#3a3a37",
     ghost_pressed="#2f3442",
     icon_disabled="#5f6579",
     path_text="#e4e7ef",
@@ -327,13 +325,13 @@ DARK = Palette(
     scroll_handle_pressed="#5a6175",
     tooltip_bg="#3a3f4f",
     tooltip_text="#e4e7ef",
-    dropzone_bg="#181b23",  # empty drop zone
-    dropzone_bg_active="#22304b",  # while files are dragged over it
-    dropzone_glyph="#2b2f3c",  # its decorative "Aa"
+    dropzone_bg="#181b23",
+    dropzone_bg_active="#22304b",
+    dropzone_glyph="#2b2f3c",
     dropzone_glyph_active="#33466c",
     chip_running_bg="#3e6cc0",
     chip_success_bg="#27784f",
-    chip_error_bg="#946618",  # = warn_accent: one amber
+    chip_error_bg="#946618",
     chip_neutral_bg="#4a5063",
 )
 
@@ -373,26 +371,23 @@ def set_palette(palette: Palette) -> bool:
     return True
 
 
-# Corner radius scale: the radius grows with the size of the element.
-RADIUS_SM = "5px"  # checkboxes, table badges, row actions, small indicators
-RADIUS_MD = "10px"  # buttons, fields, closed combos, popup items, tooltips
-RADIUS_LG = "10px"  # inner containers: Overwrite box, dashed boxes
-RADIUS_XL = "14px"  # cards, dropdown popup, dialog cards
-RADIUS_XL_INNER = "13px"  # what sits inside a 1px card border: the header of the fonts table
-RADIUS_FOOTER = "16px"  # footer card
-# Round elements: FULL is half the element's height, so it is given per element.
-RADIUS_FULL_RADIO = "8px"  # 16px indicator
-RADIUS_FULL_BADGE = "12px"  # 24px step badge
-# Chips are ~19px tall (11px mono + 2px padding). Qt ignores a radius larger than half
-# the element instead of clamping it, so the pill radius is explicit.
-RADIUS_FULL_CHIP = "9px"
-RADIUS_FULL_BAR = "3px"  # 6px scan progress bar
-RADIUS_PILL = "22px"  # 44px Convert button
-RADIUS_ROUND = "19px"  # 38px Pause / Cancel and round icon buttons
-RADIUS_STATUS_CHIP = "12px"  # 24px outcome chip
+# Corner radius scale: small and flat. Every radius stays under half the height of what it
+# rounds, since Qt ignores a larger radius instead of clamping it.
+RADIUS_SM = "2px"  # checkboxes, table badges, row actions, small indicators
+RADIUS_MD = "3px"  # buttons, fields, closed combos, popup items, tooltips
+RADIUS_LG = "3px"  # inner containers: Overwrite box, dashed boxes
+RADIUS_XL = "4px"  # cards, dialog cards
+RADIUS_FOOTER = "0px"  # footer card
+RADIUS_FULL_RADIO = "8px"  # 16px indicator: radio buttons stay round
+RADIUS_FULL_BADGE = "3px"  # 24px step badge
+RADIUS_FULL_CHIP = "3px"
+RADIUS_FULL_BAR = "2px"  # 6px scan progress bar
+RADIUS_PILL = "3px"  # 44px Convert button
+RADIUS_ROUND = "3px"  # 38px Pause / Cancel and round icon buttons
+RADIUS_STATUS_CHIP = "3px"  # 24px outcome chip
 SCAN_LABEL_PIXEL_SIZE = 12
 # The focus ring is the element radius + 2px.
-RADIUS_SM_FOCUS = "7px"
+RADIUS_SM_FOCUS = "3px"
 ITEM_PADDING_LEFT = 16  # left padding of table / tree cells
 # Qt insets cell text by a further text margin (focus-frame margin + 1) that header
 # labels do not get: a header aligned with cell text adds it to its padding.
@@ -403,7 +398,7 @@ FIELD_HEIGHT = 36  # line edits, spin boxes, combos, path field, stepper buttons
 BUTTON_HEIGHT = 32  # secondary buttons
 FOOTER_HEIGHT = 44  # footer blocks: status pill and Convert pill
 CONVERT_HEIGHT = FOOTER_HEIGHT
-FIELD_BORDER = 2  # transparent until focused, so focusing never shifts the text
+FIELD_BORDER = 1  # a hairline; the accent on focus
 FOOTER_GAP = 20  # window background beside and below the footer card
 FOOTER_CARD_HEIGHT = 68  # footer card, border included
 FOOTER_CARD_BORDER = 1
@@ -822,11 +817,15 @@ QLineEdit#destinationEdit {
     font-family: "$mono_family", monospace;
     font-size: 9pt;
 }
+/* The fonts table is flat: hairlines above and below, no rounded card (the square header
+   would cover its corners). */
 QTreeView#rowsTable {
     background: $surface;
     color: $text;
-    border: 1px solid $border;
-    border-radius: $radius_xl;
+    border: none;
+    border-top: 1px solid $border;
+    border-bottom: 1px solid $border;
+    border-radius: 0;
     selection-background-color: $row_selection;
     selection-color: $text;
     outline: none;
@@ -848,18 +847,12 @@ QTreeView#rowsTable::item:selected:!active {
     background: $row_selection;
     color: $text;
 }
-/* The header is square: round its outer sections, or it covers the corners of the card. */
-QTreeView#rowsTable QHeaderView {
-    background: transparent;
-}
-QTreeView#rowsTable QHeaderView::section:first {
-    border-top-left-radius: $radius_xl_inner;
-}
-QTreeView#rowsTable[scrolling="false"] QHeaderView::section:last {
-    border-top-right-radius: $radius_xl_inner;
-}
-QTreeView#rowsTable QWidget#tableScrollbarHeader {
-    background: transparent;
+QTreeView#rowsTable QHeaderView::section {
+    background: $surface;
+    color: $text_muted;
+    border: none;
+    border-bottom: 1px solid $border;
+    font-weight: 500;
 }
 QTreeView#rowsTable::branch {
     image: none;
@@ -867,8 +860,8 @@ QTreeView#rowsTable::branch {
 }
 QFrame#selectionBar {
     background: $accent_tint;
-    border: 1px solid $border;
-    border-radius: $radius_lg;
+    border: none;
+    border-radius: 0;
 }
 QFrame#selectionBar QLabel#selectionCount {
     color: $accent_text;
@@ -899,14 +892,14 @@ QFrame#selectionBar QToolButton#selectionClose {
 }
 QLineEdit#filterEdit {
     background: $surface;
-    border: 1px solid $border;
+    border: 1px solid $border_strong;
     border-radius: $radius_md;
     padding: 0 10px;
     min-height: 30px;
     max-height: 30px;
 }
 QLineEdit#filterEdit:focus {
-    border-color: $border_hover;
+    border-color: $accent;
 }
 QPushButton#chip {
     background: $surface;
@@ -921,11 +914,20 @@ QPushButton#chip:checked {
     color: $surface;
     border-color: $text_title;
 }
-QWidget#segments {
-    background: $border;
-    border-radius: $radius_lg;
+QWidget#topBar {
+    background: $page;
+    border-bottom: 1px solid $border;
 }
-QWidget#actionBar, QWidget#panelCard, QWidget#inspector {
+/* The page switcher: tabs underlined in the accent. */
+QWidget#segments {
+    background: transparent;
+}
+QWidget#actionBar {
+    background: $page;
+    border: none;
+    border-radius: 0;
+}
+QWidget#panelCard, QWidget#inspector {
     background: $surface;
     border: 1px solid $border;
     border-radius: $radius_xl;
@@ -951,13 +953,16 @@ QLabel#pageTitle, QLabel#inspectorTitle {
 QPushButton#navButton {
     background: transparent;
     border: none;
-    border-radius: $radius_md;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
 }
 QPushButton#navButton:hover:enabled {
-    background: $ghost_hover;
+    background: transparent;
+    border-bottom-color: $border_strong;
 }
 QPushButton#navButton:checked {
-    background: $surface;
+    background: transparent;
+    border-bottom-color: $accent;
 }
 QLabel#navText, QLabel#navCount {
     color: $text_muted;
@@ -970,20 +975,16 @@ QLabel#navText[active="true"], QLabel#navCount[active="true"] {
 QLabel#navText:disabled, QLabel#navCount:disabled {
     color: $text_disabled;
 }
+/* Plain coloured text: no box. */
 QLabel#collisionStatus {
-    /* Qt draws square corners when the radius is more than half the height. */
-    border-radius: $radius_md;
-    padding: 4px 12px;
-    min-height: 20px;
+    background: transparent;
+    border: none;
+    padding: 0;
 }
 QLabel#collisionStatus[state="ok"] {
-    background: $success_bg;
-    border: 1px solid $success_border;
-    color: $success_fg;
+    color: $text_muted;
 }
 QLabel#collisionStatus[state="bad"] {
-    background: $danger_bg;
-    border: 1px solid $danger_border;
     color: $danger;
 }
 QWidget#folderBar {
@@ -1305,7 +1306,7 @@ QLabel#cardHeading {
 QComboBox, QSpinBox, QDoubleSpinBox, QLineEdit {
     background: $field;
     color: $text;
-    border: ${field_border}px solid transparent;
+    border: ${field_border}px solid $border_strong;
     border-radius: $radius_md;
     padding: 0 10px;
     min-height: ${field_content}px;
@@ -1386,12 +1387,12 @@ QMenu::separator {
 }
 QMenu#choicesMenu {
     border: 1px solid $popup_border;
-    border-radius: $radius_lg;
-    padding: 4px;
+    border-radius: 0;
+    padding: 4px 0;
 }
 QMenu#choicesMenu::item {
     padding: 6px 28px 6px 28px;
-    border-radius: $radius_sm;
+    border-radius: 0;
 }
 QMenu#choicesMenu::item:selected {
     background: $accent_tint;
@@ -1502,14 +1503,14 @@ QFrame#folderSplitButton QPushButton#importButton {
 }
 QFrame#folderSplitButton QPushButton#importButton[split="main"] {
     border-radius: 0;
-    border-top-left-radius: 8px;
-    border-bottom-left-radius: 8px;
+    border-top-left-radius: $radius_sm;
+    border-bottom-left-radius: $radius_sm;
     padding: 0 9px;
 }
 QFrame#folderSplitButton QPushButton#importButton[split="arrow"] {
     border-radius: 0;
-    border-top-right-radius: 8px;
-    border-bottom-right-radius: 8px;
+    border-top-right-radius: $radius_sm;
+    border-bottom-right-radius: $radius_sm;
     padding: 0;
 }
 QFrame#folderSplitButton QPushButton#importButton:disabled {
@@ -1911,7 +1912,6 @@ def build_stylesheet(palette: Palette) -> str:
     return _TEMPLATE.substitute(
         vars(palette),
         radius_sm=RADIUS_SM,
-        radius_xl_inner=RADIUS_XL_INNER,
         radius_md=RADIUS_MD,
         radius_lg=RADIUS_LG,
         radius_xl=RADIUS_XL,

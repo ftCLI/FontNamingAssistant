@@ -159,7 +159,7 @@ class RowsDelegate(QStyledItemDelegate):
         if hovered:
             painter.setPen(QPen(QColor(palette.border_strong), 1))
             painter.setBrush(QColor(palette.surface))
-            painter.drawRoundedRect(field, 6, 6)
+            painter.drawRoundedRect(field, 3, 3)
         text = str(index.data(Qt.ItemDataRole.DisplayRole) or "")
         metrics = QFontMetrics(option.font)  # type: ignore[attr-defined]
         text_rect = field.adjusted(8, 0, -ARROW_ROOM, 0)
@@ -308,7 +308,7 @@ class RowsDelegate(QStyledItemDelegate):
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setPen(QPen(danger, 1))
             painter.setBrush(fill)
-            painter.drawRoundedRect(badge, badge.height() / 2, badge.height() / 2)
+            painter.drawRoundedRect(badge, 2, 2)
             painter.setFont(badge_font)
             painter.drawText(badge, Qt.AlignmentFlag.AlignCenter, COLLISION_TEXT)
         painter.restore()

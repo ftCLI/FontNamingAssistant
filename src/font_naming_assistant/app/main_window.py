@@ -192,6 +192,7 @@ class MainWindow(QMainWindow):
         # Top bar: the app, the pages, the folder.
         top = QWidget()
         top.setObjectName("topBar")
+        top.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         top_layout = QHBoxLayout(top)
         top_layout.setContentsMargins(16, 12, 16, 0)
         top_layout.setSpacing(12)
