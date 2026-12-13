@@ -81,8 +81,9 @@ class Inspector(QWidget):
         self.combos: dict[int, QComboBox] = {}
         form = QFormLayout()
         form.setContentsMargins(0, 4, 0, 4)
-        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapAllRows)
-        form.setVerticalSpacing(4)
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.DontWrapRows)
+        form.setVerticalSpacing(6)
+        form.setHorizontalSpacing(12)
         for column, label in FIELDS:
             if column == FAMILY:
                 form.addRow(label, self.family)

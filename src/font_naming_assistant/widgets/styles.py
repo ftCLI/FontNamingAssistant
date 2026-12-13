@@ -821,50 +821,50 @@ QLineEdit#destinationEdit {
     font-family: "$mono_family", monospace;
     font-size: 9pt;
 }
-QWidget#sidebar {
+QWidget#segments {
+    background: $border;
+    border-radius: $radius_lg;
+}
+QWidget#actionBar, QWidget#panelCard, QWidget#inspector {
     background: $surface;
-    border-right: 1px solid $border;
+    border: 1px solid $border;
+    border-radius: $radius_xl;
 }
 QLabel#appTitle {
     color: $text_title;
     font-size: 15px;
     font-weight: 700;
-    padding: 0 4px;
 }
 QLabel#pageTitle, QLabel#inspectorTitle {
     color: $text_title;
     font-size: 15px;
     font-weight: 600;
 }
-QWidget#inspector {
-    background: $surface;
-    border-left: 1px solid $border;
-}
 QPushButton#navButton {
     background: transparent;
     border: none;
     border-radius: $radius_md;
-    text-align: left;
 }
 QPushButton#navButton:hover:enabled {
     background: $ghost_hover;
 }
 QPushButton#navButton:checked {
-    background: $accent_tint;
+    background: $surface;
 }
 QLabel#navText, QLabel#navCount {
-    color: $text;
+    color: $text_muted;
+    font-weight: 500;
 }
 QLabel#navText[active="true"], QLabel#navCount[active="true"] {
-    color: $accent_text;
+    color: $text;
     font-weight: 600;
 }
 QLabel#navText:disabled, QLabel#navCount:disabled {
     color: $text_disabled;
 }
 QLabel#collisionStatus {
-    border-radius: $radius_md;
-    padding: 8px 10px;
+    border-radius: $radius_full_badge;
+    padding: 4px 10px;
 }
 QLabel#collisionStatus[state="ok"] {
     background: $success_bg;

@@ -1,4 +1,4 @@
-"""The main window: a sidebar with the folder, the steps and the actions; then the pages."""
+"""The main window: a top bar with the pages and the folder, the page, a bar with the actions."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -33,7 +33,6 @@ APP_TITLE = "Font Naming Assistant"
 NO_FOLDER = "No fonts folder open"
 #: The pages of a project, in order: (id, tab title).
 PAGES = (("fonts", "Fonts"), ("styles", "Styles mapping"), ("options", "Naming options"))
-SIDEBAR_WIDTH = 248
 SOURCE_TEXT = {
     Source.SCANNED: "New project: read from the fonts, nothing saved yet",
     Source.SAVED: "Project in ftCLI_files",
@@ -48,24 +47,21 @@ def write_text(count: int) -> str:
     return f"Write {count} font{'s' if count != 1 else ''}…"
 
 
-def nav_button(number: int, text: str, count: QLabel | None = None) -> QPushButton:
-    """A step of the sidebar: its number in a badge, its name and, for Fonts, the count."""
+def nav_button(text: str, count: QLabel | None = None) -> QPushButton:
+    """A segment of the page switcher: the page's name and, for Fonts, the count."""
     button = QPushButton()
     button.setObjectName("navButton")
     button.setCheckable(True)
     button.setAccessibleName(text)
-    badge = QLabel(str(number))
-    badge.setObjectName("cardNumber")
     label = QLabel(text)
     label.setObjectName("navText")
     row = QHBoxLayout(button)
-    row.setContentsMargins(10, 6, 10, 6)
-    row.setSpacing(10)
-    row.addWidget(badge)
+    row.setContentsMargins(14, 4, 14, 4)
+    row.setSpacing(8)
     row.addWidget(label, stretch=1)
     if count is not None:
         row.addWidget(count)
-    labels = [w for w in (badge, label, count) if w is not None]
+    labels = [w for w in (label, count) if w is not None]
     for child in labels:
         child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
@@ -78,12 +74,13 @@ def nav_button(number: int, text: str, count: QLabel | None = None) -> QPushButt
 
     button.toggled.connect(restyle)
     restyle(False)
-    button.setMinimumHeight(40)
+    button.setMinimumHeight(30)
+    button.setMinimumWidth(row.sizeHint().width())
     return button
 
 
 def status_text(state: ProjectState) -> str:
-    """The project line of the sidebar."""
+    """The project line of the action bar."""
     parts = [SOURCE_TEXT[state.source]]
     if state.errors:
         parts.append(f"{len(state.errors)} problem" + ("" if len(state.errors) == 1 else "s"))
@@ -149,17 +146,15 @@ class MainWindow(QMainWindow):
         self.fonts_count = QLabel()
         self.fonts_count.setObjectName("navCount")
         for number, (_, text) in enumerate(PAGES, start=1):
-            button = nav_button(number, text, self.fonts_count if number == 1 else None)
+            button = nav_button(text, self.fonts_count if number == 1 else None)
             self.nav_group.addButton(button, number - 1)
             self.nav_buttons.append(button)
         self.nav_buttons[0].setChecked(True)
         self.nav_group.idClicked.connect(self.show_page)
         self.status_label = QLabel()
         self.status_label.setObjectName("projectStatus")
-        self.status_label.setWordWrap(True)
         self.collision_status = QLabel()
         self.collision_status.setObjectName("collisionStatus")
-        self.collision_status.setWordWrap(True)
         self.collision_status.hide()
         self.save_button = QPushButton("Save project")
         self.save_button.setProperty("runAction", True)
@@ -178,27 +173,39 @@ class MainWindow(QMainWindow):
         self.write_button.setEnabled(False)
         self.write_button.clicked.connect(self.write_fonts)
 
-        self.sidebar = QWidget()
-        self.sidebar.setObjectName("sidebar")
+        # Top bar: the app, the pages, the folder.
+        top = QWidget()
+        top.setObjectName("topBar")
+        top_layout = QHBoxLayout(top)
+        top_layout.setContentsMargins(16, 12, 16, 0)
+        top_layout.setSpacing(12)
+        top_layout.addWidget(title)
+        segments = QWidget()
+        segments.setObjectName("segments")
         # A plain QWidget paints a style sheet background only with this attribute.
-        self.sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.sidebar.setFixedWidth(SIDEBAR_WIDTH)
-        side = QVBoxLayout(self.sidebar)
-        side.setContentsMargins(12, 16, 12, 16)
-        side.setSpacing(6)
-        side.addWidget(title)
-        side.addSpacing(10)
-        side.addWidget(self.folder_button)
-        side.addWidget(self.folder_label)
-        side.addSpacing(14)
+        segments.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        seg_layout = QHBoxLayout(segments)
+        seg_layout.setContentsMargins(3, 3, 3, 3)
+        seg_layout.setSpacing(2)
         for button in self.nav_buttons:
-            side.addWidget(button)
-        side.addStretch(1)
-        side.addWidget(self.status_label)
-        side.addWidget(self.collision_status)
-        side.addSpacing(4)
-        side.addWidget(self.save_button)
-        side.addWidget(self.write_button)
+            seg_layout.addWidget(button)
+        top_layout.addWidget(segments)
+        top_layout.addStretch(1)
+        self.folder_label.setMaximumWidth(420)
+        top_layout.addWidget(self.folder_label)
+        top_layout.addWidget(self.folder_button)
+
+        # Bottom bar: the state of the project and the actions.
+        self.action_bar = QWidget()
+        self.action_bar.setObjectName("actionBar")
+        self.action_bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        bottom = QHBoxLayout(self.action_bar)
+        bottom.setContentsMargins(12, 8, 12, 8)
+        bottom.setSpacing(12)
+        bottom.addWidget(self.collision_status, alignment=Qt.AlignmentFlag.AlignVCenter)
+        bottom.addWidget(self.status_label, stretch=1)
+        bottom.addWidget(self.save_button)
+        bottom.addWidget(self.write_button)
 
         self.drop_zone = FolderDropZone()
         self.drop_zone.paths_dropped.connect(self._on_dropped)
@@ -211,7 +218,7 @@ class MainWindow(QMainWindow):
         for page in (self.styles_page, self.options_page):
             page_layout = page.layout()
             if page_layout is not None:
-                page_layout.setContentsMargins(16, 16, 16, 16)
+                page_layout.setContentsMargins(16, 12, 16, 12)
         self.loader = ProjectLoader(self)
         self.loader.progress.connect(self.status_label.setText)
         self.loader.loaded.connect(self._on_loaded)
@@ -226,11 +233,15 @@ class MainWindow(QMainWindow):
         self._set_nav_enabled(False)
 
         central = QWidget()
-        layout = QHBoxLayout(central)
+        layout = QVBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(self.sidebar)
+        layout.addWidget(top)
         layout.addWidget(self.stack, stretch=1)
+        bottom_holder = QHBoxLayout()
+        bottom_holder.setContentsMargins(16, 0, 16, 16)
+        bottom_holder.addWidget(self.action_bar)
+        layout.addLayout(bottom_holder)
         self.setCentralWidget(central)
 
     def show_page(self, number: int) -> None:
@@ -389,8 +400,10 @@ class MainWindow(QMainWindow):
             self.collision_status.setText(
                 f"{count} name collision{'s' if count != 1 else ''}: nothing can be written"
             )
+            self.collision_status.setToolTip("\n".join(collisions))
         else:
             self.collision_status.setText("No name collisions")
+            self.collision_status.setToolTip("")
         self.collision_status.setProperty("state", "bad" if collisions else "ok")
         self.collision_status.style().unpolish(self.collision_status)
         self.collision_status.style().polish(self.collision_status)
