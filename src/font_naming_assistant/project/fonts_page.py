@@ -407,7 +407,13 @@ class FontsPage(QWidget):
         """The values of a column, the current one checked: picking one sets it on the fonts."""
         menu = QMenu(self.table)
         menu.setObjectName("choicesMenu")
-        # Rounded corners need a transparent window behind them.
+        # Rounded corners need a transparent window behind them, and no native shadow:
+        # on Windows the shadow fills the corners in black (as PopupComboBox does).
+        menu.setWindowFlags(
+            menu.windowFlags()
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.NoDropShadowWindowHint
+        )
         menu.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         current = common(self.model, fonts, column)
         items = choices(column, self.model.mapping)
