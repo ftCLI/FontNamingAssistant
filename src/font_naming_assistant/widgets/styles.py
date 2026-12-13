@@ -830,6 +830,29 @@ QLabel#folderLabel {
     font-family: "$mono_family", monospace;
     font-size: 9pt;
 }
+QLabel#projectStatus {
+    color: $text_muted;
+}
+QLabel#collisionsBanner {
+    background: $danger_bg;
+    border: 1px solid $danger_border;
+    border-radius: $radius_md;
+    color: $danger;
+    padding: 8px 12px;
+    margin-bottom: 8px;
+}
+QLabel#previewTitle {
+    color: $text_title;
+    font-weight: 600;
+    padding: 0 0 6px 2px;
+}
+QLabel#previewWarnings {
+    background: $warn_bg;
+    border: 1px solid $warn_border;
+    border-radius: $radius_md;
+    color: $warn_fg;
+    padding: 8px 12px;
+}
 QLabel#placeholder {
     color: $text_muted;
     qproperty-alignment: AlignCenter;
