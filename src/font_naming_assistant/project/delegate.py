@@ -47,6 +47,24 @@ def check_rect(cell: QRect) -> QRect:
     return rect
 
 
+def fill_choices(combo: QComboBox, column: int, mapping: StylesMapping) -> None:
+    """The choices of the editor of a width, weight, slope or optical size column."""
+    if column == WIDTH:
+        for value, (short, long) in sorted(mapping.widths.items()):
+            combo.addItem(f"{value} · {words(long, short)}", value)
+    elif column == WEIGHT:
+        for value, (short, long) in sorted(mapping.weights.items()):
+            combo.addItem(f"{value} · {words(long, short)}", value)
+    elif column == SLOPE:
+        for key, label in SLOPES.items():
+            combo.addItem(label, key)
+    elif column == OPTICAL:
+        combo.setEditable(True)
+        combo.addItem("", "")
+        for _short, long in mapping.optical_sizes:
+            combo.addItem(long, long)
+
+
 class RowsDelegate(QStyledItemDelegate):
     """
     :param selected_rows: Returns the rows selected in the view; an edit of one of them is
@@ -125,20 +143,7 @@ class RowsDelegate(QStyledItemDelegate):
         if column == FAMILY:
             return QLineEdit(parent)
         combo = QComboBox(parent)
-        if column == WIDTH:
-            for value, (short, long) in sorted(mapping.widths.items()):
-                combo.addItem(f"{value} · {words(long, short)}", value)
-        elif column == WEIGHT:
-            for value, (short, long) in sorted(mapping.weights.items()):
-                combo.addItem(f"{value} · {words(long, short)}", value)
-        elif column == SLOPE:
-            for key, label in SLOPES.items():
-                combo.addItem(label, key)
-        elif column == OPTICAL:
-            combo.setEditable(True)
-            combo.addItem("", "")
-            for _short, long in mapping.optical_sizes:
-                combo.addItem(long, long)
+        fill_choices(combo, column, mapping)
         return combo
 
     def setEditorData(self, editor: QWidget, index: Index) -> None:  # noqa: N802

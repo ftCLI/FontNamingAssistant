@@ -8,9 +8,9 @@ from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QBrush, QColor, QFont
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QCheckBox,
     QHBoxLayout,
     QHeaderView,
-    QInputDialog,
     QLabel,
     QLineEdit,
     QMenu,
@@ -25,7 +25,18 @@ from PySide6.QtWidgets import (
 )
 
 from font_naming_assistant.project.delegate import RowsDelegate
-from font_naming_assistant.project.rows_model import FAMILY, SELECTED, RowsModel
+from font_naming_assistant.project.inspector import Inspector
+from font_naming_assistant.project.rows_model import (
+    FAMILY,
+    FILE,
+    OPTICAL,
+    SELECTED,
+    SLOPE,
+    WEIGHT,
+    WIDTH,
+    RowsModel,
+    cell_text,
+)
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import ProjectState, preview_lines
 from font_naming_assistant.project.tasks import run_in_thread
@@ -40,14 +51,6 @@ def ask(parent: QWidget, question: str) -> bool:
     """Ask a yes/no question (replaced in tests)."""
     answer = QMessageBox.question(parent, "Font Naming Assistant", question)
     return answer == QMessageBox.StandardButton.Yes
-
-
-def ask_text(parent: QWidget, question: str, text: str) -> str | None:
-    """Ask for a line of text; None when cancelled (replaced in tests)."""
-    value, ok = QInputDialog.getText(
-        parent, "Font Naming Assistant", question, QLineEdit.EchoMode.Normal, text
-    )
-    return value if ok else None
 
 
 class PreviewPanel(QWidget):
@@ -118,23 +121,16 @@ class PreviewPanel(QWidget):
 
 
 class FontsPage(QWidget):
-    """The rows of the project; the preview follows the current row.
+    """The rows of the project, and the inspector of the selected rows with their preview.
 
-    Editing a cell of a selected row changes all the selected rows (the highlighted lines, not
-    the check boxes, which choose the fonts to write). "Set family…" renames the checked fonts;
-    the right-click menu renames, checks or unchecks the selected rows.
+    The check boxes choose the fonts to write; the selected (highlighted) rows are the ones the
+    inspector edits. "Select all" checks or unchecks the rows the filter shows.
     """
 
-    def __init__(
-        self,
-        session: ProjectSession,
-        ask: Callable[[QWidget, str], bool] = ask,
-        ask_text: Callable[[QWidget, str, str], str | None] = ask_text,
-    ) -> None:
+    def __init__(self, session: ProjectSession, ask: Callable[[QWidget, str], bool] = ask) -> None:
         super().__init__()
         self.session = session
         self._ask = ask
-        self._ask_text = ask_text
         self._shown: int | None = None
         self.model = RowsModel()
         self.table = QTableView()
@@ -162,15 +158,18 @@ class FontsPage(QWidget):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_context_menu)
 
-        self.check_all_button = QPushButton("Check all")
-        self.check_all_button.setToolTip("Write all the fonts")
-        self.check_all_button.clicked.connect(lambda: self.set_checked(True))
-        self.check_none_button = QPushButton("Check none")
-        self.check_none_button.setToolTip("Write none of the fonts")
-        self.check_none_button.clicked.connect(lambda: self.set_checked(False))
-        self.family_button = QPushButton("Set family…")
-        self.family_button.setToolTip("Give the same family name to all the checked fonts")
-        self.family_button.clicked.connect(self.set_family_of_checked)
+        self.heading = QLabel("Fonts")
+        self.heading.setObjectName("pageTitle")
+        self.summary = QLabel()
+        self.summary.setObjectName("projectStatus")
+        self.select_all = QCheckBox("Select all")
+        self.select_all.setTristate(True)
+        self.select_all.setToolTip("Check or uncheck all the fonts the filter shows")
+        self.select_all.clicked.connect(self._toggle_visible_checks)
+        self.filter_edit = QLineEdit()
+        self.filter_edit.setPlaceholderText("Filter by file, family or style")
+        self.filter_edit.setClearButtonEnabled(True)
+        self.filter_edit.textChanged.connect(self._apply_filter)
         self.recalc_button = QPushButton("Recalculate from…")
         self.recalc_button.setToolTip(
             "Rebuild the style words of the checked fonts from a name of the font"
@@ -185,35 +184,46 @@ class FontsPage(QWidget):
         self.rebuild_button.clicked.connect(self.rebuild)
         self.busy_label = QLabel()
         self.busy_label.setObjectName("projectStatus")
+        title_row = QHBoxLayout()
+        title_row.setSpacing(10)
+        title_row.addWidget(self.heading)
+        title_row.addWidget(self.summary, stretch=1)
+        title_row.addWidget(self.busy_label)
         toolbar = QHBoxLayout()
-        toolbar.setContentsMargins(0, 0, 0, 8)
-        for button in (
-            self.check_all_button,
-            self.check_none_button,
-            self.family_button,
-            self.recalc_button,
-            self.rebuild_button,
-        ):
-            toolbar.addWidget(button)
-        toolbar.addWidget(self.busy_label, stretch=1)
+        toolbar.setSpacing(10)
+        toolbar.addWidget(self.select_all)
+        toolbar.addWidget(self.filter_edit, stretch=1)
+        toolbar.addWidget(self.recalc_button)
+        toolbar.addWidget(self.rebuild_button)
 
         self.collisions = QLabel()
         self.collisions.setObjectName("collisionsBanner")
         self.collisions.setWordWrap(True)
         self.collisions.hide()
         self.preview = PreviewPanel()
+        self.inspector = Inspector(self.model, self.selected_rows, self.preview)
+        self.inspector.setMinimumWidth(360)
+        left = QWidget()
+        left_layout = QVBoxLayout(left)
+        left_layout.setContentsMargins(16, 16, 12, 16)
+        left_layout.setSpacing(10)
+        left_layout.addLayout(title_row)
+        left_layout.addLayout(toolbar)
+        left_layout.addWidget(self.collisions)
+        left_layout.addWidget(self.table, stretch=1)
         splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self.table)
-        splitter.addWidget(self.preview)
+        splitter.addWidget(left)
+        splitter.addWidget(self.inspector)
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
         splitter.setChildrenCollapsible(False)
+        splitter.setSizes([600, 440])
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 8, 0, 0)
-        layout.addLayout(toolbar)
-        layout.addWidget(self.collisions)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(splitter, stretch=1)
 
+        self.model.dataChanged.connect(self._update_checks)
+        self.model.modelReset.connect(self._update_checks)
         self.session.state_replaced.connect(self._on_state_replaced)
         self.session.changed.connect(self.refresh)
         self._set_busy("")
@@ -226,43 +236,60 @@ class FontsPage(QWidget):
         """The rows highlighted in the table."""
         return sorted(i.row() for i in self.table.selectionModel().selectedRows())
 
-    def set_checked(self, checked: bool) -> None:
-        self.model.apply(range(self.model.rowCount()), SELECTED, checked)
+    def visible_rows(self) -> list[int]:
+        """The rows the filter shows."""
+        return [i for i in range(self.model.rowCount()) if not self.table.isRowHidden(i)]
 
     def checked_rows(self) -> list[int]:
         """The rows whose check box is on: the fonts to write."""
         return [i for i, row in enumerate(self.model.rows) if row.selected]
 
-    def set_family_of_checked(self) -> None:
-        self.set_family(self.checked_rows(), "checked")
+    def set_checked(self, checked: bool) -> None:
+        """Check or uncheck the rows the filter shows."""
+        self.model.apply(self.visible_rows(), SELECTED, checked)
 
-    def set_family_of_selected(self) -> None:
-        self.set_family(self.selected_rows(), "selected")
+    def visible_check_state(self) -> Qt.CheckState:
+        rows = self.visible_rows()
+        checked = sum(1 for i in rows if self.model.rows[i].selected)
+        if checked == 0:
+            return Qt.CheckState.Unchecked
+        if checked == len(rows):
+            return Qt.CheckState.Checked
+        return Qt.CheckState.PartiallyChecked
 
-    def set_family(self, rows: list[int], which: str) -> None:
-        """Ask for a family name and give it to the rows."""
-        if not rows:
-            QMessageBox.information(self, "Font Naming Assistant", f"No {which} fonts.")
-            return
-        names = {self.model.rows[i].family_name for i in rows}
-        current = names.pop() if len(names) == 1 else self.model.rows[rows[0]].family_name
-        count = len(rows)
-        question = f"Family name of the {count} {which} font{'s' if count != 1 else ''}:"
-        value = self._ask_text(self, question, current)
-        if value is None or not value.strip():
-            return
-        self.model.apply(rows, FAMILY, value)
+    def _toggle_visible_checks(self) -> None:
+        # A click on a partly or not checked box checks all; on a checked one, unchecks all.
+        self.set_checked(self.visible_check_state() != Qt.CheckState.Checked)
+
+    def _update_checks(self, *_: object) -> None:
+        rows = self.model.rows
+        visible = self.visible_rows()
+        self.select_all.blockSignals(True)
+        self.select_all.setCheckState(self.visible_check_state())
+        self.select_all.blockSignals(False)
+        self.select_all.setEnabled(bool(visible))
+        checked = sum(1 for row in rows if row.selected)
+        parts = [f"{checked} of {len(rows)} to write"] if rows else []
+        if len(visible) != len(rows):
+            parts.append(f"{len(visible)} shown")
+        selected = len(self.selected_rows())
+        if selected:
+            parts.append(f"{selected} selected")
+        self.summary.setText(" · ".join(parts))
+
+    def _apply_filter(self, text: str = "") -> None:
+        needle = (text or self.filter_edit.text()).strip().casefold()
+        for i, row in enumerate(self.model.rows):
+            haystack = " ".join(
+                cell_text(row, column) for column in (FILE, FAMILY, WIDTH, WEIGHT, SLOPE, OPTICAL)
+            ).casefold()
+            self.table.setRowHidden(i, bool(needle) and needle not in haystack)
+        self._update_checks()
 
     def _show_context_menu(self, position: QPoint) -> None:
         if self.state is None or not self.selected_rows():
             return
         menu = QMenu(self.table)
-        count = len(self.selected_rows())
-        menu.addAction(
-            f"Set family of the {count} selected row{'s' if count != 1 else ''}…",
-            self.set_family_of_selected,
-        )
-        menu.addSeparator()
         menu.addAction("Check the selected rows", lambda: self._check_selected(True))
         menu.addAction("Uncheck the selected rows", lambda: self._check_selected(False))
         menu.exec(self.table.viewport().mapToGlobal(position))
@@ -320,7 +347,7 @@ class FontsPage(QWidget):
         self.busy_label.setText(text)
         self.busy_label.setToolTip("")
         enabled = not text and self.state is not None
-        for button in (self.family_button, self.recalc_button, self.rebuild_button):
+        for button in (self.recalc_button, self.rebuild_button):
             button.setEnabled(enabled)
 
     def _on_state_replaced(self) -> None:
@@ -340,6 +367,8 @@ class FontsPage(QWidget):
         state = self.state
         if state is None:
             self.collisions.hide()
+            self.inspector.refresh()
+            self._update_checks()
             return
         if self.model.rows is not state.rows or self.model.rowCount() != len(state.rows):
             self.model.set_rows(state.rows)
@@ -355,10 +384,14 @@ class FontsPage(QWidget):
             + "\n".join(f"• {c}" for c in collisions)
         )
         self.collisions.setVisible(bool(collisions))
+        self._apply_filter()
         self._shown = None
         self._on_selection()
+        self.inspector.refresh()
 
     def _on_selection(self, *_: object) -> None:
+        self.inspector.refresh()
+        self._update_checks()
         current = self.table.selectionModel().currentIndex()
         row = current.row() if self.state is not None and current.isValid() else None
         if row == self._shown:

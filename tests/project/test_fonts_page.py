@@ -98,14 +98,30 @@ def test_delegate_applies_to_all_selected_rows(qtbot: QtBot, fonts_folder: Path)
     assert not rows[0].is_oblique
 
 
-def test_check_all_and_none(qtbot: QtBot, fonts_folder: Path) -> None:
+def test_select_all_is_tri_state_and_follows_the_filter(qtbot: QtBot, fonts_folder: Path) -> None:
+    from PySide6.QtCore import Qt
+
     page = make_page(qtbot, fonts_folder)
-    page.check_none_button.click()
-    assert not any(r.selected for r in page.model.rows)
-    page.check_all_button.click()
     assert all(r.selected for r in page.model.rows)
-    page.model.setData(page.model.index(0, SELECTED), 0, 10)  # CheckStateRole, unchecked
-    assert not page.model.rows[0].selected
+    assert page.select_all.checkState() == Qt.CheckState.Checked
+    page.select_all.click()
+    assert not any(r.selected for r in page.model.rows)
+    assert page.select_all.checkState() == Qt.CheckState.Unchecked
+    page.model.setData(page.model.index(0, SELECTED), 2, 10)  # CheckStateRole, checked
+    assert page.select_all.checkState() == Qt.CheckState.PartiallyChecked
+    assert page.summary.text().startswith("1 of 3 to write")
+    # A click on the partly checked box checks all the rows.
+    page.select_all.click()
+    assert all(r.selected for r in page.model.rows)
+    # With a filter, only the rows shown change.
+    page.filter_edit.setText("source sans")
+    assert page.visible_rows() == [1, 2]
+    page.select_all.click()
+    assert [r.selected for r in page.model.rows] == [True, False, False]
+    assert page.select_all.checkState() == Qt.CheckState.Unchecked
+    page.filter_edit.clear()
+    assert page.visible_rows() == [0, 1, 2]
+    assert page.select_all.checkState() == Qt.CheckState.PartiallyChecked
 
 
 def test_recalc_from_file_names(qtbot: QtBot, fonts_folder: Path) -> None:
@@ -190,34 +206,29 @@ def test_click_on_the_centered_check_box(qtbot: QtBot, fonts_folder: Path) -> No
     assert page.model.rows[1].selected is (not before)
 
 
-def test_set_family_of_checked_and_selected(qtbot: QtBot, fonts_folder: Path) -> None:
-    asked: list[tuple[str, str]] = []
-    answers = ["New Family", None, "  ", "Other"]
+def test_inspector_edits_all_the_selected_rows(qtbot: QtBot, fonts_folder: Path) -> None:
+    from font_naming_assistant.project.inspector import MIXED
 
-    def ask_text(_parent: QWidget, question: str, text: str) -> str | None:
-        asked.append((question, text))
-        return answers.pop(0)
-
-    session = ProjectSession()
-    page = FontsPage(session, ask=lambda *_: True, ask_text=ask_text)
-    qtbot.addWidget(page)
-    session.set_state(open_project(fonts_folder))
-    page.check_all_button.click()
-    page.model.apply([0], SELECTED, False)
-    page.family_button.click()
-    assert asked[0][0] == "Family name of the 2 checked fonts:"
-    families = [r.family_name for r in page.model.rows]
-    assert families[1:] == ["New Family", "New Family"]
-    assert families[0] != "New Family"
+    page = make_page(qtbot, fonts_folder)
+    inspector = page.inspector
+    assert inspector.title.text() == "1 font selected"
+    assert inspector.family.text() == "IBM Plex Sans"
+    page.table.selectAll()
+    assert inspector.title.text() == "3 fonts selected"
+    # Different families: the field is empty and says so.
+    assert inspector.family.text() == ""
+    assert inspector.family.placeholderText() == MIXED
+    weight = inspector.combos[WEIGHT]
+    assert weight.currentIndex() == -1  # 700 and 400
+    inspector.family.setText("New Family")
+    inspector.family.editingFinished.emit()
+    assert {r.family_name for r in page.model.rows} == {"New Family"}
+    assert inspector.family.text() == "New Family"
     assert page.session.dirty
-    # Cancel and an empty name change nothing.
-    page.family_button.click()
-    page.family_button.click()
-    assert asked[1][1] == "New Family"  # the common name is offered
-    assert [r.family_name for r in page.model.rows] == families
-    # The selected rows (the highlighted lines), whatever their check box.
-    page.table.selectRow(0)
-    page.set_family_of_selected()
-    assert asked[3][0] == "Family name of the 1 selected font:"
-    assert page.model.rows[0].family_name == "Other"
-    assert page.model.rows[1].family_name == "New Family"
+    weight.setCurrentIndex(weight.findData(600))
+    weight.activated.emit(weight.currentIndex())
+    assert {r.us_weight_class for r in page.model.rows} == {600}
+    # Nothing selected: the fields are off.
+    page.table.clearSelection()
+    assert inspector.title.text() == "No font selected"
+    assert not inspector.form.isEnabled()

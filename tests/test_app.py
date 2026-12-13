@@ -13,22 +13,22 @@ from font_naming_assistant.app.main_window import (
     SAVE,
     MainWindow,
 )
-from font_naming_assistant.project.rows_model import FAMILY
+from font_naming_assistant.project.rows_model import FAMILY, SELECTED, SLOPE, WEIGHT
 
 
 def test_starts_with_the_drop_zone(qtbot: QtBot) -> None:
     window = MainWindow()
     qtbot.addWidget(window)
     assert window.folder is None
-    assert window.stack.currentWidget() is window.drop_zone
+    assert window.stack.currentIndex() == 0
     assert window.folder_label.text() == NO_FOLDER
     assert window.windowTitle() == APP_TITLE
-    assert [window.tabs.tabText(i) for i in range(window.tabs.count())] == [
-        title for _, title in PAGES
-    ]
+    assert [b.accessibleName() for b in window.nav_buttons] == [t for _, t in PAGES]
+    assert not any(b.isEnabled() for b in window.nav_buttons)
+    assert not window.write_button.isEnabled()
 
 
-def test_open_folder_shows_the_tabs(qtbot: QtBot, tmp_path: Path) -> None:
+def test_open_folder_shows_the_pages(qtbot: QtBot, tmp_path: Path) -> None:
     window = MainWindow()
     qtbot.addWidget(window)
     with (
@@ -39,8 +39,12 @@ def test_open_folder_shows_the_tabs(qtbot: QtBot, tmp_path: Path) -> None:
     assert blocker.args == [tmp_path.resolve(), True]
     assert window.folder == tmp_path.resolve()
     assert window.recursive
-    assert window.stack.currentWidget() is window.tabs
-    assert window.status_label.text().startswith("0 fonts · New project")
+    assert window.stack.currentWidget() is window.pages
+    assert window.status_label.text().startswith("New project")
+    assert window.fonts_count.text() == "0"
+    assert all(b.isEnabled() for b in window.nav_buttons)
+    window.nav_buttons[2].click()
+    assert window.pages.currentWidget() is window.options_page
     assert window.folder_label.text().endswith("(and subfolders)")
     assert window.windowTitle() == f"{tmp_path.name} · {APP_TITLE}"
 
@@ -147,3 +151,27 @@ def test_write_fonts(qtbot: QtBot, tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert not window.session.dirty  # the project was saved first
     assert (tmp_path / "ftCLI_files" / "fonts_data.json").exists()
     assert window.save_button.isEnabled() and not window.writing
+
+
+def test_sidebar_follows_the_checked_rows(qtbot: QtBot, tmp_path: Path) -> None:
+    import shutil
+
+    for font in (Path(__file__).parent / "fixtures" / "fonts").glob("*.?tf"):
+        shutil.copy(font, tmp_path)
+    window = MainWindow()
+    qtbot.addWidget(window)
+    _open(qtbot, window, tmp_path)
+    assert window.fonts_count.text() == "3"
+    assert window.write_button.text() == "Write 3 fonts…"
+    assert window.write_button.isEnabled()
+    assert window.collision_status.text() == "No name collisions"
+    window.fonts_page.select_all.click()
+    assert window.write_button.text() == "Write to fonts…"
+    assert not window.write_button.isEnabled()
+    page = window.fonts_page
+    page.model.apply([0, 1, 2], FAMILY, "Same")
+    page.model.apply([0, 1, 2], SELECTED, True)
+    page.model.apply([0, 1, 2], WEIGHT, 400)
+    page.model.apply([0, 1, 2], SLOPE, "upright")
+    assert window.collision_status.property("state") == "bad"
+    assert "collision" in window.collision_status.text()

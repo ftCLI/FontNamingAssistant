@@ -821,6 +821,61 @@ QLineEdit#destinationEdit {
     font-family: "$mono_family", monospace;
     font-size: 9pt;
 }
+QWidget#sidebar {
+    background: $surface;
+    border-right: 1px solid $border;
+}
+QLabel#appTitle {
+    color: $text_title;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 0 4px;
+}
+QLabel#pageTitle, QLabel#inspectorTitle {
+    color: $text_title;
+    font-size: 15px;
+    font-weight: 600;
+}
+QWidget#inspector {
+    background: $surface;
+    border-left: 1px solid $border;
+}
+QPushButton#navButton {
+    background: transparent;
+    border: none;
+    border-radius: $radius_md;
+    text-align: left;
+}
+QPushButton#navButton:hover:enabled {
+    background: $ghost_hover;
+}
+QPushButton#navButton:checked {
+    background: $accent_tint;
+}
+QLabel#navText, QLabel#navCount {
+    color: $text;
+}
+QLabel#navText[active="true"], QLabel#navCount[active="true"] {
+    color: $accent_text;
+    font-weight: 600;
+}
+QLabel#navText:disabled, QLabel#navCount:disabled {
+    color: $text_disabled;
+}
+QLabel#collisionStatus {
+    border-radius: $radius_md;
+    padding: 8px 10px;
+}
+QLabel#collisionStatus[state="ok"] {
+    background: $success_bg;
+    border: 1px solid $success_border;
+    color: $success_fg;
+}
+QLabel#collisionStatus[state="bad"] {
+    background: $danger_bg;
+    border: 1px solid $danger_border;
+    color: $danger;
+}
 QWidget#folderBar {
     background: $surface;
     border-bottom: 1px solid $border;

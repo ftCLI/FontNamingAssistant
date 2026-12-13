@@ -1,4 +1,4 @@
-"""The main window: a bar with the fonts folder, then the drop zone or the project tabs."""
+"""The main window: a sidebar with the folder, the steps and the actions; then the pages."""
 
 from collections.abc import Callable
 from pathlib import Path
@@ -6,6 +6,7 @@ from pathlib import Path
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCloseEvent, QKeySequence
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -13,7 +14,6 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QStackedWidget,
-    QTabWidget,
     QVBoxLayout,
     QWidget,
 )
@@ -32,7 +32,8 @@ from font_naming_assistant.widgets.controls import DropZone, ElidedLabel, Folder
 APP_TITLE = "Font Naming Assistant"
 NO_FOLDER = "No fonts folder open"
 #: The pages of a project, in order: (id, tab title).
-PAGES = (("fonts", "Fonts"), ("styles", "Styles"), ("options", "Options"))
+PAGES = (("fonts", "Fonts"), ("styles", "Styles mapping"), ("options", "Naming options"))
+SIDEBAR_WIDTH = 248
 SOURCE_TEXT = {
     Source.SCANNED: "New project: read from the fonts, nothing saved yet",
     Source.SAVED: "Project in ftCLI_files",
@@ -40,11 +41,50 @@ SOURCE_TEXT = {
 }
 
 
+def write_text(count: int) -> str:
+    """The text of the write button."""
+    if count == 0:
+        return "Write to fonts…"
+    return f"Write {count} font{'s' if count != 1 else ''}…"
+
+
+def nav_button(number: int, text: str, count: QLabel | None = None) -> QPushButton:
+    """A step of the sidebar: its number in a badge, its name and, for Fonts, the count."""
+    button = QPushButton()
+    button.setObjectName("navButton")
+    button.setCheckable(True)
+    button.setAccessibleName(text)
+    badge = QLabel(str(number))
+    badge.setObjectName("cardNumber")
+    label = QLabel(text)
+    label.setObjectName("navText")
+    row = QHBoxLayout(button)
+    row.setContentsMargins(10, 6, 10, 6)
+    row.setSpacing(10)
+    row.addWidget(badge)
+    row.addWidget(label, stretch=1)
+    if count is not None:
+        row.addWidget(count)
+    labels = [w for w in (badge, label, count) if w is not None]
+    for child in labels:
+        child.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+
+    def restyle(checked: bool) -> None:
+        # Style sheet rules on a parent's state don't reach its children: use a property.
+        for child in labels:
+            child.setProperty("active", checked)
+            child.style().unpolish(child)
+            child.style().polish(child)
+
+    button.toggled.connect(restyle)
+    restyle(False)
+    button.setMinimumHeight(40)
+    return button
+
+
 def status_text(state: ProjectState) -> str:
-    """The project line of the folder bar."""
-    count = len(state.rows)
-    fonts = f"{count} font" + ("" if count == 1 else "s")
-    parts = [fonts, SOURCE_TEXT[state.source]]
+    """The project line of the sidebar."""
+    parts = [SOURCE_TEXT[state.source]]
     if state.errors:
         parts.append(f"{len(state.errors)} problem" + ("" if len(state.errors) == 1 else "s"))
     return " · ".join(parts)
@@ -75,7 +115,7 @@ def ask_unsaved(parent: QWidget) -> str:
 
 
 class MainWindow(QMainWindow):
-    """The app window. With no folder open it shows the drop zone; then the project tabs."""
+    """The app window. With no folder open it shows the drop zone; then the project pages."""
 
     #: The fonts folder and whether its subfolders are included.
     folder_opened = Signal(Path, bool)
@@ -90,6 +130,12 @@ class MainWindow(QMainWindow):
         self._folder: Path | None = None
         self._recursive = False
 
+        self.session = ProjectSession(self)
+        self.session.dirty_changed.connect(self._on_dirty_changed)
+        self.session.changed.connect(self._update_status)
+
+        title = QLabel(APP_TITLE)
+        title.setObjectName("appTitle")
         self.folder_button = FolderSplitButton()
         self.folder_button.main_button.setText("Open folder…")
         self.folder_button.add_folder_action.setText("Open folder…")
@@ -97,17 +143,24 @@ class MainWindow(QMainWindow):
         self.folder_button.folder_requested.connect(self._choose_folder)
         self.folder_label = ElidedLabel(NO_FOLDER)
         self.folder_label.setObjectName("folderLabel")
-        bar = QWidget()
-        bar.setObjectName("folderBar")
-        # A plain QWidget paints a style sheet background only with this attribute.
-        bar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        bar_layout = QHBoxLayout(bar)
-        bar_layout.setContentsMargins(12, 8, 12, 8)
-        bar_layout.addWidget(self.folder_button)
-        bar_layout.addWidget(self.folder_label, stretch=1)
+        self.nav_group = QButtonGroup(self)
+        self.nav_group.setExclusive(True)
+        self.nav_buttons: list[QPushButton] = []
+        self.fonts_count = QLabel()
+        self.fonts_count.setObjectName("navCount")
+        for number, (_, text) in enumerate(PAGES, start=1):
+            button = nav_button(number, text, self.fonts_count if number == 1 else None)
+            self.nav_group.addButton(button, number - 1)
+            self.nav_buttons.append(button)
+        self.nav_buttons[0].setChecked(True)
+        self.nav_group.idClicked.connect(self.show_page)
         self.status_label = QLabel()
         self.status_label.setObjectName("projectStatus")
-        bar_layout.addWidget(self.status_label)
+        self.status_label.setWordWrap(True)
+        self.collision_status = QLabel()
+        self.collision_status.setObjectName("collisionStatus")
+        self.collision_status.setWordWrap(True)
+        self.collision_status.hide()
         self.save_button = QPushButton("Save project")
         self.save_button.setProperty("runAction", True)
         self.save_button.setShortcut(QKeySequence.StandardKey.Save)
@@ -118,47 +171,76 @@ class MainWindow(QMainWindow):
         )
         self.save_button.setEnabled(False)
         self.save_button.clicked.connect(self.save)
-        bar_layout.addWidget(self.save_button)
-        self.write_button = QPushButton("Write to fonts…")
+        self.write_button = QPushButton(write_text(0))
         self.write_button.setProperty("runAction", True)
         self.write_button.setProperty("runPrimary", True)
-        self.write_button.setToolTip("Write the names of the checked rows to the fonts")
+        self.write_button.setToolTip("Write the names of the checked fonts to the font files")
         self.write_button.setEnabled(False)
         self.write_button.clicked.connect(self.write_fonts)
-        bar_layout.addWidget(self.write_button)
+
+        self.sidebar = QWidget()
+        self.sidebar.setObjectName("sidebar")
+        # A plain QWidget paints a style sheet background only with this attribute.
+        self.sidebar.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.sidebar.setFixedWidth(SIDEBAR_WIDTH)
+        side = QVBoxLayout(self.sidebar)
+        side.setContentsMargins(12, 16, 12, 16)
+        side.setSpacing(6)
+        side.addWidget(title)
+        side.addSpacing(10)
+        side.addWidget(self.folder_button)
+        side.addWidget(self.folder_label)
+        side.addSpacing(14)
+        for button in self.nav_buttons:
+            side.addWidget(button)
+        side.addStretch(1)
+        side.addWidget(self.status_label)
+        side.addWidget(self.collision_status)
+        side.addSpacing(4)
+        side.addWidget(self.save_button)
+        side.addWidget(self.write_button)
 
         self.drop_zone = FolderDropZone()
         self.drop_zone.paths_dropped.connect(self._on_dropped)
-        self.tabs = QTabWidget()
-        self.tabs.setDocumentMode(True)
-        self.session = ProjectSession(self)
-        self.session.dirty_changed.connect(self._on_dirty_changed)
-        self.session.changed.connect(self._update_status)
         self.fonts_page = FontsPage(self.session)
         self.styles_page = StylesPage(self.session)
         self.options_page = OptionsPage(self.session)
-        for page, (_, title) in zip(
-            (self.fonts_page, self.styles_page, self.options_page), PAGES, strict=True
-        ):
-            self.tabs.addTab(page, title)
+        self.pages = QStackedWidget()
+        for page in (self.fonts_page, self.styles_page, self.options_page):
+            self.pages.addWidget(page)
+        for page in (self.styles_page, self.options_page):
+            page_layout = page.layout()
+            if page_layout is not None:
+                page_layout.setContentsMargins(16, 16, 16, 16)
         self.loader = ProjectLoader(self)
         self.loader.progress.connect(self.status_label.setText)
         self.loader.loaded.connect(self._on_loaded)
         self.loader.failed.connect(self._on_failed)
+        drop_holder = QWidget()
+        drop_layout = QVBoxLayout(drop_holder)
+        drop_layout.setContentsMargins(16, 16, 16, 16)
+        drop_layout.addWidget(self.drop_zone)
         self.stack = QStackedWidget()
-        self.stack.addWidget(self.drop_zone)
-        self.stack.addWidget(self.tabs)
+        self.stack.addWidget(drop_holder)
+        self.stack.addWidget(self.pages)
+        self._set_nav_enabled(False)
 
         central = QWidget()
-        layout = QVBoxLayout(central)
+        layout = QHBoxLayout(central)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        layout.addWidget(bar)
-        body = QVBoxLayout()
-        body.setContentsMargins(12, 12, 12, 12)
-        body.addWidget(self.stack)
-        layout.addLayout(body, stretch=1)
+        layout.addWidget(self.sidebar)
+        layout.addWidget(self.stack, stretch=1)
         self.setCentralWidget(central)
+
+    def show_page(self, number: int) -> None:
+        """Show a page of the project: 0 fonts, 1 styles mapping, 2 naming options."""
+        self.pages.setCurrentIndex(number)
+        self.nav_buttons[number].setChecked(True)
+
+    def _set_nav_enabled(self, enabled: bool) -> None:
+        for button in self.nav_buttons:
+            button.setEnabled(enabled)
 
     @property
     def folder(self) -> Path | None:
@@ -239,8 +321,9 @@ class MainWindow(QMainWindow):
 
     def _set_writing(self, writing: bool) -> None:
         self.writing = writing
-        for widget in (self.save_button, self.write_button, self.folder_button, self.tabs):
+        for widget in (self.save_button, self.write_button, self.folder_button, self.pages):
             widget.setEnabled(not writing)
+        self._set_nav_enabled(not writing)
 
     def confirm_leave(self) -> bool:
         """Whether the open project can be closed: no unsaved changes, or saved or discarded."""
@@ -271,10 +354,13 @@ class MainWindow(QMainWindow):
         self.session.set_state(None)
         self.save_button.setEnabled(False)
         self.write_button.setEnabled(False)
+        self._set_nav_enabled(False)
+        self.collision_status.hide()
+        self.fonts_count.setText("")
         self.status_label.setText("Opening…")
         self.status_label.setToolTip("")
         self.drop_zone.set_scanning(True)
-        self.stack.setCurrentWidget(self.drop_zone)
+        self.stack.setCurrentIndex(0)
         self.folder_opened.emit(self._folder, recursive)
         self.loader.load(self._folder, recursive)
 
@@ -282,14 +368,33 @@ class MainWindow(QMainWindow):
         self.drop_zone.set_scanning(False)
         self.session.set_state(state)
         self.save_button.setEnabled(True)
-        self.write_button.setEnabled(True)
+        self._set_nav_enabled(True)
         self._update_status()
         self.status_label.setToolTip("\n".join(state.errors))
-        self.stack.setCurrentWidget(self.tabs)
+        self.stack.setCurrentWidget(self.pages)
+        self.show_page(0)
 
     def _update_status(self) -> None:
-        if self.state is not None:
-            self.status_label.setText(status_text(self.state))
+        state = self.state
+        if state is None:
+            return
+        self.status_label.setText(status_text(state))
+        self.fonts_count.setText(str(len(state.rows)))
+        checked = sum(1 for row in state.rows if row.selected)
+        self.write_button.setText(write_text(checked))
+        self.write_button.setEnabled(not self.writing and checked > 0)
+        collisions = state.project.find_collisions(state.rows, state.options)
+        if collisions:
+            count = len(collisions)
+            self.collision_status.setText(
+                f"{count} name collision{'s' if count != 1 else ''}: nothing can be written"
+            )
+        else:
+            self.collision_status.setText("No name collisions")
+        self.collision_status.setProperty("state", "bad" if collisions else "ok")
+        self.collision_status.style().unpolish(self.collision_status)
+        self.collision_status.style().polish(self.collision_status)
+        self.collision_status.show()
 
     def _on_dirty_changed(self, dirty: bool) -> None:
         if self._folder is not None:
