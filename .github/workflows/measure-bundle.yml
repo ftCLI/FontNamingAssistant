@@ -1,0 +1,50 @@
+name: Measure bundle size (temporary)
+on:
+  push:
+    branches: [claude/project-thread-w7fes8]
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+      - name: Install (as a user would) and measure the venv
+        run: |
+          uv venv --python 3.13 v
+          s=$(date +%s); VIRTUAL_ENV=$PWD/v uv pip install --no-cache . pyinstaller; echo "install: $(( $(date +%s)-s ))s"
+          SP=$(v/bin/python -c 'import site;print(site.getsitepackages()[-1])' 2>/dev/null || v/Scripts/python -c 'import site;print(site.getsitepackages()[-1])')
+          echo "SP=$SP" >> $GITHUB_ENV
+          [ -x v/bin/python ] && echo "PY=v/bin/python" >> $GITHUB_ENV || echo "PY=v/Scripts/python" >> $GITHUB_ENV
+          du -sk "$SP"/* | sort -rn | head -25
+      - name: Build variants
+        run: |
+          SAFE="--exclude-module lxml --exclude-module brotli --exclude-module _brotli --exclude-module zopfli --exclude-module pyclipper --exclude-module unicodedata2"
+          LEAN="$SAFE --exclude-module pathops --exclude-module defcon --exclude-module ufo2ft --exclude-module fontMath --exclude-module cffsubr --exclude-module booleanOperations --exclude-module ufoLib2"
+          b(){ n=$1; shift; $PY -m PyInstaller -y --log-level ERROR --onedir --windowed --name $n --distpath dist --workpath build/$n "$@" .measure/entry.py; }
+          b base; b safe $SAFE
+          $PY .measure/patch_lazy.py "$SP"
+          b lean $LEAN
+          for n in base safe lean; do
+            (cd dist && 7z a -tzip -mx=9 -bd -bso0 $n.zip $n >/dev/null 2>&1 || zip -qr9 $n.zip $n)
+            echo "$n: dir $(du -sh dist/$n | cut -f1), zip $(du -sh dist/$n.zip | cut -f1)" | tee -a $GITHUB_STEP_SUMMARY
+          done
+          echo '```' >> $GITHUB_STEP_SUMMARY; du -sk dist/base/_internal/* 2>/dev/null | sort -rn | head -15 >> $GITHUB_STEP_SUMMARY || true
+          du -sk dist/base/*.app/Contents/Frameworks/* 2>/dev/null | sort -rn | head -15 >> $GITHUB_STEP_SUMMARY || true
+          echo '```' >> $GITHUB_STEP_SUMMARY
+      - name: Smoke test lean bundle (read + write fonts)
+        run: |
+          for n in safe lean; do
+            exe=$(ls dist/$n/$n.exe 2>/dev/null || ls dist/$n/$n 2>/dev/null)
+            echo "$n: $($exe --smoke tests/fixtures/fonts 2>&1 | tail -2)" | tee -a $GITHUB_STEP_SUMMARY
+          done
