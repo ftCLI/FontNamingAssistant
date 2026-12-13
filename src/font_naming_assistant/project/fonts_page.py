@@ -138,7 +138,7 @@ class FontsPage(QWidget):
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setStretchLastSection(True)
         header.setSectionResizeMode(SELECTED, QHeaderView.ResizeMode.Fixed)
-        header.resizeSection(SELECTED, 28)
+        header.resizeSection(SELECTED, 36)
         self.table.selectionModel().selectionChanged.connect(self._on_selection)
         self.table.selectionModel().currentChanged.connect(self._on_selection)
         self.model.edited.connect(self.session.mark_changed)
