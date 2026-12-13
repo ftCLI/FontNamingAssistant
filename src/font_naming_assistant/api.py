@@ -8,7 +8,7 @@ The page never keeps a state of its own: after each change it gets a new :meth:`
 
 import threading
 from collections.abc import Callable
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from foundrytools_cli.lib.assistant.fonts_data import SOURCE_FILE_NAME, SOURCES, FontRow
@@ -43,8 +43,9 @@ def display_file_name(file_name: str) -> str:
     The file as the table shows it: relative to the fonts folder, as the fonts data stores it.
     A path the fonts data keeps absolute shows only the file name (the full path is a tooltip).
     """
-    windows = Path(file_name.replace("\\", "/"))
-    return windows.name if windows.is_absolute() or ":" in file_name[:3] else file_name
+    if PureWindowsPath(file_name).is_absolute() or PurePosixPath(file_name).is_absolute():
+        return PureWindowsPath(file_name).name
+    return file_name
 
 
 class Api:
