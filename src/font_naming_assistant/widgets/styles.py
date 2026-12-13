@@ -378,6 +378,7 @@ RADIUS_SM = "5px"  # checkboxes, table badges, row actions, small indicators
 RADIUS_MD = "10px"  # buttons, fields, closed combos, popup items, tooltips
 RADIUS_LG = "10px"  # inner containers: Overwrite box, dashed boxes
 RADIUS_XL = "14px"  # cards, dropdown popup, dialog cards
+RADIUS_XL_INNER = "13px"  # what sits inside a 1px card border: the header of the fonts table
 RADIUS_FOOTER = "16px"  # footer card
 # Round elements: FULL is half the element's height, so it is given per element.
 RADIUS_FULL_RADIO = "8px"  # 16px indicator
@@ -846,6 +847,19 @@ QTreeView#rowsTable::item:selected:active {
 QTreeView#rowsTable::item:selected:!active {
     background: $row_selection;
     color: $text;
+}
+/* The header is square: round its outer sections, or it covers the corners of the card. */
+QTreeView#rowsTable QHeaderView {
+    background: transparent;
+}
+QTreeView#rowsTable QHeaderView::section:first {
+    border-top-left-radius: $radius_xl_inner;
+}
+QTreeView#rowsTable[scrolling="false"] QHeaderView::section:last {
+    border-top-right-radius: $radius_xl_inner;
+}
+QTreeView#rowsTable QWidget#tableScrollbarHeader {
+    background: transparent;
 }
 QTreeView#rowsTable::branch {
     image: none;
@@ -1897,6 +1911,7 @@ def build_stylesheet(palette: Palette) -> str:
     return _TEMPLATE.substitute(
         vars(palette),
         radius_sm=RADIUS_SM,
+        radius_xl_inner=RADIUS_XL_INNER,
         radius_md=RADIUS_MD,
         radius_lg=RADIUS_LG,
         radius_xl=RADIUS_XL,

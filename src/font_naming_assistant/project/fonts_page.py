@@ -47,6 +47,7 @@ from font_naming_assistant.project.rows_model import (
 from font_naming_assistant.project.session import ProjectSession
 from font_naming_assistant.project.state import NamesCache, ProjectState, colliding_rows
 from font_naming_assistant.project.tasks import run_in_thread
+from font_naming_assistant.widgets.controls import ScrollbarHeaderFiller
 from font_naming_assistant.widgets.icons import render_icon
 from font_naming_assistant.widgets.styles import colors
 
@@ -223,6 +224,13 @@ class FontsPage(QWidget):
         self.table.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._show_context_menu)
         self.table.installEventFilter(self)
+        # The last header section rounds the top-right corner of the card, except when the
+        # scrollbar shows: then the section ends before the corner, and a cap keeps the
+        # scrollbar below the header, away from the rounded corner (see the style sheet).
+        self.header_cap = ScrollbarHeaderFiller(self.table, header)
+        header.installEventFilter(self)
+        self.table.setProperty("scrolling", False)
+        self.table.verticalScrollBar().rangeChanged.connect(self._on_scroll_range)
 
         self.select_all = QCheckBox("All")
         self.select_all.setTristate(True)
@@ -579,7 +587,18 @@ class FontsPage(QWidget):
     def _on_selection(self, *_: object) -> None:
         self.bar.refresh()
 
+    def _on_scroll_range(self, minimum: int, maximum: int) -> None:
+        scrolling = maximum > minimum
+        if self.table.property("scrolling") == scrolling:
+            return
+        self.table.setProperty("scrolling", scrolling)
+        header = self.table.header()
+        header.style().unpolish(header)
+        header.style().polish(header)
+        header.viewport().update()
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802
+        self.header_cap.handle_event(watched, event)
         if watched is self.table.viewport() and event.type() == QEvent.Type.Leave:
             self._set_hovered(QModelIndex())
         if watched is self.table.viewport() and isinstance(event, QMouseEvent):
