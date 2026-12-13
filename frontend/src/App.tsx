@@ -96,6 +96,9 @@ const barTone =
   // The ghost buttons inside take the bar's colours in every state (hover, focus, open menu).
   "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white! [&_button]:bg-transparent! [&_button:hover]:bg-white/15! [&_button:focus-visible]:bg-white/15! [&_button[data-state=open]]:bg-white/15! [&_svg]:text-white/80!"
 /** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
+/** The last part of a folder path, Windows or POSIX. */
+const folderName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path
+
 const fromLabel = (label: string) => (/^(CFF|PostScript)/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1))
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
@@ -464,8 +467,8 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-4 border-b px-4 py-2.5">
-        <span className="text-[15px] font-semibold">Font Naming Assistant</span>
-        <nav className="ml-4 flex gap-5 self-stretch">
+        <span className="shrink-0 text-[15px] font-semibold whitespace-nowrap">Font Naming Assistant</span>
+        <nav className="ml-4 flex shrink-0 gap-5 self-stretch whitespace-nowrap">
           {(
             [
               ["fonts", "Fonts", snap.rows.length],
@@ -494,8 +497,13 @@ export default function App() {
         </nav>
         <div className="flex-1" />
         <ThemeSwitch />
-        <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
-          {snap.folder}
+        {/* Only the folder name: the whole path is in the tooltip. */}
+        <span
+          className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-muted-foreground"
+          title={snap.folder}
+        >
+          <FolderOpen className="size-4 shrink-0" />
+          <span className="truncate">{folderName(snap.folder)}</span>
         </span>
         <Button
           variant="outline"
@@ -537,7 +545,7 @@ export default function App() {
       {page === "fonts" && (
         <>
           <div className="flex h-12 shrink-0 items-center gap-2 px-4">
-            <div className="relative w-full max-w-md">
+            <div className="relative w-full min-w-40 max-w-md">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="filter"
@@ -561,7 +569,7 @@ export default function App() {
               Group by family
             </Button>
             <div className="flex-1" />
-            <span className="text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
               {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
               {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
             </span>
