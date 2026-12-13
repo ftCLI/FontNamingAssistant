@@ -11,7 +11,7 @@ from foundrytools_cli.lib.assistant.fonts_data import FontRow
 from foundrytools_cli.lib.assistant.session import commit_row
 from foundrytools_cli.lib.core.font import Font
 
-from font_naming_assistant.project.state import ProjectState
+from font_naming_assistant.project.state import NAME_IDS, ProjectState
 
 #: The labels of the name IDs (OpenType spec).
 NAME_LABELS: dict[int, str] = {
@@ -92,6 +92,8 @@ class DetailSection:
     title: str
     lines: list[DetailLine] = field(default_factory=list)
     note: str = ""
+    #: Shown one line per value, closed until opened.
+    compact: bool = False
 
 
 @dataclass
@@ -204,7 +206,8 @@ def font_details(state: ProjectState, row: FontRow) -> FontDetails:
     finally:
         font.close()
 
-    names = DetailSection("Name table")
+    names = DetailSection("Names written")
+    others = DetailSection("Other names", compact=True)
     for key in sorted(old_names.keys() | new_names.keys(), key=lambda k: (k[0], k[1] != 3, k[1:])):
         name_id = key[0]
         default = "Font-specific" if name_id >= 256 else "Reserved"
@@ -212,13 +215,13 @@ def font_details(state: ProjectState, row: FontRow) -> FontDetails:
         platform = _platform(*key[1:])
         if platform:
             label += f" · {platform}"
-        names.lines.append(
+        (names if name_id in NAME_IDS else others).lines.append(
             DetailLine(
                 label, old_names.get(key, ABSENT), new_names.get(key, ABSENT), bool(platform)
             )
         )
 
-    sections = [names]
+    sections = [names, others] if others.lines else [names]
     if old_cff:
         cff = DetailSection("CFF names")
         for cff_key, value in old_cff.items():

@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, PanelRight, RotateCcw, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -30,6 +30,7 @@ import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
 import { DetailsPanel } from "@/pages/DetailsPanel"
 import { cn } from "@/lib/utils"
+import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -92,7 +93,10 @@ const EMPTY: FontRow[] = []
 type Page = "fonts" | "styles" | "options"
 /** The floating bar of the commands for the selected rows. */
 const barTone =
-  "flex items-center gap-1 rounded-md bg-primary px-2 text-primary-foreground [&_button]:text-primary-foreground [&_button:hover]:bg-white/15 [&_button[data-state=open]]:bg-white/15 [&_svg]:text-primary-foreground/80"
+  // The ghost buttons inside take the bar's colours in every state (hover, focus, open menu).
+  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white! [&_button]:bg-transparent! [&_button:hover]:bg-white/15! [&_button:focus-visible]:bg-white/15! [&_button[data-state=open]]:bg-white/15! [&_svg]:text-white/80!"
+/** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
+const fromLabel = (label: string) => (/^(CFF|PostScript)/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1))
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -191,14 +195,11 @@ export default function App() {
     }
     setSelected(next)
   }
-  const save = () => run(api.save, "Project saved in ftCLI_files")
-  const [closeOpen, setCloseOpen] = useState(false)
-  /** Back to the start: no folder, no fonts. Nothing is saved. */
-  const closeFolder = async (saveFirst = false) => {
-    setCloseOpen(false)
+  const [revertOpen, setRevertOpen] = useState(false)
+  /** Back to the start: no folder, no fonts. The changes are already saved. */
+  const closeFolder = async () => {
     setBusy(true)
     try {
-      if (saveFirst) await api.save()
       await api.close()
       setSnap(null)
       setSelected(new Set())
@@ -258,10 +259,6 @@ export default function App() {
         e.preventDefault()
         document.getElementById("filter")?.focus()
       }
-      if (mod && e.key.toLowerCase() === "s" && snap) {
-        e.preventDefault()
-        save()
-      }
       if (mod && e.key.toLowerCase() === "a" && !typing && page === "fonts") {
         e.preventDefault()
         setSelected(new Set(visible.map((r) => r.id)))
@@ -274,7 +271,10 @@ export default function App() {
 
   if (!snap)
     return (
-      <div className="grid h-full place-items-center text-center">
+      <div className="relative grid h-full place-items-center text-center">
+        <div className="absolute top-2.5 right-4">
+          <ThemeSwitch />
+        </div>
         {!loading && (
           <div className="flex max-w-sm flex-col items-center gap-2">
             <FolderOpen className="mb-2 size-8 text-muted-foreground" strokeWidth={1.5} />
@@ -309,8 +309,8 @@ export default function App() {
         ? "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_150px_minmax(300px,2.4fr)]"
         : "grid-cols-[40px_minmax(170px,1.2fr)_160px_200px_120px_minmax(300px,2.6fr)]"
       : snap.uses_optical
-        ? "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
-        : "grid-cols-[40px_minmax(150px,1fr)_minmax(170px,1.1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
+        ? "grid-cols-[40px_minmax(170px,1.1fr)_minmax(150px,1fr)_160px_200px_120px_150px_minmax(300px,2.2fr)]"
+        : "grid-cols-[40px_minmax(170px,1.1fr)_minmax(150px,1fr)_160px_200px_120px_minmax(300px,2.4fr)]",
   )
   const common = (field: Field) => {
     const text = FIELDS.find((f) => f.id === field)!.text
@@ -387,6 +387,9 @@ export default function App() {
             aria-label="Select this font"
           />
         </div>
+        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
+          {r.file}
+        </div>
         {!grouped && (
           <div className="pr-2">
             <button
@@ -398,9 +401,6 @@ export default function App() {
             </button>
           </div>
         )}
-        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
-          {r.file}
-        </div>
         {fields.map((f) => (
           <ValueMenu
             key={f.id}
@@ -447,7 +447,7 @@ export default function App() {
         <DropdownMenuContent align="start">
           {snap.choices.recalc.map(([v, l]) => (
             <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-              From {l.charAt(0).toLowerCase() + l.slice(1)}
+              From {fromLabel(l)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
@@ -478,7 +478,7 @@ export default function App() {
               onClick={() => setPage(id)}
               className={cn(
                 "-mb-2.5 flex items-center gap-1.5 border-b-2 pb-0.5 outline-none hover:text-foreground focus-visible:text-foreground",
-                page === id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground",
+                page === id ? "border-tab font-medium text-foreground" : "border-transparent text-muted-foreground",
               )}
             >
               {/* The medium weight of the open page is reserved, so the tabs never move. */}
@@ -493,6 +493,7 @@ export default function App() {
           ))}
         </nav>
         <div className="flex-1" />
+        <ThemeSwitch />
         <span className="max-w-[28rem] truncate font-mono text-xs text-muted-foreground" title={snap.folder}>
           {snap.folder}
         </span>
@@ -500,7 +501,7 @@ export default function App() {
           variant="outline"
           size="sm"
           disabled={busy}
-          onClick={() => (snap.dirty ? setCloseOpen(true) : closeFolder())}
+          onClick={closeFolder}
           title="Close this folder and start again from the choice of a folder"
         >
           <X /> Close folder
@@ -546,11 +547,11 @@ export default function App() {
                 className="h-8 pl-8"
               />
             </div>
-            <Button variant={onlyChanged ? "default" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
+            <Button variant={onlyChanged ? "selected" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
               Only changed
             </Button>
             <Button
-              variant={grouped ? "default" : "outline"}
+              variant={grouped ? "selected" : "outline"}
               size="sm"
               onClick={() => {
                 setSortBy({ id: grouped ? "family" : "file", desc: false })
@@ -573,7 +574,7 @@ export default function App() {
               <RotateCcw /> Rebuild from fonts
             </Button>
             <Button
-              variant={detailsOpen ? "default" : "outline"}
+              variant={detailsOpen ? "selected" : "outline"}
               size="sm"
               onClick={() => setDetailsOpen((v) => !v)}
               title="Show or hide the details of the font clicked last (Ctrl+I)"
@@ -610,7 +611,7 @@ export default function App() {
                           aria-label="Select all the fonts shown"
                         />
                       </div>
-                      {[...(grouped ? [] : ["family"]), "file", ...fields.map((f) => f.id), "new"].map((id) => {
+                      {["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
                         const active = sortBy.id === id
                         const Arrow = sortBy.desc ? ArrowDown : ArrowUp
                         return (
@@ -657,7 +658,7 @@ export default function App() {
                     <ContextMenuSubContent>
                       {snap.choices.recalc.map(([v, l]) => (
                         <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                          From {l.charAt(0).toLowerCase() + l.slice(1)}
+                          From {fromLabel(l)}
                         </ContextMenuItem>
                       ))}
                     </ContextMenuSubContent>
@@ -702,13 +703,17 @@ export default function App() {
         ) : (
           <span className="text-muted-foreground">No name collisions</span>
         )}
-        <span className="text-muted-foreground">
-          {snap.source}
-          {snap.dirty && " · unsaved changes"}
+        <span className={cn(snap.save_error ? "text-destructive" : "text-muted-foreground")}>
+          {snap.save_error || (snap.revertable ? "Changes saved in ftCLI_files" : snap.source)}
         </span>
         <div className="flex-1" />
-        <Button variant="outline" onClick={save} disabled={busy}>
-          Save project
+        <Button
+          variant="outline"
+          onClick={() => setRevertOpen(true)}
+          disabled={busy || !snap.revertable}
+          title="Put the project back as it was when the folder was opened"
+        >
+          <Undo2 /> Revert…
         </Button>
         <Button
           onClick={() => setWriteOpen(true)}
@@ -734,23 +739,28 @@ export default function App() {
         onWritten={setSnap}
         onError={showError}
       />
-      <Dialog open={closeOpen} onOpenChange={setCloseOpen}>
+      <Dialog open={revertOpen} onOpenChange={setRevertOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Close the folder?</DialogTitle>
+            <DialogTitle>Revert the project?</DialogTitle>
             <DialogDescription>
-              The project has unsaved changes. Save them in ftCLI_files first, or close without saving: the fonts are not
-              touched either way.
+              The rows, the styles mapping and the naming options go back to how they were when the folder was opened, in
+              ftCLI_files too. Fonts already written are not touched.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <Button variant="outline" onClick={() => closeFolder(false)}>
-              Close without saving
+            <Button
+              onClick={() => {
+                setRevertOpen(false)
+                setSelected(new Set())
+                run(api.revert, "Project reverted")
+              }}
+            >
+              Revert
             </Button>
-            <Button onClick={() => closeFolder(true)}>Save and close</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -911,5 +921,39 @@ function FamilyDialog(props: {
         </form>
       </DialogContent>
     </Dialog>
+  )
+}
+
+
+const THEMES: [ThemeMode, string, typeof Sun][] = [
+  ["system", "System", Monitor],
+  ["light", "Light", Sun],
+  ["dark", "Dark", Moon],
+]
+
+/** Light, dark or as the system: three small buttons joined in one frame. */
+function ThemeSwitch() {
+  const [mode, setMode] = useState<ThemeMode>(themeMode)
+  return (
+    <div className="flex h-8 border" role="radiogroup" aria-label="Theme">
+      {THEMES.map(([value, label, Icon]) => (
+        <button
+          key={value}
+          role="radio"
+          aria-checked={mode === value}
+          title={`${label} theme`}
+          onClick={() => {
+            setThemeMode(value)
+            setMode(value)
+          }}
+          className={cn(
+            "grid w-8 place-items-center text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+            mode === value && "bg-pressed text-foreground",
+          )}
+        >
+          <Icon className="size-4" />
+        </button>
+      ))}
+    </div>
   )
 }

@@ -22,7 +22,7 @@ def test_snapshot_is_json_and_nothing_is_written(fonts_folder: Path) -> None:
         "SourceSans3-Regular.otf",
     ]
     assert snap["source"].startswith("New project")
-    assert snap["dirty"] is False
+    assert snap["revertable"] is False
     assert snap["collisions"] == []
     italic = snap["rows"][1]
     assert italic["slope"] == "italic"
@@ -48,12 +48,15 @@ def test_pick_folder_uses_the_dialog(fonts_folder: Path) -> None:
     assert Api(folder_dialog=lambda: None).pick_folder() is None
 
 
-def test_edits_mark_the_project_dirty_and_change_the_names(fonts_folder: Path) -> None:
+def test_edits_are_saved_at_once_and_change_the_names(fonts_folder: Path) -> None:
     api = Api(str(fonts_folder))
     api.initial()
     snap = api.edit([1, 2], "family", "Test Sans")
     assert {r["family"] for r in snap["rows"][1:]} == {"Test Sans"}
-    assert snap["dirty"] is True
+    assert snap["revertable"] is True and snap["save_error"] == ""
+    assert snap["source"] == "Project in ftCLI_files"
+    data = json.loads((fonts_folder / "ftCLI_files" / "fonts_data.json").read_text())
+    assert "Test Sans" in json.dumps(data)
     snap = api.edit([2], "weight", 700)
     assert snap["rows"][2]["weightText"] == "700 · Bold (Bd)"
     assert snap["rows"][2]["new"] == "Test Sans Bold"
@@ -102,7 +105,6 @@ def test_rebuild_and_save(fonts_folder: Path) -> None:
     snap = api.rebuild()
     assert snap["rows"][0]["family"] == "IBM Plex Sans"
     snap = api.save()
-    assert snap["dirty"] is False
     assert snap["source"] == "Project in ftCLI_files"
     data = json.loads((fonts_folder / "ftCLI_files" / "fonts_data.json").read_text())
     assert len(data["fonts"]) == 3
@@ -189,7 +191,6 @@ def test_write(fonts_folder: Path, tmp_path: Path) -> None:
         "SourceSans3-Regular.otf",
     ]
     assert (tmp_path / "out" / "SourceSans3-Regular.otf").exists()
-    assert result["snapshot"]["dirty"] is False
     # In place: the names are written, and writing again changes nothing.
     report = api.write()["report"]
     assert report["written"] == 2
@@ -240,16 +241,21 @@ def test_details(fonts_folder: Path) -> None:
     api.edit([cff_row], "family", "Detailed")
     details = api.details(cff_row)
     sections = {s["title"]: s for s in details["sections"]}
-    assert list(sections) == ["Name table", "CFF names", "OS/2", "head", "post"]
-    family = next(line for line in sections["Name table"]["lines"] if line["label"] == "1 · Family")
+    assert list(sections) == ["Names written", "Other names", "CFF names", "OS/2", "head", "post"]
+    assert sections["Other names"]["compact"] and not sections["Names written"]["compact"]
+    assert all(not line["label"].startswith("1 ·") for line in sections["Other names"]["lines"])
+    family = next(
+        line for line in sections["Names written"]["lines"] if line["label"] == "1 · Family"
+    )
     assert family["old"] == "Source Sans 3" and family["new"] == "Detailed" and family["changed"]
-    assert any(line["other_platform"] for line in sections["Name table"]["lines"])
+    names = sections["Names written"]["lines"] + sections["Other names"]["lines"]
+    assert any(line["other_platform"] for line in names)
     # CFF names are written only with the option on.
     assert sections["CFF names"]["note"]
     assert not any(line["changed"] for line in sections["CFF names"]["lines"])
     options = dict(snapshot["options"], cff=True)
     api.set_options(options)
-    cff = {line["label"]: line for line in api.details(cff_row)["sections"][1]["lines"]}
+    cff = {line["label"]: line for line in api.details(cff_row)["sections"][2]["lines"]}
     assert cff["FamilyName"]["new"] == "Detailed" and cff["FamilyName"]["changed"]
     # Nothing is written to the font.
     assert (fonts_folder / "SourceSans3-Regular.otf").read_bytes() == before
@@ -260,9 +266,53 @@ def test_details(fonts_folder: Path) -> None:
 def test_close(fonts_folder: Path) -> None:
     api = Api(str(fonts_folder))
     api.initial()
-    api.edit([0], "family", "Unsaved")
+    api.edit([0], "family", "Kept")
     assert api.close() is None
     assert api.snapshot() is None
-    assert not (fonts_folder / "ftCLI_files").exists()
+    # The change was saved when it was made.
+    assert Api(str(fonts_folder)).initial()["rows"][0]["family"] == "Kept"  # type: ignore[index]
     with pytest.raises(RuntimeError, match="No fonts folder"):
         api.preview(0)
+
+
+def test_revert_a_new_project(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([0], "family", "Reverted")
+    assert (fonts_folder / "ftCLI_files").is_dir()
+    snap = api.revert()
+    # The project did not exist: its files and folder are gone, the rows come from the fonts.
+    assert not (fonts_folder / "ftCLI_files").exists()
+    assert snap["rows"][0]["family"] == "IBM Plex Sans"
+    assert snap["revertable"] is False and snap["source"].startswith("New project")
+
+
+def test_revert_a_saved_project(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([0], "family", "Saved before")
+    data = fonts_folder / "ftCLI_files" / "fonts_data.json"
+    saved = data.read_bytes()
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.set_options(dict(api.snapshot()["options"], cff=True))  # type: ignore[index]
+    api.edit([0], "family", "Changed after")
+    assert data.read_bytes() != saved
+    snap = api.revert()
+    assert data.read_bytes() == saved
+    assert not (fonts_folder / "ftCLI_files" / "assistant_options.json").exists()
+    assert snap["rows"][0]["family"] == "Saved before"
+    assert snap["options"]["cff"] is False
+
+
+def test_autosave_failure_is_shown(fonts_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+
+    def fail(*_: object) -> None:
+        raise PermissionError("read-only folder")
+
+    monkeypatch.setattr(api, "_save", fail)
+    snap = api.edit([0], "family", "In memory")
+    assert snap["rows"][0]["family"] == "In memory"
+    assert "read-only folder" in snap["save_error"]

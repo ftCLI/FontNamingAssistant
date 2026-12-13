@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { ChevronRight, TriangleAlert, X } from "lucide-react"
-import { api, type Details, type Snapshot } from "@/lib/api"
+import { api, type DetailLine, type Details, type Snapshot } from "@/lib/api"
 import { Lines } from "@/pages/OptionsPage"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -14,10 +14,11 @@ export function DetailsPanel(props: { snap: Snapshot; rowId: number | null; onCl
   const [details, setDetails] = useState<Details | null>(null)
   const [onlyChanges, setOnlyChanges] = useState(() => localStorage.getItem("fna.details.changes") === "1")
   const [allPlatforms, setAllPlatforms] = useState(() => localStorage.getItem("fna.details.platforms") === "1")
-  const [closed, setClosed] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem("fna.details.closed") ?? "[]")))
+  /** Sections opened or closed by hand: the compact ones start closed, the others open. */
+  const [toggled, setToggled] = useState<Set<string>>(() => new Set(JSON.parse(localStorage.getItem("fna.details.toggled") ?? "[]")))
   useEffect(() => localStorage.setItem("fna.details.changes", onlyChanges ? "1" : "0"), [onlyChanges])
   useEffect(() => localStorage.setItem("fna.details.platforms", allPlatforms ? "1" : "0"), [allPlatforms])
-  useEffect(() => localStorage.setItem("fna.details.closed", JSON.stringify([...closed])), [closed])
+  useEffect(() => localStorage.setItem("fna.details.toggled", JSON.stringify([...toggled])), [toggled])
 
   useEffect(() => {
     if (rowId === null) return setDetails(null)
@@ -32,7 +33,7 @@ export function DetailsPanel(props: { snap: Snapshot; rowId: number | null; onCl
   }, [snap, rowId])
 
   const row = snap.rows.find((r) => r.id === rowId)
-  const otherPlatforms = details?.sections?.[0]?.lines.filter((l) => l.other_platform).length ?? 0
+  const otherPlatforms = details?.sections?.reduce((n, s) => n + s.lines.filter((l) => l.other_platform).length, 0) ?? 0
   const changes = details?.sections?.reduce((n, s) => n + s.lines.filter((l) => l.changed).length, 0) ?? 0
 
   return (
@@ -71,17 +72,17 @@ export function DetailsPanel(props: { snap: Snapshot; rowId: number | null; onCl
         {row &&
           details?.sections?.map((s) => {
             const lines = s.lines.filter((l) => (allPlatforms || !l.other_platform) && (!onlyChanges || l.changed))
-            const open = !closed.has(s.title)
+            const open = s.compact === toggled.has(s.title)
             const changed = s.lines.filter((l) => l.changed && (allPlatforms || !l.other_platform)).length
             return (
               <section key={s.title} className="border-b last:border-b-0">
                 <button
                   className="flex w-full items-center gap-1.5 py-2 text-left font-medium"
                   onClick={() =>
-                    setClosed((c) => {
-                      const next = new Set(c)
-                      if (open) next.add(s.title)
-                      else next.delete(s.title)
+                    setToggled((t) => {
+                      const next = new Set(t)
+                      if (next.has(s.title)) next.delete(s.title)
+                      else next.add(s.title)
                       return next
                     })
                   }
@@ -95,7 +96,13 @@ export function DetailsPanel(props: { snap: Snapshot; rowId: number | null; onCl
                 {open && (
                   <div className="pb-2 pl-5">
                     {s.note && <div className="mb-1 text-xs text-muted-foreground">{s.note}</div>}
-                    {lines.length ? <Lines lines={lines} /> : <div className="pb-1 text-xs text-muted-foreground">Nothing to show.</div>}
+                    {lines.length ? (
+                      s.compact ? (
+                        <CompactLines lines={lines} />
+                      ) : (
+                        <Lines lines={lines} />
+                      )
+                    ) : <div className="pb-1 text-xs text-muted-foreground">Nothing to show.</div>}
                   </div>
                 )}
               </section>
@@ -109,5 +116,22 @@ export function DetailsPanel(props: { snap: Snapshot; rowId: number | null; onCl
           ))}
       </div>
     </aside>
+  )
+}
+
+/** One line per value: the label, then the value cut to the width (whole in the tooltip). */
+function CompactLines({ lines }: { lines: DetailLine[] }) {
+  return (
+    <div className="text-xs">
+      {lines.map((l) => (
+        <div key={l.label} className="flex gap-2 border-b py-1 last:border-b-0" title={l.changed ? `${l.old} → ${l.new}` : l.new}>
+          <span className="w-2/5 shrink-0 truncate text-muted-foreground">{l.label}</span>
+          <span className={l.changed ? "min-w-0 truncate font-semibold" : "min-w-0 truncate"}>
+            {l.changed && l.old && <s className="mr-1 font-normal text-muted-foreground">{l.old}</s>}
+            {l.new || (l.changed ? <span className="font-normal text-muted-foreground italic">removed</span> : "—")}
+          </span>
+        </div>
+      ))}
+    </div>
   )
 }

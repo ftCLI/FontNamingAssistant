@@ -57,13 +57,16 @@ export type Details = {
   file: string
   error?: string
   summary?: [string, string][]
-  sections?: { title: string; note: string; lines: DetailLine[] }[]
+  sections?: { title: string; note: string; compact: boolean; lines: DetailLine[] }[]
   warnings?: string[]
 }
 export type Snapshot = {
   folder: string
   source: string
-  dirty: boolean
+  /** Saved since the folder was opened: Revert puts the files back. */
+  revertable: boolean
+  /** Why the last automatic save failed. */
+  save_error: string
   rows: FontRow[]
   collisions: string[]
   errors: string[]
@@ -94,8 +97,20 @@ async function call<T>(name: string, ...args: unknown[]): Promise<T> {
 
 /** Resolves when the Python side can be called. */
 export function ready(): Promise<void> {
-  if (inBrowser() || window.pywebview?.api) return Promise.resolve()
-  return new Promise((resolve) => window.addEventListener("pywebviewready", () => resolve(), { once: true }))
+  // pywebview creates window.pywebview.api empty, then fills it and fires "pywebviewready":
+  // wait for the functions themselves, not for the object.
+  const filled = () => typeof window.pywebview?.api?.initial === "function"
+  if (inBrowser() || filled()) return Promise.resolve()
+  return new Promise((resolve) => {
+    const done = () => {
+      if (!filled()) return
+      window.removeEventListener("pywebviewready", done)
+      clearInterval(timer)
+      resolve()
+    }
+    window.addEventListener("pywebviewready", done)
+    const timer = setInterval(done, 50)
+  })
 }
 
 export const isBrowserMode = inBrowser
@@ -111,7 +126,7 @@ export const api = {
   details: (id: number) => call<Details>("details", id),
   recalc: (ids: number[], source: number) => call<Snapshot>("recalc", ids, source),
   rebuild: () => call<Snapshot>("rebuild"),
-  save: () => call<Snapshot>("save"),
+  revert: () => call<Snapshot>("revert"),
   setMapping: (kind: MappingKind, entries: MappingEntry[]) => call<Snapshot>("set_mapping", kind, entries),
   resetMapping: (kind: MappingKind) => call<Snapshot>("reset_mapping", kind),
   setOptions: (options: Options) => call<Snapshot>("set_options", options),

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
 /* IBM Plex Sans and Plex Mono (OFL), Latin and Latin Extended subsets from Fontsource. */
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; font-display: block; src: url("./assets/fonts/ibm_plex/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -16,54 +16,73 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: block; src: url("./assets/fonts/ibm_plex/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; font-display: block; src: url("./assets/fonts/ibm_plex/ibm-plex-mono-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
-/* "Quadrato": white, square corners, hairlines, one strong blue.
-   Contrast: text and muted text meet WCAG AA on white and on the tints. */
-:root {
+/* GitHub-like ("Primer") colours on the square "Quadrato" shapes: blue for selection, focus and
+   check marks; green only for the main actions; grey toggles; coral underline of the open tab.
+   The theme is the class of <html> ("light" or "dark"), set by lib/theme.ts. */
+:root, :root.light {
   --radius: 0px;
   --background: #ffffff;
-  --foreground: #161616;
+  --foreground: #1f2328;
   --card: #ffffff;
-  --card-foreground: #161616;
+  --card-foreground: #1f2328;
   --popover: #ffffff;
-  --popover-foreground: #161616;
-  --primary: #0f62fe;
+  --popover-foreground: #1f2328;
+  --primary: #0969da;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f4;
-  --secondary-foreground: #161616;
-  --muted: #f4f4f4;
-  --muted-foreground: #525252;
-  --accent: #edf5ff;
-  --accent-foreground: #161616;
-  --accent-text: #0f62fe;
-  --destructive: #da1e28;
-  --border: #e0e0e0;
-  --input: #8d8d8d;
-  --ring: #0f62fe;
-  --selection: #edf5ff;
+  --secondary: #f6f8fa;
+  --secondary-foreground: #1f2328;
+  --muted: #f6f8fa;
+  --muted-foreground: #59636e;
+  --accent: #f3f4f6;
+  --accent-foreground: #1f2328;
+  --accent-text: #0969da;
+  --destructive: #d1242f;
+  --border: #d1d9e0;
+  --input: #d1d9e0;
+  --ring: #0969da;
+  --selection: #ddf4ff;
+  --action: #1f883d;
+  --action-hover: #1c8139;
+  --action-foreground: #ffffff;
+  --button: #f6f8fa;
+  --button-hover: #eff2f5;
+  --pressed: #e6eaef;
+  --pressed-border: #818b98;
+  --bar: #25292e;
+  --tab: #fd8c73;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #1e1e1e;
-    --foreground: #f4f4f4;
-    --card: #1e1e1e;
-    --card-foreground: #f4f4f4;
-    --popover: #262626;
-    --popover-foreground: #f4f4f4;
-    --primary: #0f62fe;
-    --primary-foreground: #ffffff;
-    --secondary: #393939;
-    --secondary-foreground: #f4f4f4;
-    --muted: #262626;
-    --muted-foreground: #c6c6c6;
-    --accent: #1c2b4a;
-    --accent-foreground: #f4f4f4;
-    --accent-text: #78a9ff;
-    --destructive: #ff8389;
-    --border: #393939;
-    --input: #6f6f6f;
-    --ring: #4589ff;
-    --selection: #1c2b4a;
-  }
+:root.dark {
+  --background: #0d1117;
+  --foreground: #f0f6fc;
+  --card: #0d1117;
+  --card-foreground: #f0f6fc;
+  --popover: #151b23;
+  --popover-foreground: #f0f6fc;
+  --primary: #1f6feb;
+  --primary-foreground: #ffffff;
+  --secondary: #212830;
+  --secondary-foreground: #f0f6fc;
+  --muted: #151b23;
+  --muted-foreground: #9198a1;
+  --accent: #262c36;
+  --accent-foreground: #f0f6fc;
+  --accent-text: #4493f8;
+  --destructive: #f85149;
+  --border: #3d444d;
+  --input: #3d444d;
+  --ring: #1f6feb;
+  --selection: #121d2f;
+  --action: #238636;
+  --action-hover: #29903b;
+  --action-foreground: #ffffff;
+  --button: #212830;
+  --button-hover: #262c36;
+  --pressed: #2f3742;
+  --pressed-border: #656c76;
+  --bar: #2f3742;
+  --tab: #f78166;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -93,6 +112,15 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-selection: var(--selection);
+  --color-action: var(--action);
+  --color-action-hover: var(--action-hover);
+  --color-action-foreground: var(--action-foreground);
+  --color-button: var(--button);
+  --color-button-hover: var(--button-hover);
+  --color-pressed: var(--pressed);
+  --color-pressed-border: var(--pressed-border);
+  --color-bar: var(--bar);
+  --color-tab: var(--tab);
 }
 
 @layer base {
