@@ -4,7 +4,7 @@ Font Naming Assistant is a desktop app for the `ftcli assistant` workflow of [ft
 
 All the font logic lives in [`foundrytools-cli`](https://pypi.org/project/foundrytools-cli/), which the app uses as a library. A project is the same `ftCLI_files` folder that `ftcli assistant` uses, so you can switch between the app and the command line.
 
-**Status:** early development. Nothing has been released yet.
+**Status:** early development. Downloads (Windows, macOS Apple silicon and Intel, and a Python wheel) are on the [releases page](https://github.com/ftCLI/FontNamingAssistant/releases); the app is not on PyPI yet.
 
 ## Manual
 
@@ -36,7 +36,7 @@ On Windows the window uses WebView2 (part of Windows 10 and 11); on macOS, WebKi
 
 ## Builds
 
-The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon and Intel), on every push and pull request: open the run on GitHub and download the zip from its artifacts. The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
+The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon and Intel), on every push and pull request: open the run on GitHub and download the zip from its artifacts. Pushing a `v*` tag (for example `v0.1.0`, matching the version in `pyproject.toml`) also creates a **draft** GitHub release with the three zips, the wheel and the notes of that version from [CHANGELOG.md](CHANGELOG.md); check it and press Publish. Nothing is published to PyPI. The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
 
 To build locally (needs Node for the interface):
 
