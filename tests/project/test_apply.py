@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import pytest
@@ -63,3 +64,23 @@ def test_missing_and_broken_fonts_are_reported(fonts_folder: Path) -> None:
     assert report.missing == ["SourceSans3-It.otf"]
     failed = [f for f in report.fonts if f.status is FontStatus.FAILED]
     assert [f.file.name for f in failed] == ["IBMPlexSans-Bold.ttf"]
+
+
+def test_copies_keep_the_subfolders(tmp_path: Path) -> None:
+    fixtures = Path(__file__).parents[1] / "fixtures" / "fonts"
+    folder = tmp_path / "fonts"
+    for sub in ("a", "b"):
+        (folder / sub).mkdir(parents=True)
+        shutil.copy(fixtures / "SourceSans3-Regular.otf", folder / sub / "SourceSans3-Regular.otf")
+    state = open_project(folder, recursive=True)
+    assert len(state.rows) == 2
+    for row in state.rows:
+        row.family_name = "Family " + Path(row.file_name).parent.name.upper()
+    out = tmp_path / "out"
+
+    report = apply_rows(state, SaveOptions(output_dir=out, overwrite=True))
+
+    assert report.count(FontStatus.SAVED) == 2
+    for sub in ("a", "b"):
+        with Font(out / sub / "SourceSans3-Regular.otf") as font:
+            assert font.t_name.get_debug_name(1) == f"Family {sub.upper()}"

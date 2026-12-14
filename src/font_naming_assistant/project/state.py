@@ -223,13 +223,15 @@ class RowNames:
     current: str
     new: str
     postscript: str
-    #: The names (and their IDs) that writing changes: "label: now → after".
+    #: The names (and their IDs), classes and style flags that writing changes:
+    #: "label: now → after".
     changes: list[str]
     warnings: list[str]
 
     @property
     def changed(self) -> bool:
-        return self.current != self.new
+        """Writing changes the font: any name of :data:`NAME_IDS`, a class or a style flag."""
+        return bool(self.changes) or self.current != self.new
 
 
 class NamesCache:
@@ -239,24 +241,24 @@ class NamesCache:
     """
 
     def __init__(self) -> None:
-        self._fonts: dict[Path, tuple[FontInfo, dict[int, str]]] = {}
+        self._fonts: dict[Path, tuple[FontInfo, dict[int, str], dict[str, str]]] = {}
 
     def clear(self) -> None:
         self._fonts.clear()
 
-    def _font(self, file: Path) -> tuple[FontInfo, dict[int, str]]:
+    def _font(self, file: Path) -> tuple[FontInfo, dict[int, str], dict[str, str]]:
         if file not in self._fonts:
             try:
                 with Font(file, lazy=True) as font:
                     info = assistant_commit.get_font_info(font)
-                names, _ = current_values(file)
+                names, other = current_values(file)
             except Exception:  # noqa: BLE001 - a missing or broken font has no current names
-                info, names = FontInfo(font_revision=1.0), {}
-            self._fonts[file] = (info, names)
+                info, names, other = FontInfo(font_revision=1.0), {}, {}
+            self._fonts[file] = (info, names, other)
         return self._fonts[file]
 
     def names(self, state: ProjectState, row: FontRow) -> RowNames:
-        info, current = self._font(state.project.font_file(row))
+        info, current, other = self._font(state.project.font_file(row))
         try:
             name_set = build_names(row, info, state.options)
         except Exception as e:  # noqa: BLE001 - shown in the table
@@ -268,6 +270,19 @@ class NamesCache:
             for name_id, label in NAME_IDS.items()
             if current.get(name_id, "") != after.get(name_id, "")
         ]
+        if other:
+            new_other = {
+                "usWeightClass": str(name_set.weight_class),
+                "usWidthClass": str(name_set.width_class),
+                "Bold": _yes_no(name_set.is_bold),
+                "Italic": _yes_no(name_set.is_italic),
+                "Oblique": _yes_no(name_set.is_oblique),
+            }
+            changes.extend(
+                f"{label}: {other.get(label) or '—'} → {value}"
+                for label, value in new_other.items()
+                if other.get(label) != value
+            )
         return RowNames(
             current=current.get(4, ""),
             new=after.get(4, ""),
