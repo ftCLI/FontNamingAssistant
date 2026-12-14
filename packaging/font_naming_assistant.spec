@@ -19,6 +19,8 @@ HERE = Path(SPECPATH)
 # macOS wants plain numbers (0.1.0, not 0.1.0.dev0).
 BUNDLE_VERSION = __version__.split(".dev")[0]
 SMOKE = os.environ.get("FNA_BUNDLE_SMOKE") == "1"
+# Built by packaging/icon/build_icons.py from the SVGs next to it.
+ICON_DIR = HERE / "icon"
 
 if not (HERE.parent / "src" / "font_naming_assistant" / "web" / "index.html").is_file():
     sys.exit("The interface is not built: run `npm ci && npm run build` in frontend/.")
@@ -51,6 +53,8 @@ exe = EXE(
     name=name,
     console=SMOKE,
     upx=False,
+    # The .exe icon, which Windows also shows in the title bar and taskbar.
+    icon=None if SMOKE else str(ICON_DIR / "app.ico"),
 )
 coll = COLLECT(exe, a.binaries, a.datas, name=name, upx=False)
 
@@ -58,6 +62,7 @@ if sys.platform == "darwin" and not SMOKE:
     app = BUNDLE(
         coll,
         name=f"{APP_NAME}.app",
+        icon=str(ICON_DIR / "app.icns"),
         bundle_identifier="io.github.ftcli.font-naming-assistant",
         version=BUNDLE_VERSION,
         info_plist={
