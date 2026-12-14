@@ -30,6 +30,7 @@ import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
 import { DetailsPanel } from "@/pages/DetailsPanel"
 import { cn } from "@/lib/utils"
+import appIcon from "@/assets/app-icon.svg"
 import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -467,8 +468,9 @@ export default function App() {
   return (
     <div className="flex h-full flex-col">
       <header className="flex items-center gap-4 border-b px-4 py-2.5">
-        <span className="shrink-0 text-[15px] font-semibold whitespace-nowrap">Font Naming Assistant</span>
-        <nav className="ml-4 flex shrink-0 gap-5 self-stretch whitespace-nowrap">
+        {/* The app icon only: the name is already in the window title bar. */}
+        <img src={appIcon} alt="Font Naming Assistant" title="Font Naming Assistant" className="size-7 shrink-0 select-none" draggable={false} />
+        <nav className="ml-1 flex shrink-0 gap-5 self-stretch whitespace-nowrap">
           {(
             [
               ["fonts", "Fonts", snap.rows.length],
