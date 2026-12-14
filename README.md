@@ -32,7 +32,7 @@ On Windows the window uses WebView2 (part of Windows 10 and 11); on macOS, WebKi
 
 ## Builds
 
-The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon), on every push and pull request: open the run on GitHub and download the zip from its artifacts. Nothing is signed yet, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
+The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon and Intel), on every push and pull request: open the run on GitHub and download the zip from its artifacts. The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
 
 To build locally (needs Node for the interface):
 
