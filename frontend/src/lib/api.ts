@@ -132,5 +132,7 @@ export const api = {
   setOptions: (options: Options) => call<Snapshot>("set_options", options),
   resetOptions: () => call<Snapshot>("reset_options"),
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
-  write: (outputDir: string | null) => call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir),
+  /** Without ids, every checked font that changes; with ids, only those among them. */
+  write: (outputDir: string | null, ids: number[] | null = null) =>
+    call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids),
 }

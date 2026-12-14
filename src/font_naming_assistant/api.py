@@ -490,10 +490,11 @@ class Api:
         """Ask for the folder of the written copies; ``None`` when cancelled or not available."""
         return self._folder_dialog() if self._folder_dialog is not None else None
 
-    def write(self, output_dir: str | None = None) -> Json:
+    def write(self, output_dir: str | None = None, ids: list[int] | None = None) -> Json:
         """
         Save the project, then write the checked rows to their fonts (over the originals, or as
-        copies in ``output_dir``). A font that would not change is left as it is.
+        copies in ``output_dir``); with ``ids``, only the checked rows among them. A font that
+        would not change is left as it is.
         """
         self.save()
         with self._lock:
@@ -501,10 +502,18 @@ class Api:
             options = SaveOptions(
                 output_dir=Path(output_dir).expanduser() if output_dir else None, overwrite=True
             )
+            keep = [row.selected for row in state.rows]
+            if ids is not None:
+                chosen = set(ids)
+                for i, row in enumerate(state.rows):
+                    row.selected = row.selected and i in chosen
             try:
                 report = apply_rows(state, options)
             except CollisionError as e:
                 raise ValueError("Nothing was written: " + "; ".join(e.collisions)) from e
+            finally:
+                for row, checked in zip(state.rows, keep, strict=True):
+                    row.selected = checked
             self._names.clear()
             result = {
                 "written": report.count(FontStatus.SAVED),

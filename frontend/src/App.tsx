@@ -790,6 +790,8 @@ export default function App() {
         onOpenChange={setWriteOpen}
         snap={snap}
         count={toWrite}
+        selectedIds={selectedIds}
+        selectedCount={snap.rows.filter((r) => selectedIds.includes(r.id) && r.checked && r.changed).length}
         onWritten={setSnap}
         onError={showError}
       />
