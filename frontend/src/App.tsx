@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RefreshCw, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -54,7 +54,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 
 // TanStack Table: sorting and the text filter. Ties sort by file name.
@@ -575,6 +582,32 @@ export default function App() {
               {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
               {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
             </span>
+            {/* The selected fonts, or every font shown when none is selected. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
+                  <RefreshCw /> Recalculate from <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                  {selectedIds.length
+                    ? `${selectedIds.length} selected font${selectedIds.length === 1 ? "" : "s"}`
+                    : visible.length === snap.rows.length
+                      ? `All ${visible.length} fonts`
+                      : `The ${visible.length} fonts shown`}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {snap.choices.recalc.map(([v, l]) => (
+                  <DropdownMenuItem
+                    key={v}
+                    onSelect={() => recalc(selectedIds.length ? selectedIds : visible.map((r) => r.id), Number(v))}
+                  >
+                    {l}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               variant="outline"
               size="sm"
