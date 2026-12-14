@@ -111,6 +111,8 @@ How a font is read into a row:
 
 A class that the styles mapping has no words for (for example weight 450) uses the number as its words, until you add words for it on the Styles page.
 
+Fonts without a typographic family (nameID 16) may have styles in their family name (*Barlow ExtraBold*): the app suggests cleaner families, see *Clean family names* in section 5.
+
 ## 5. The Fonts page
 
 ### The table
@@ -175,6 +177,25 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | **Clear selection** | Deselects all (only an ✕ when the Details panel is open). |
 
 **The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Recalculate**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
+
+### Clean family names (experimental)
+
+Fonts without a typographic family (nameID 16) give the app their nameID 1, where the styles that are not Regular, Italic, Bold or Bold Italic are part of the family: *Barlow ExtraBold*, *Barlow Condensed*. Each weight then becomes a family of its own, and the app adds the style again: *Barlow ExtraBold ExtraBold*, *Barlow Condensed Condensed Bold*. Static fonts downloaded from the Google Fonts web API are often like this.
+
+When some families look like this, a blue bar above the table says how many (**N family names already contain a style word**), with an example. **Dismiss** hides it until the folder is opened again; **Review…** opens **Clean family names**:
+
+- **Families**: each family that can be cleaned, with the new family, the number of fonts, why, and the full name of one font before and after. All are checked; uncheck the ones to leave as they are. **Apply to N fonts** sets the new families. Nothing changes until you apply.
+- **Words for the styles mapping**: words that are not in the styles mapping but look like a style, with a button to add them (see below).
+- **N words left in the family**: words that look like styles but are left, and why.
+
+Only the words at the **end** of a family are considered, never the whole family, and spaces and case are ignored (*Semi Condensed* is *SemiCondensed*). A word is removed when:
+
+1. it is a word (short or long) of the font's own width, weight, slope or optical size in the styles mapping: *Barlow ExtraBold* at weight 800, *Barlow Condensed* at width 3. The app adds it back where it belongs, so *Barlow Condensed* keeps *Condensed* in its names, now from the width;
+2. it is a word of the styles mapping that the font's values do not explain, the PostScript name has it after the dash, and the font has no value of that kind yet (for example *Barlow Poster* without an optical size, PostScript name *Barlow-Poster*). The font gets the value (optical size *Poster*). When the font already has another value (*Barlow Bold* at weight 400), the word is left and listed.
+
+A word that is **not** in the styles mapping (*Barlow Hairline* at weight 100, *Barlow Compressed* at width 2) is proposed for the mapping when other fonts of the folder have the rest of the family (*Barlow*) and the fonts with the word differ from them in one class only. **Add to the mapping** adds it for that class; when the class already has words (width 2 is *ExtraCondensed*), the button is **Use instead of ExtraCondensed** and replaces them. The styles mapping is the project's: every font of that class gets the new word. After that, the family is in the list of families to clean, checked. Words with nothing to go by (*Barlow Backslant*, or *Brand Hairline* with no other *Brand* font) stay in the family.
+
+Families whose real name ends with such a word (*Roboto Mono*, *Big Shoulders Display*, *Black Ops One*) are not touched, as long as the word is not the font's own class. When it is, uncheck the family before applying.
 
 ### Don't write: skipped fonts
 
