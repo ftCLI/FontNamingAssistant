@@ -1,14 +1,7 @@
 from foundrytools_cli.lib.assistant.fonts_data import FontRow
 from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping
 
-from font_naming_assistant.project.family_names import (
-    FontNames,
-    accept_proposal,
-    analyze,
-    apply_change,
-    styles_in,
-    vocabulary,
-)
+from font_naming_assistant.project.family_names import accept_proposal, analyze, apply_change
 
 MAPPING = StylesMapping()
 
@@ -38,12 +31,8 @@ def row(
     return r
 
 
-def names(ps: list[str]) -> list[FontNames]:
-    return [FontNames(postscript=p) for p in ps]
-
-
 def families(rows: list[FontRow], ps: list[str], mapping: StylesMapping = MAPPING) -> list[str]:
-    analysis = analyze(rows, names(ps), mapping)
+    analysis = analyze(rows, ps, mapping)
     for i, change in analysis.changes.items():
         apply_change(rows[i], change, mapping)
     return [r.family_name for r in rows]
@@ -64,7 +53,7 @@ def test_weight_and_width_of_the_row_are_removed() -> None:
         "BarlowCondensed-Bold",
         "",
     ]
-    analysis = analyze(rows, names(ps), MAPPING)
+    analysis = analyze(rows, ps, MAPPING)
     assert [(s.old, s.new, len(s.rows)) for s in analysis.suggestions] == [
         ("Barlow ExtraBold", "Barlow", 2),
         ("Barlow Condensed", "Barlow", 1),
@@ -91,7 +80,7 @@ def test_real_family_names_are_kept() -> None:
         "Black-Regular",
         "",
     ]
-    assert analyze(rows, names(ps), MAPPING).suggestions == []
+    assert analyze(rows, ps, MAPPING).suggestions == []
 
 
 def test_mapping_word_in_the_postscript_name_is_given_to_the_row() -> None:
@@ -102,7 +91,7 @@ def test_mapping_word_in_the_postscript_name_is_given_to_the_row() -> None:
 
 def test_mapping_word_against_the_class_is_kept() -> None:
     rows = [row("Barlow"), row("Barlow Bold", 400)]
-    analysis = analyze(rows, names(["Barlow-Regular", "Barlow-Bold"]), MAPPING)
+    analysis = analyze(rows, ["Barlow-Regular", "Barlow-Bold"], MAPPING)
     assert analysis.suggestions == []
     assert analysis.kept and "Bold" in analysis.kept[0]
 
@@ -127,7 +116,7 @@ def test_unknown_words_become_mapping_proposals() -> None:
         "Barlow-Backslant",
         "Brand-Regular",
     ]
-    analysis = analyze(rows, names(ps), mapping)
+    analysis = analyze(rows, ps, mapping)
     assert analysis.suggestions == []
     assert [(p.word, p.kind, p.value, p.replaces, len(p.rows)) for p in analysis.proposals] == [
         ("Hairline", "weight", 100, "", 2),
@@ -147,61 +136,3 @@ def test_unknown_words_become_mapping_proposals() -> None:
         "Barlow Backslant",
         "Brand",
     ]
-
-
-def test_abbreviations_of_the_row_style_are_removed() -> None:
-    rows = [
-        row("Barlow"),
-        row("Barlow Cond", 400, 3),
-        row("Barlow Smbd", 600),
-        row("Barlow XBd", 800),
-        row("Barlow Cn", 700, 3),
-        row("Barlow Blk", 900),
-        row("Barlow SemiCond Med", 500, 4),
-    ]
-    assert families(rows, [""] * len(rows)) == ["Barlow"] * len(rows)
-
-
-def test_words_ending_real_family_names_are_kept() -> None:
-    rows = [row("Times New Roman"), row("Gill Sans Book", 400), row("Foo Ext", 400)]
-    assert (
-        analyze(
-            rows, names(["TimesNewRomanPSMT", "GillSans-Book", "FooExt-Regular"]), MAPPING
-        ).suggestions
-        == []
-    )
-
-
-def test_styles_in_abbreviated_names() -> None:
-    vocab = vocabulary(MAPPING)
-    assert styles_in("XBdIt", vocab) == {("weight", "extrabold"), ("slope", "italic")}
-    assert styles_in("SemiBoldCondItalic", vocab) == {
-        ("weight", "semibold"),
-        ("width", "condensed"),
-        ("slope", "italic"),
-    }
-    assert styles_in("DispBold", vocab) == {("optical", "display"), ("weight", "bold")}
-
-
-def test_cff_names_confirm_an_optical_size() -> None:
-    rows = [row("Source Sans"), row("Source Sans Disp", 700)]
-    font_names = [
-        FontNames(postscript="SourceSans-Regular"),
-        # nameID 6 says nothing; the CFF FontName has the abbreviated optical size.
-        FontNames(postscript="SourceSans-Bold", cff_font_name="SourceSans-DispBold"),
-    ]
-    analysis = analyze(rows, font_names, MAPPING)
-    assert [(s.old, s.new) for s in analysis.suggestions] == [("Source Sans Disp", "Source Sans")]
-    assert "CFF FontName" in analysis.suggestions[0].reasons[0]
-    apply_change(rows[1], analysis.changes[1], MAPPING)
-    assert rows[1].optical == "Display"
-
-
-def test_weight_word_on_a_class_without_words_is_proposed() -> None:
-    mapping = StylesMapping()
-    rows = [row("Barlow"), row("Barlow Thin", 100)]
-    analysis = analyze(rows, names(["Barlow-Regular", "Barlow-Thin"]), mapping)
-    assert analysis.suggestions == []
-    assert [(p.word, p.kind, p.value) for p in analysis.proposals] == [("Thin", "weight", 100)]
-    accept_proposal(analysis.proposals[0], rows, mapping)
-    assert families(rows, ["Barlow-Regular", "Barlow-Thin"], mapping) == ["Barlow", "Barlow"]

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, in full or abbreviated ("Cond", "Smbd", "XBd"), when they are the font's own width, weight, slope or optical size, or a slope or optical size that the PostScript name, the CFF FontName or FullName or the full name confirm. Weight and width words of a class without words in the styles mapping ("Thin" at 100), and unknown words ("Hairline", "Compressed") on fonts that differ from the rest of the family in one class only, are proposed for the mapping. Nothing changes until applied.
+- **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, when they are the font's own width, weight, slope or optical size, or a styles mapping word that the PostScript name confirms. Words not in the styles mapping ("Hairline", "Compressed") are proposed for the mapping when the fonts that have them differ from the rest of the family in one class only. Nothing changes until applied.
 
 ## 0.1.0
 
