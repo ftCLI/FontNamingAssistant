@@ -467,8 +467,16 @@ export default function App() {
         {selSkipped ? "Write again" : "Don't write"}
       </Button>
       <div className="flex-1" />
-      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSelected(new Set())}>
-        <X /> Clear selection
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        onClick={() => setSelected(new Set())}
+        title="Clear selection"
+        aria-label="Clear selection"
+      >
+        <X />
+        {!detailsOpen && " Clear selection"}
       </Button>
     </>
   )
@@ -481,7 +489,7 @@ export default function App() {
           {(
             [
               ["fonts", "Fonts", snap.rows.length],
-              ["styles", "Styles mapping", null],
+              ["styles", "Styles", null],
               ["options", "Naming options", null],
             ] as const
           ).map(([id, title, count]) => (
@@ -627,12 +635,15 @@ export default function App() {
           </div>
           {/* The commands for the selected rows float over the bottom of the table. */}
           {selectedIds.length > 0 && (
+            // Centred on the table, not on the window, when the details take the right side, and
+            // never wider than the table.
             <div
-              className={cn(barTone, "fixed bottom-16 left-1/2 z-40 h-11 -translate-x-1/2 rounded-lg shadow-xl")}
-              // Centred on the table, not on the window, when the details take the right side.
-              style={detailsOpen ? { left: "calc(50% - 200px)" } : undefined}
+              className="pointer-events-none fixed bottom-16 left-0 z-40 flex justify-center px-4"
+              style={{ right: detailsOpen ? 400 : 0 }}
             >
-              {barBody}
+              <div className={cn(barTone, "pointer-events-auto h-11 max-w-full overflow-x-auto rounded-lg shadow-xl")}>
+                {barBody}
+              </div>
             </div>
           )}
 
