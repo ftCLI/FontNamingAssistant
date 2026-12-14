@@ -12,10 +12,25 @@
   from fontTools.ttLib import TTFont
   from fontTools.varLib import instancer
 
-  font = instancer.instantiateVariableFont(TTFont("MonaSansVF[wdth,wght,opsz,ital].woff2"), {"wdth": 100, "ital": 0})
+  font = instancer.instantiateVariableFont(
+      TTFont("MonaSansVF[wdth,wght,opsz,ital].woff2"), {"wdth": 100, "ital": 0}
+  )
   options = subset.Options(layout_features=["*"], name_IDs=["*"], notdef_outline=True, flavor="woff2")
   subsetter = subset.Subsetter(options)
-  subsetter.populate(unicodes=[*range(0x20, 0x250), *range(0x2000, 0x2070), 0x20AC, 0x2122, 0x2190, 0x2191, 0x2192, 0x2193, 0x2212, 0x2215])
+  subsetter.populate(
+      unicodes=[
+          *range(0x20, 0x250),
+          *range(0x2000, 0x2070),
+          0x20AC,
+          0x2122,
+          0x2190,
+          0x2191,
+          0x2192,
+          0x2193,
+          0x2212,
+          0x2215,
+      ]
+  )
   subsetter.subset(font)
   font.flavor = "woff2"
   font.save("mona-sans-vf.woff2")
