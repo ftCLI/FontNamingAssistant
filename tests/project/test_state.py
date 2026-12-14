@@ -5,6 +5,7 @@ from foundrytools_cli.lib.assistant.naming import NamingOptions
 from foundrytools_cli.lib.assistant.session import AssistantProject
 
 from font_naming_assistant.project.state import (
+    NamesCache,
     PreviewLine,
     Source,
     current_values,
@@ -112,3 +113,25 @@ def test_names_after_commit_removes_redundant_names(fonts_folder: Path) -> None:
             assert name_id not in after
     kept = names_after_commit(name_set, current, NamingOptions(exclude_name_ids={21, 22}))
     assert kept[21] == "W"
+
+
+def test_a_font_changes_when_only_the_postscript_name_changes(fonts_folder: Path) -> None:
+    # SourceSans3-It keeps its full name ("Source Sans 3 Italic") but its PostScript name
+    # becomes SourceSans3-Italic.
+    state = open_project(fonts_folder)
+    row = next(r for r in state.rows if r.file_name == "SourceSans3-It.otf")
+    names = NamesCache().names(state, row)
+    assert names.current == names.new
+    assert names.changed
+    assert any("(ID 6)" in change for change in names.changes)
+
+
+def test_class_and_flag_changes_are_listed(fonts_folder: Path) -> None:
+    state = open_project(fonts_folder)
+    row = next(r for r in state.rows if r.file_name == "IBMPlexSans-Bold.ttf")
+    cache = NamesCache()
+    assert not any(c.startswith("usWidthClass") for c in cache.names(state, row).changes)
+    row.us_width_class = 4
+    names = cache.names(state, row)
+    assert names.changed
+    assert "usWidthClass: 5 → 4" in names.changes

@@ -913,7 +913,7 @@ function ChoiceItems(props: {
 function NameCell({ row: r }: { row: FontRow }) {
   const tip = [
     r.collision ? "Collides with another checked font." : "",
-    ...(r.changes.length ? r.changes : ["Writing changes no name."]),
+    ...(r.changes.length ? r.changes : ["Writing changes nothing."]),
     ...r.warnings.map((w) => `⚠ ${w}`),
     r.ps && `PostScript name: ${r.ps}`,
   ]
@@ -921,13 +921,19 @@ function NameCell({ row: r }: { row: FontRow }) {
     .join("\n")
   return (
     <div className={cn("flex min-w-0 items-center gap-2 pr-4 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
-      {r.changed && (
+      {r.changed && r.old !== r.new && (
         <>
           <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
           <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
         </>
       )}
       <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
+      {/* The full name stays, other names, classes or flags change: listed in the tooltip. */}
+      {r.changed && r.old === r.new && (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {r.changes.length} other change{r.changes.length === 1 ? "" : "s"}
+        </span>
+      )}
       {r.collision && <Badge variant="destructive">collision</Badge>}
       {!r.checked && <Badge variant="outline">skipped</Badge>}
       {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-amber-600" />}
