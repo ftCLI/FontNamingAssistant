@@ -6,6 +6,10 @@ All the font logic lives in [`foundrytools-cli`](https://pypi.org/project/foundr
 
 **Status:** early development. Nothing has been released yet.
 
+## Manual
+
+How to use the app, button by button: [docs/manual.md](docs/manual.md).
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
