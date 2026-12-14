@@ -119,7 +119,7 @@ One row per font. The columns:
 
 | Column | What it shows |
 | --- | --- |
-| Check box | Selects the row (see *Selecting fonts* below). It does not decide what is written. |
+| Check box | Selects the row (see *Selecting fonts* below). On its own it does not decide what is written (see section 12). |
 | **File** | The font file, relative to the folder. Grey when the font is skipped. |
 | **Family** | Only when the table is not grouped by family (see below). |
 | **Width**, **Weight** | The class and its long word, with the short word in brackets: `700 · Bold (Bd)`. |
@@ -153,7 +153,7 @@ The commands that act on "all the fonts" act on the fonts **shown**: the check b
 - The check box in the column header selects all the fonts shown, or deselects them.
 - **Ctrl+A** (**Cmd+A** on macOS) selects all the fonts shown; **Escape** clears the selection.
 
-Selected rows have a blue mark on the left. The selection only says which fonts the next command acts on: it is not saved, and it does not decide which fonts are written.
+Selected rows have a blue mark on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only selected fonts** when writing (section 12).
 
 ### Changing the values
 
@@ -186,7 +186,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 **Write again** puts them back. The mark is saved in the project (it is the `selected` value of `fonts_data.json`, the same one `ftcli assistant` uses).
 
-Use it for fonts that are already fine, that belong to another family, or to write a family in parts.
+Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only selected fonts** instead (section 12).
 
 ### What "changed" means
 
@@ -498,7 +498,9 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 - **Overwrite the fonts**: the fonts are changed in place.
 - **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
 
-Press **Write**. The project is saved first. Then every font that is not skipped is written:
+- **Write only selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Next to it, how many of the selected fonts change (*3 of the 5 selected fonts change*); the title of the dialog counts them too. Selected fonts marked **Don't write** are still left out.
+
+Press **Write**. The project is saved first. Then every font that is not skipped (and, with **Write only selected fonts**, is selected) is written:
 
 - the names of the Name IDs section (section 11);
 - the style flags: bold and italic in `OS/2.fsSelection` and `head.macStyle`, the regular bit, and, in `OS/2` version 4 and later, the oblique and WWS bits;
