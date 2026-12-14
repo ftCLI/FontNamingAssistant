@@ -234,6 +234,16 @@ class RowNames:
         return bool(self.changes) or self.current != self.new
 
 
+def _cff_names(file: Path) -> tuple[str, str]:
+    """The CFF FontName and FullName of a font ("" for TrueType fonts)."""
+    with TTFont(file, lazy=True, fontNumber=0) as font:
+        if "CFF " not in font:
+            return "", ""
+        cff = font["CFF "].cff
+        top = cff.topDictIndex[0]
+        return str(cff.fontNames[0]), str(getattr(top, "FullName", "") or "")
+
+
 class NamesCache:
     """
     The names of the rows after writing, built without reading the fonts again: the values the
@@ -252,16 +262,10 @@ class NamesCache:
         """The CFF FontName and FullName of the row's font ("" for TrueType fonts)."""
         file = state.project.font_file(row)
         if file not in self._cff:
-            names = ("", "")
             try:
-                with TTFont(file, lazy=True, fontNumber=0) as font:
-                    if "CFF " in font:
-                        cff = font["CFF "].cff
-                        top = cff.topDictIndex[0]
-                        names = (str(cff.fontNames[0]), str(getattr(top, "FullName", "") or ""))
+                self._cff[file] = _cff_names(file)
             except Exception:  # noqa: BLE001 - a missing or broken font has no CFF names
-                pass
-            self._cff[file] = names
+                self._cff[file] = ("", "")
         return self._cff[file]
 
     def _font(self, file: Path) -> tuple[FontInfo, dict[int, str], dict[str, str]]:
