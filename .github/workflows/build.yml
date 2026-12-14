@@ -2,7 +2,7 @@ name: Build
 
 # The app as a program to download: a folder with the .exe (Windows) and an .app (macOS),
 # zipped as workflow artifacts. A v* tag also creates a DRAFT GitHub release with the zips, the
-# wheel and the notes of that version from CHANGELOG.md. Nothing is published to PyPI.
+# wheel, the PDF manual and the notes of that version from CHANGELOG.md. Nothing is published to PyPI.
 
 on:
   push:
@@ -113,6 +113,8 @@ jobs:
           pattern: FontNamingAssistant-*
           path: assets
           merge-multiple: true
+      - name: The PDF manual
+        run: cp docs/FontNamingAssistant-manual.pdf "assets/FontNamingAssistant-${{ steps.version.outputs.version }}-manual.pdf"
       - name: Notes from CHANGELOG.md
         run: |
           awk -v v="## ${{ steps.version.outputs.version }}" '

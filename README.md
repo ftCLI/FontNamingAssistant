@@ -8,7 +8,7 @@ All the font logic lives in [`foundrytools-cli`](https://pypi.org/project/foundr
 
 ## Manual
 
-How to use the app, button by button: [docs/manual.md](docs/manual.md).
+How to use the app, button by button: [docs/manual.md](docs/manual.md), also as a PDF with screenshots: [docs/FontNamingAssistant-manual.pdf](docs/FontNamingAssistant-manual.pdf) (attached to each release too).
 
 ## License
 
@@ -36,7 +36,7 @@ On Windows the window uses WebView2 (part of Windows 10 and 11); on macOS, WebKi
 
 ## Builds
 
-The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon and Intel), on every push and pull request: open the run on GitHub and download the zip from its artifacts. Pushing a `v*` tag (for example `v0.1.0`, matching the version in `pyproject.toml`) also creates a **draft** GitHub release with the three zips, the wheel and the notes of that version from [CHANGELOG.md](CHANGELOG.md); check it and press Publish. Nothing is published to PyPI. The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
+The **Build** workflow makes the app as a program to download, for Windows (x64) and macOS (Apple silicon and Intel), on every push and pull request: open the run on GitHub and download the zip from its artifacts. Pushing a `v*` tag (for example `v0.1.0`, matching the version in `pyproject.toml`) also creates a **draft** GitHub release with the three zips, the wheel, the PDF manual and the notes of that version from [CHANGELOG.md](CHANGELOG.md); check it and press Publish. Nothing is published to PyPI. The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper warn the first time (on macOS, right-click the app and choose Open).
 
 To build locally (needs Node for the interface):
 
