@@ -1,8 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, when they are the font's own width, weight, slope or optical size, or a styles mapping word that the PostScript name confirms. Words not in the styles mapping ("Hairline", "Compressed") are proposed for the mapping when the fonts that have them differ from the rest of the family in one class only. Nothing changes until applied.
+- User manual: new section *Clean family names* in [docs/manual.md](docs/manual.md).
 
 ## 0.1.0
 
