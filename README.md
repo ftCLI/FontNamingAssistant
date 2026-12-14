@@ -44,4 +44,6 @@ uv run pyinstaller packaging/font_naming_assistant.spec    # dist/Font Naming As
 
 The spec leaves out modules of `foundrytools-cli` and `fontTools` that the app never imports (lxml, brotli, zopfli, pyclipper, unicodedata2): about 10 MB less. `afdko` and `ttfautohint` are not imported by the app, so PyInstaller does not collect them. Before the app, CI builds `packaging/smoke.py` with the same spec (`FNA_BUNDLE_SMOKE=1`) and runs it on the test fonts, so a module that is still needed fails the build.
 
+The app icon is in `packaging/icon/`: SVG sources (a macOS version on the Dock grid and a full-bleed Windows version, each with a simplified drawing for 16-32 px), their PNG renders, and `app.ico` / `app.icns`, rebuilt from the PNGs by `python packaging/icon/build_icons.py`. The letters are IBM Plex Sans outlines (SIL Open Font License).
+
 The package layout and its rules are in [docs/architecture.md](docs/architecture.md).
