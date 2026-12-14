@@ -29,6 +29,7 @@ import { OptionsPage } from "@/pages/OptionsPage"
 import { StylesPage } from "@/pages/StylesPage"
 import { WriteDialog } from "@/pages/WriteDialog"
 import { DetailsPanel } from "@/pages/DetailsPanel"
+import { FamilyNamesBanner, FamilyNamesDialog } from "@/pages/FamilyNamesDialog"
 import { cn } from "@/lib/utils"
 import appIcon from "@/assets/app-icon.svg"
 import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
@@ -131,6 +132,7 @@ export default function App() {
   const [familyIds, setFamilyIds] = useState<number[] | null>(null)
   const [rebuildOpen, setRebuildOpen] = useState(false)
   const [writeOpen, setWriteOpen] = useState(false)
+  const [familyNamesOpen, setFamilyNamesOpen] = useState(false)
   const [page, setPage] = useState<Page>("fonts")
   const [grouped, setGrouped] = useState(() => localStorage.getItem("fna.grouped") !== "0")
   useEffect(() => localStorage.setItem("fna.grouped", grouped ? "1" : "0"), [grouped])
@@ -561,6 +563,11 @@ export default function App() {
       {page === "options" && <OptionsPage snap={snap} onSet={setOptions} />}
       {page === "fonts" && (
         <>
+          <FamilyNamesBanner
+            hints={snap.family_names}
+            onReview={() => setFamilyNamesOpen(true)}
+            onDismiss={() => run(() => api.dismissFamilyNames(true))}
+          />
           <div className="flex h-12 shrink-0 items-center gap-2 px-4">
             <div className="relative w-full min-w-40 max-w-md">
               <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -784,6 +791,16 @@ export default function App() {
         count={familyIds?.length ?? 0}
         initial={familyRows.length && familyRows.every((r) => r.family === familyRows[0].family) ? familyRows[0].family : ""}
         onApply={(v) => familyIds && edit(familyIds, "family", v)}
+      />
+      <FamilyNamesDialog
+        open={familyNamesOpen}
+        onOpenChange={setFamilyNamesOpen}
+        hints={snap.family_names}
+        onDone={(s, text) => {
+          setSnap(s)
+          setMessage({ text })
+        }}
+        onError={showError}
       />
       <WriteDialog
         open={writeOpen}

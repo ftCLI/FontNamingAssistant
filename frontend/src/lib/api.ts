@@ -60,6 +60,31 @@ export type Details = {
   sections?: { title: string; note: string; compact: boolean; lines: DetailLine[] }[]
   warnings?: string[]
 }
+export type FamilySuggestion = {
+  key: string
+  old: string
+  new: string
+  rows: number[]
+  reasons: string[]
+  example: { file: string; before: string; after: string }
+}
+export type FamilyProposal = {
+  key: string
+  word: string
+  kind: "weight" | "width"
+  value: number
+  /** The long word the class has now; empty when it has none. */
+  replaces: string
+  families: string[]
+  rows: number[]
+}
+/** Style words already in the family names (experimental): suggestions, never applied by themselves. */
+export type FamilyNames = {
+  dismissed: boolean
+  suggestions: FamilySuggestion[]
+  proposals: FamilyProposal[]
+  kept: string[]
+}
 export type Snapshot = {
   folder: string
   source: string
@@ -70,6 +95,7 @@ export type Snapshot = {
   rows: FontRow[]
   collisions: string[]
   errors: string[]
+  family_names: FamilyNames
   uses_optical: boolean
   choices: Record<Field | "recalc", Choice[]>
   mapping: Record<MappingKind, MappingEntry[]>
@@ -131,6 +157,9 @@ export const api = {
   resetMapping: (kind: MappingKind) => call<Snapshot>("reset_mapping", kind),
   setOptions: (options: Options) => call<Snapshot>("set_options", options),
   resetOptions: () => call<Snapshot>("reset_options"),
+  applyFamilyNames: (keys: string[]) => call<Snapshot>("apply_family_names", keys),
+  acceptFamilyProposal: (key: string) => call<Snapshot>("accept_family_proposal", key),
+  dismissFamilyNames: (value: boolean) => call<Snapshot>("dismiss_family_names", value),
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
   /** Without ids, every checked font that changes; with ids, only those among them. */
   write: (outputDir: string | null, ids: number[] | null = null) =>

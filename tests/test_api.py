@@ -332,3 +332,42 @@ def test_autosave_failure_is_shown(fonts_folder: Path, monkeypatch: pytest.Monke
     snap = api.edit([0], "family", "In memory")
     assert snap["rows"][0]["family"] == "In memory"
     assert "read-only folder" in snap["save_error"]
+
+
+def test_family_names_suggestions(tmp_path: Path) -> None:
+    from fontTools.ttLib import TTFont
+
+    folder = tmp_path / "fonts"
+    folder.mkdir()
+    for weight, word in ((400, ""), (800, "ExtraBold")):
+        font = TTFont(Path(__file__).parent / "fixtures" / "fonts" / "IBMPlexSans-Bold.ttf")
+        name = font["name"]
+        for record in [r for r in name.names if r.nameID in (16, 17)]:
+            name.removeNames(nameID=record.nameID)
+        family = f"Test Sans {word}".strip()
+        style = word or "Regular"
+        name.setName(family, 1, 3, 1, 0x409)
+        name.setName("Regular", 2, 3, 1, 0x409)
+        name.setName(f"TestSans-{style}", 6, 3, 1, 0x409)
+        font["OS/2"].usWeightClass = weight
+        font.save(folder / f"TestSans-{style}.ttf")
+    api = Api(str(folder))
+    snap = api.initial()
+    assert snap is not None
+    hints = snap["family_names"]
+    assert hints["dismissed"] is False
+    assert [(s["old"], s["new"]) for s in hints["suggestions"]] == [
+        ("Test Sans ExtraBold", "Test Sans")
+    ]
+    assert hints["suggestions"][0]["example"]["before"] == "Test Sans ExtraBold ExtraBold"
+    assert hints["suggestions"][0]["example"]["after"] == "Test Sans ExtraBold"
+    assert api.dismiss_family_names()["family_names"]["dismissed"] is True
+    snap = api.apply_family_names([hints["suggestions"][0]["key"]])
+    assert {r["family"] for r in snap["rows"]} == {"Test Sans"}
+    assert snap["family_names"]["suggestions"] == []
+
+
+def test_no_family_names_suggestions_on_the_fixtures(fonts_folder: Path) -> None:
+    snap = Api(str(fonts_folder)).initial()
+    assert snap is not None
+    assert snap["family_names"]["suggestions"] == snap["family_names"]["proposals"] == []
