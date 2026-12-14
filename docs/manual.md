@@ -43,10 +43,10 @@ The builds are not signed, so the system warns the first time:
 
 ### The Python package
 
-The app is also a Python package, `font-naming-assistant`, which needs **Python 3.12 or later**:
+The app is also a Python package, `font-naming-assistant`, which needs **Python 3.12 or later**. It is not on PyPI yet: install the wheel (`.whl`) attached to the release on GitHub:
 
 ```sh
-pip install font-naming-assistant
+pip install font_naming_assistant-0.1.0-py3-none-any.whl
 font-naming-assistant
 ```
 
