@@ -586,10 +586,6 @@ export default function App() {
               Group by family
             </Button>
             <div className="flex-1" />
-            <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-              {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
-              {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
-            </span>
             {/* The selected fonts, or every font shown when none is selected. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -738,6 +734,10 @@ export default function App() {
       )}
 
       <footer className={cn("flex items-center gap-4 px-4 py-2.5", page !== "fonts" && "border-t")}>
+        <span className="text-muted-foreground">
+          {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
+          {page === "fonts" && visible.length !== snap.rows.length && ` · ${visible.length} shown`}
+        </span>
         {snap.collisions.length ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
