@@ -72,7 +72,6 @@ def _run_window(api: Api) -> int:
         width=1280,
         height=820,
         min_size=(900, 560),
-        maximized=True,
     )
     if window is None:
         return 1
