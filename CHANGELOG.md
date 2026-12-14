@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, when they are the font's own width, weight, slope or optical size, or a styles mapping word that the PostScript name confirms. Words not in the styles mapping ("Hairline", "Compressed") are proposed for the mapping when the fonts that have them differ from the rest of the family in one class only. Nothing changes until applied.
+
 ## 0.1.0
 
 First release of Font Naming Assistant, a desktop app for the `ftcli assistant` workflow, built on `foundrytools-cli` 3.4.1 or later. Downloads for Windows (x64) and macOS (Apple silicon and Intel), plus a Python wheel; not published on PyPI. The builds are not code-signed: on Windows click **More info → Run anyway** in SmartScreen, on macOS right-click the app and choose **Open** the first time.

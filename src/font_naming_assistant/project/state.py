@@ -257,6 +257,10 @@ class NamesCache:
             self._fonts[file] = (info, names, other)
         return self._fonts[file]
 
+    def current_name(self, state: ProjectState, row: FontRow, name_id: int) -> str:
+        """A name of the row's font as it is now ("" when the font has none or cannot be read)."""
+        return self._font(state.project.font_file(row))[1].get(name_id, "")
+
     def names(self, state: ProjectState, row: FontRow) -> RowNames:
         info, current, other = self._font(state.project.font_file(row))
         try:

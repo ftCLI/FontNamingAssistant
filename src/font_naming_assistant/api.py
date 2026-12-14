@@ -6,6 +6,7 @@ mode) and returns plain JSON data.
 The page never keeps a state of its own: after each change it gets a new :meth:`Api.snapshot`.
 """
 
+import copy
 import threading
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -23,7 +24,7 @@ from foundrytools_cli.lib.assistant.session import options_from_dict, options_to
 from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping, StyleWords
 from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 
-from font_naming_assistant.project import edits
+from font_naming_assistant.project import edits, family_names
 from font_naming_assistant.project.apply import CollisionError, apply_rows
 from font_naming_assistant.project.details import font_details
 from font_naming_assistant.project.state import (
@@ -119,6 +120,8 @@ class Api:
         #: The project files as they were when the folder was opened (None: missing).
         self._opened_files: dict[Path, bytes | None] = {}
         self._opened: tuple[str, bool] | None = None
+        #: Whether the family names suggestions were dismissed for the open folder.
+        self._family_dismissed = False
         self._lock = threading.Lock()
         #: Shows the native folder dialog (the app window only). Private names are not
         #: exposed to the page.
@@ -148,6 +151,7 @@ class Api:
         self._names.clear()
         self._saved_since_open = False
         self._save_error = ""
+        self._family_dismissed = False
         self._opened = (folder, recursive)
         self._opened_files = {
             file: file.read_bytes() if file.is_file() else None
@@ -215,6 +219,7 @@ class Api:
             ],
             "collisions": state.project.find_collisions(state.rows, state.options),
             "errors": list(state.errors),
+            "family_names": self._family_names(state, names),
             "uses_optical": any(row.optical or row.opt for row in state.rows),
             "mapping": mapping_to_json(mapping),
             "options": options_to_dict(state.options),
@@ -260,6 +265,84 @@ class Api:
             "warnings": names.warnings,
             "collision": collision,
         }
+
+    # Style words in the family names (experimental) ------------------------------------------
+
+    def _family_analysis(self, state: ProjectState) -> family_names.Analysis:
+        postscript = [self._names.current_name(state, row, 6) for row in state.rows]
+        return family_names.analyze(state.rows, postscript, state.mapping)
+
+    def _family_names(self, state: ProjectState, names: list[RowNames]) -> Json:
+        analysis = self._family_analysis(state)
+        suggestions = []
+        for suggestion in analysis.suggestions:
+            first = suggestion.rows[0]
+            after = copy.deepcopy(state.rows[first])
+            family_names.apply_change(after, analysis.changes[first], state.mapping)
+            suggestions.append(
+                {
+                    "key": suggestion.key,
+                    "old": suggestion.old,
+                    "new": suggestion.new,
+                    "rows": suggestion.rows,
+                    "reasons": suggestion.reasons,
+                    "example": {
+                        "file": display_file_name(state.rows[first].file_name),
+                        "before": names[first].new,
+                        "after": self._names.names(state, after).new,
+                    },
+                }
+            )
+        return {
+            "dismissed": self._family_dismissed,
+            "suggestions": suggestions,
+            "proposals": [
+                {
+                    "key": p.key,
+                    "word": p.word,
+                    "kind": p.kind,
+                    "value": p.value,
+                    "replaces": p.replaces,
+                    "families": p.families,
+                    "rows": p.rows,
+                }
+                for p in analysis.proposals
+            ],
+            "kept": analysis.kept,
+        }
+
+    def apply_family_names(self, keys: list[str]) -> Json:
+        """Apply the family names suggestions with these keys (the others are left)."""
+        with self._lock:
+            state = self._require()
+            analysis = self._family_analysis(state)
+            chosen = set(keys)
+            for suggestion in analysis.suggestions:
+                if suggestion.key in chosen:
+                    for i in suggestion.rows:
+                        family_names.apply_change(state.rows[i], analysis.changes[i], state.mapping)
+            self._changed()
+            return self._snapshot()
+
+    def accept_family_proposal(self, key: str) -> Json:
+        """Put a proposed word in the styles mapping; the rows of its class get it."""
+        with self._lock:
+            state = self._require()
+            for proposal in self._family_analysis(state).proposals:
+                if proposal.key == key:
+                    family_names.accept_proposal(proposal, state.rows, state.mapping)
+                    break
+            else:
+                raise ValueError("This proposal no longer applies.")
+            self._changed()
+            return self._snapshot()
+
+    def dismiss_family_names(self, value: bool = True) -> Json:
+        """Hide (or show again) the family names suggestions until the folder is opened again."""
+        with self._lock:
+            self._require()
+            self._family_dismissed = bool(value)
+            return self._snapshot()
 
     # Edits -----------------------------------------------------------------------------------
 
