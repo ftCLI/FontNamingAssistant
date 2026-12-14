@@ -4,6 +4,7 @@ import { api, isBrowserMode, type Snapshot, type WriteReport } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 
 const joinPath = (folder: string, name: string) => folder.replace(/[\\/]+$/, "") + (folder.includes("\\") ? "\\" : "/") + name
@@ -14,10 +15,16 @@ export function WriteDialog(props: {
   onOpenChange: (open: boolean) => void
   snap: Snapshot
   count: number
+  /** The selected rows, and how many of them would be written (checked and changed). */
+  selectedIds: number[]
+  selectedCount: number
   onWritten: (snapshot: Snapshot) => void
   onError: (message: string) => void
 }) {
   const [copies, setCopies] = useState(false)
+  const [onlySelected, setOnlySelected] = useState(false)
+  const selection = onlySelected && props.selectedIds.length > 0
+  const count = selection ? props.selectedCount : props.count
   const [folder, setFolder] = useState("")
   const [writing, setWriting] = useState(false)
   const [report, setReport] = useState<WriteReport | null>(null)
@@ -38,7 +45,7 @@ export function WriteDialog(props: {
   const write = async () => {
     setWriting(true)
     try {
-      const result = await api.write(copies ? folder.trim() : null)
+      const result = await api.write(copies ? folder.trim() : null, selection ? props.selectedIds : null)
       props.onWritten(result.snapshot)
       setReport(result.report)
     } catch (e) {
@@ -58,7 +65,7 @@ export function WriteDialog(props: {
           <>
             <DialogHeader>
               <DialogTitle>
-                Write {props.count} changed font{props.count === 1 ? "" : "s"}
+                Write {count} changed font{count === 1 ? "" : "s"}
               </DialogTitle>
               <DialogDescription>
                 The new names, style flags and classes are written to the fonts that change. Skipped fonts and fonts that
@@ -66,6 +73,16 @@ export function WriteDialog(props: {
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-3">
+              {props.selectedIds.length > 0 && (
+                <label className="flex items-center gap-2.5 border-b pb-3">
+                  <Checkbox checked={onlySelected} onCheckedChange={(v) => setOnlySelected(v === true)} />
+                  Write only selected fonts
+                  <span className="text-muted-foreground">
+                    {props.selectedCount} of the {props.selectedIds.length} selected font{props.selectedIds.length === 1 ? "" : "s"}{" "}
+                    {props.selectedCount === 1 ? "changes" : "change"}
+                  </span>
+                </label>
+              )}
               <label className="flex items-center gap-2.5">
                 <input type="radio" name="target" className="size-4 accent-primary" checked={!copies} onChange={() => setCopies(false)} />
                 Overwrite the fonts
@@ -89,7 +106,7 @@ export function WriteDialog(props: {
                   Cancel
                 </Button>
               </DialogClose>
-              <Button onClick={write} disabled={writing || (copies && !folder.trim())}>
+              <Button onClick={write} disabled={writing || !count || (copies && !folder.trim())}>
                 {writing ? "Writing…" : "Write"}
               </Button>
             </DialogFooter>

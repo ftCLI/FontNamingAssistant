@@ -199,6 +199,22 @@ def test_write(fonts_folder: Path, tmp_path: Path) -> None:
     assert api.write()["report"]["unchanged"] == 2
 
 
+def test_write_only_selected(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([0, 1, 2], "family", "Written")
+    api.set_checked([1], False)
+    # Rows 1 (skipped) and 2 are selected: only row 2 is written.
+    report = api.write(None, [1, 2])["report"]
+    assert [f["file"] for f in report["fonts"]] == ["SourceSans3-Regular.otf"]
+    assert report["written"] == 1
+    snap = api.snapshot()
+    assert snap is not None
+    assert [r["checked"] for r in snap["rows"]] == [True, False, True]
+    # The others are written later.
+    assert api.write()["report"]["written"] == 1
+
+
 def test_write_refuses_collisions(fonts_folder: Path) -> None:
     api = Api(str(fonts_folder))
     api.initial()
