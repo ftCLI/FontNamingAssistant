@@ -125,9 +125,9 @@ One row per font. The columns:
 | **Width**, **Weight** | The class and its long word, with the short word in brackets: `700 · Bold (Bd)`. |
 | **Slope** | Italic, Oblique, or empty for upright. |
 | **Optical size** | Only when at least one font has an optical size. |
-| **Full name · now → after writing** | The full name (nameID 4) the font has now, struck through, and the one it will have after writing, in bold. A font whose full name does not change shows only its name, in grey. |
+| **Full name · now → after writing** | The full name (nameID 4) the font has now, struck through, and the one it will have after writing, in bold. When the full name stays the same but something else changes, the name is in semibold followed by **N other changes**. A font that writing does not change shows only its name, in grey. |
 
-Hover the last column for a summary: every name that writing changes (`label (ID): now → after`), the warnings, and the PostScript name it will get. Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
+Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the PostScript name it will get. Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
 
 Click a column header to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name.
 
@@ -190,7 +190,7 @@ Use it for fonts that are already fine, that belong to another family, or to wri
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of its names, style flags or classes differs from what it has now. This is what the footer counts (**N changed to write**, among the fonts not skipped) and what **Only changed** shows. The full name column marks in bold the fonts whose full name changes; hover it to see every change.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N changed to write**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -496,7 +496,7 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 **Write N changed fonts…** (footer) opens the write dialog. It is disabled while there are name collisions, or when no font is to be written.
 
 - **Overwrite the fonts**: the fonts are changed in place.
-- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. With a folder opened with its subfolders, the copies keep the subfolders. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
+- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
 
 Press **Write**. The project is saved first. Then every font that is not skipped is written:
 
