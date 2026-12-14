@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
+import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RefreshCw, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
 import {
   api,
   ready,
@@ -54,7 +54,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 
 // TanStack Table: sorting and the text filter. Ties sort by file name.
@@ -460,8 +467,16 @@ export default function App() {
         {selSkipped ? "Write again" : "Don't write"}
       </Button>
       <div className="flex-1" />
-      <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => setSelected(new Set())}>
-        <X /> Clear selection
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        onClick={() => setSelected(new Set())}
+        title="Clear selection"
+        aria-label="Clear selection"
+      >
+        <X />
+        {!detailsOpen && " Clear selection"}
       </Button>
     </>
   )
@@ -474,7 +489,7 @@ export default function App() {
           {(
             [
               ["fonts", "Fonts", snap.rows.length],
-              ["styles", "Styles mapping", null],
+              ["styles", "Styles", null],
               ["options", "Naming options", null],
             ] as const
           ).map(([id, title, count]) => (
@@ -571,10 +586,32 @@ export default function App() {
               Group by family
             </Button>
             <div className="flex-1" />
-            <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
-              {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
-              {visible.length !== snap.rows.length && ` · ${visible.length} shown`}
-            </span>
+            {/* The selected fonts, or every font shown when none is selected. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="sm" disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
+                  <RefreshCw /> Recalculate from <ChevronDown className="text-muted-foreground" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                  {selectedIds.length
+                    ? `${selectedIds.length} selected font${selectedIds.length === 1 ? "" : "s"}`
+                    : visible.length === snap.rows.length
+                      ? `All ${visible.length} fonts`
+                      : `The ${visible.length} fonts shown`}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {snap.choices.recalc.map(([v, l]) => (
+                  <DropdownMenuItem
+                    key={v}
+                    onSelect={() => recalc(selectedIds.length ? selectedIds : visible.map((r) => r.id), Number(v))}
+                  >
+                    {l}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button
               variant="outline"
               size="sm"
@@ -594,12 +631,15 @@ export default function App() {
           </div>
           {/* The commands for the selected rows float over the bottom of the table. */}
           {selectedIds.length > 0 && (
+            // Centred on the table, not on the window, when the details take the right side, and
+            // never wider than the table.
             <div
-              className={cn(barTone, "fixed bottom-16 left-1/2 z-40 h-11 -translate-x-1/2 rounded-lg shadow-xl")}
-              // Centred on the table, not on the window, when the details take the right side.
-              style={detailsOpen ? { left: "calc(50% - 200px)" } : undefined}
+              className="pointer-events-none fixed bottom-16 left-0 z-40 flex justify-center px-4"
+              style={{ right: detailsOpen ? 400 : 0 }}
             >
-              {barBody}
+              <div className={cn(barTone, "pointer-events-auto h-11 max-w-full overflow-x-auto rounded-lg shadow-xl")}>
+                {barBody}
+              </div>
             </div>
           )}
 
@@ -694,6 +734,10 @@ export default function App() {
       )}
 
       <footer className={cn("flex items-center gap-4 px-4 py-2.5", page !== "fonts" && "border-t")}>
+        <span className="text-muted-foreground">
+          {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
+          {page === "fonts" && visible.length !== snap.rows.length && ` · ${visible.length} shown`}
+        </span>
         {snap.collisions.length ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -869,7 +913,7 @@ function ChoiceItems(props: {
 function NameCell({ row: r }: { row: FontRow }) {
   const tip = [
     r.collision ? "Collides with another checked font." : "",
-    ...(r.changes.length ? r.changes : ["Writing changes no name."]),
+    ...(r.changes.length ? r.changes : ["Writing changes nothing."]),
     ...r.warnings.map((w) => `⚠ ${w}`),
     r.ps && `PostScript name: ${r.ps}`,
   ]
@@ -877,13 +921,19 @@ function NameCell({ row: r }: { row: FontRow }) {
     .join("\n")
   return (
     <div className={cn("flex min-w-0 items-center gap-2 pr-4 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
-      {r.changed && (
+      {r.changed && r.old !== r.new && (
         <>
           <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
           <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
         </>
       )}
       <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
+      {/* The full name stays, other names, classes or flags change: listed in the tooltip. */}
+      {r.changed && r.old === r.new && (
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {r.changes.length} other change{r.changes.length === 1 ? "" : "s"}
+        </span>
+      )}
       {r.collision && <Badge variant="destructive">collision</Badge>}
       {!r.checked && <Badge variant="outline">skipped</Badge>}
       {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-amber-600" />}

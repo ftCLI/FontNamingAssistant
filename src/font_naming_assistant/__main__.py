@@ -72,6 +72,9 @@ def _run_window(api: Api) -> int:
         width=1280,
         height=820,
         min_size=(900, 560),
+        # Maximized, not full screen: the title bar and the taskbar or Dock stay. The size above
+        # is the one the window takes when it is restored.
+        maximized=True,
     )
     if window is None:
         return 1
