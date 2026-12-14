@@ -242,9 +242,27 @@ class NamesCache:
 
     def __init__(self) -> None:
         self._fonts: dict[Path, tuple[FontInfo, dict[int, str], dict[str, str]]] = {}
+        self._cff: dict[Path, tuple[str, str]] = {}
 
     def clear(self) -> None:
         self._fonts.clear()
+        self._cff.clear()
+
+    def cff_names(self, state: ProjectState, row: FontRow) -> tuple[str, str]:
+        """The CFF FontName and FullName of the row's font ("" for TrueType fonts)."""
+        file = state.project.font_file(row)
+        if file not in self._cff:
+            names = ("", "")
+            try:
+                with TTFont(file, lazy=True, fontNumber=0) as font:
+                    if "CFF " in font:
+                        cff = font["CFF "].cff
+                        top = cff.topDictIndex[0]
+                        names = (str(cff.fontNames[0]), str(getattr(top, "FullName", "") or ""))
+            except Exception:  # noqa: BLE001 - a missing or broken font has no CFF names
+                pass
+            self._cff[file] = names
+        return self._cff[file]
 
     def _font(self, file: Path) -> tuple[FontInfo, dict[int, str], dict[str, str]]:
         if file not in self._fonts:

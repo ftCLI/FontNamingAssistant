@@ -269,8 +269,15 @@ class Api:
     # Style words in the family names (experimental) ------------------------------------------
 
     def _family_analysis(self, state: ProjectState) -> family_names.Analysis:
-        postscript = [self._names.current_name(state, row, 6) for row in state.rows]
-        return family_names.analyze(state.rows, postscript, state.mapping)
+        names = [
+            family_names.FontNames(
+                self._names.current_name(state, row, 6),
+                self._names.current_name(state, row, 4),
+                *self._names.cff_names(state, row),
+            )
+            for row in state.rows
+        ]
+        return family_names.analyze(state.rows, names, state.mapping)
 
     def _family_names(self, state: ProjectState, names: list[RowNames]) -> Json:
         analysis = self._family_analysis(state)

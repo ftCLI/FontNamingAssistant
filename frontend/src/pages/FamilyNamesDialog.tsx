@@ -95,8 +95,9 @@ export function FamilyNamesDialog(props: {
           <DialogTitle>Clean family names</DialogTitle>
           <DialogDescription>
             Fonts without a typographic family keep weights and widths in the family name, and the assistant adds them again
-            ("Barlow ExtraBold ExtraBold"). Only the words at the end of a family are suggested, when the font's classes or its
-            PostScript name confirm them. Nothing changes until you apply. Experimental.
+            ("Barlow ExtraBold ExtraBold"). Only the words at the end of a family are suggested, in full or abbreviated (Cond,
+            Smbd, XBd…), when the font's classes or its other names (PostScript, CFF, full name) confirm them. Nothing changes
+            until you apply. Experimental.
           </DialogDescription>
         </DialogHeader>
         <div className="grid max-h-[60vh] gap-4 overflow-auto">
