@@ -401,6 +401,8 @@ Slopes: It / Italic, Obl / Oblique. Optical sizes: Caption, Small, Text, Subhead
 
 **Changing the words does not change the rows.** The rows keep the words they were given. To apply the new words, set the values again in the table or the selection bar, or use **Recalculate from**.
 
+Only the elidable word (section 11) follows at once: rename *Normal* to *Standard* in the widths, and the Width option becomes *Standard*, and so do the rows that had *Normal*, so it is still left out of their names. **Reset** of the widths brings *Normal* back the same way.
+
 ## 11. The Naming options page
 
 The naming options decide how the names are built from the rows. They are saved in `ftCLI_files/assistant_options.json` when they differ from the defaults; `ftcli assistant commit` reads the same file.
@@ -420,7 +422,7 @@ The elidable words are left out of the names, as people say *Acme Sans Italic*, 
 | **Optical size** | Text | Left out of all the names: *Acme Sans Bold*, not *Acme Sans Text Bold*. |
 | **Keep it in the names** | off | Keeps that word in the names anyway: with it on for Width, *Acme Sans Normal Regular*. |
 
-The word is compared with the long word of each font, without regard to case. Each list offers the long words of the styles mapping.
+The word is compared with the long word of each font, without regard to case. Each list offers the long words of the styles mapping; when that word is renamed on the Styles mapping page, the option takes the new word.
 
 ### Linked styles
 
