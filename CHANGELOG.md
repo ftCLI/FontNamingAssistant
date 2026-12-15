@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Styles mapping:** renaming the elidable word (Regular, Normal, Text) left the Naming options on the old word, which was no longer in the lists, and after **Recalculate** the new word was no longer left out of the names. Now the option takes the new word, and the rows that had the old one get the new words at once, so the names don't change; **Reset defaults** brings the old word back the same way. The other words still reach the rows on Recalculate.
+
 ## 0.2.0
 
 - **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, when they are the font's own width, weight, slope or optical size, or a styles mapping word that the PostScript name confirms. Words not in the styles mapping ("Hairline", "Compressed") are proposed for the mapping when the fonts that have them differ from the rest of the family in one class only. Nothing changes until applied.
