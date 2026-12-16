@@ -152,7 +152,7 @@ function Report({ report }: { report: WriteReport }) {
               )}
               {f.error && <div className="text-xs text-destructive">{f.error}</div>}
               {f.warnings.map((w) => (
-                <div key={w} className="flex items-start gap-1 text-xs text-amber-700 dark:text-amber-500">
+                <div key={w} className="flex items-start gap-1 text-xs text-attention">
                   <TriangleAlert className="mt-px size-3 shrink-0" /> {w}
                 </div>
               ))}
