@@ -3,12 +3,14 @@
 ## Unreleased
 
 - **Styles mapping:** renaming the elidable word (Regular, Normal, Text) left the Naming options on the old word, which was no longer in the lists, and after **Recalculate** the new word was no longer left out of the names. Now the option takes the new word, and the rows that had the old one get the new words at once, so the names don't change; **Reset defaults** brings the old word back the same way. The other words still reach the rows on Recalculate.
-- **Look:** the theme switch is now a segmented control as on GitHub (a grey track, the chosen theme on a white tab), and the toggles that are on (**Only changed**, **Group by family**, **Details**) keep the usual border instead of a dark one, as GitHub's selected buttons do.
+- **Look:** the theme switch is now a segmented control as on GitHub (a grey track, the chosen theme on a white tab), and the **Details** toggle, when on, keeps the usual border instead of a dark one, as GitHub's selected buttons do.
 - **Look:** the colors now all come from GitHub's Primer. In the dark theme menus and dialogs have GitHub's darker background, and the hover, selection, toggle and selection bar colors match GitHub's. Warnings, errors and the success label use Primer's yellow, red and green.
 - **Look:** buttons as on GitHub: 32 px tall with 14 px text, a light shadow, a darker fill while pressed or while their menu is open, GitHub's colors when disabled (a pale green for **Write**), and a blue outline when focused from the keyboard.
 - **Look:** fields as on GitHub: checkboxes have a darker border, the radio buttons in the Write dialog look the same on every system, and text fields are 32 px tall with 14 px text, a blue border and outline when focused, and a grey fill when disabled.
 - **Look:** the **collision** and **skipped** labels as on GitHub: a colored border and text with no fill (red for **collision**, grey for **skipped**). The number of fonts beside the **Fonts** tab is in a grey pill, as GitHub's counters.
 - **Look:** dialogs and menus as on GitHub: a light grey veil behind dialogs instead of a dark one, a title bar with a line under it and an **X** to close, 16 px margins; menus with rounder corners, GitHub's shadow and 32 px items with 14 px text. The message after writing is dark grey, as GitHub's bars.
+- **Look:** the page tabs as on GitHub: dark text, the current page in semibold, a grey fill under the pointer and 14 px text.
+- **Look:** **Only changed** and **Group by family** are switches as on GitHub: grey when off, blue with the knob on the right when on, so you see at a glance which ones are on.
 
 ## 0.2.0
 
