@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils"
 import appIcon from "@/assets/app-icon.svg"
 import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
 import { Badge, Counter } from "@/components/ui/badge"
+import { ToggleSwitch } from "@/components/ui/toggle-switch"
 import { UnderlineNav, UnderlineNavItem } from "@/components/ui/underline-nav"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -565,18 +566,19 @@ export default function App() {
                 className="pl-8"
               />
             </div>
-            <Button variant={onlyChanged ? "selected" : "default"} onClick={() => setOnlyChanged((v) => !v)}>
+            <ToggleSwitch className="ml-2" checked={onlyChanged} onCheckedChange={setOnlyChanged}>
               Only changed
-            </Button>
-            <Button
-              variant={grouped ? "selected" : "default"}
-              onClick={() => {
-                setSortBy({ id: grouped ? "family" : "file", desc: false })
-                setGrouped(!grouped)
+            </ToggleSwitch>
+            <ToggleSwitch
+              className="ml-2"
+              checked={grouped}
+              onCheckedChange={(on) => {
+                setSortBy({ id: on ? "file" : "family", desc: false })
+                setGrouped(on)
               }}
             >
               Group by family
-            </Button>
+            </ToggleSwitch>
             <div className="flex-1" />
             {/* The selected fonts, or every font shown when none is selected. */}
             <DropdownMenu>
