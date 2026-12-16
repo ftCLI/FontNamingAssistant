@@ -48,11 +48,13 @@ import {
 } from "@/components/ui/context-menu"
 import {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
+  DialogMessage,
   DialogTitle,
 } from "@/components/ui/dialog"
 import {
@@ -597,7 +599,7 @@ export default function App() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                <DropdownMenuLabel>
                   {selectedIds.length
                     ? `${selectedIds.length} selected font${selectedIds.length === 1 ? "" : "s"}`
                     : visible.length === snap.rows.length
@@ -748,7 +750,7 @@ export default function App() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="max-w-xl">
               {snap.collisions.map((c) => (
-                <div key={c} className="px-2 py-1 text-xs select-text">
+                <div key={c} className="px-4 py-1 text-xs select-text">
                   {c}
                 </div>
               ))}
@@ -810,11 +812,13 @@ export default function App() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Revert the project?</DialogTitle>
-            <DialogDescription>
+          </DialogHeader>
+          <DialogBody>
+            <DialogMessage>
               The rows, the styles mapping and the naming options go back to how they were when the folder was opened, in
               ftCLI_files too. Fonts already written are not touched.
-            </DialogDescription>
-          </DialogHeader>
+            </DialogMessage>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
               <Button>Cancel</Button>
@@ -837,10 +841,12 @@ export default function App() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rebuild from the fonts?</DialogTitle>
-            <DialogDescription>
-              All the rows are read again from the fonts. The changes made to the rows are lost.
-            </DialogDescription>
           </DialogHeader>
+          <DialogBody>
+            <DialogMessage>
+              All the rows are read again from the fonts. The changes made to the rows are lost.
+            </DialogMessage>
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
               <Button>Cancel</Button>
@@ -864,7 +870,7 @@ export default function App() {
           role="status"
           className={cn(
             "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-lg",
-            message.error ? "bg-destructive text-white" : "bg-foreground text-background",
+            message.error ? "bg-danger-emphasis text-white" : "bg-bar text-white",
           )}
         >
           <span className="select-text">{message.text}</span>
@@ -971,7 +977,7 @@ function FamilyDialog(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <DialogContent>
         <form
-          className="grid gap-4"
+          className="flex min-h-0 flex-col"
           onSubmit={(e) => {
             e.preventDefault()
             if (value.trim()) props.onApply(value.trim())
@@ -982,7 +988,9 @@ function FamilyDialog(props: {
             <DialogTitle>Set family</DialogTitle>
             <DialogDescription>For {props.count === 1 ? "this font" : `the ${props.count} selected fonts`}.</DialogDescription>
           </DialogHeader>
-          <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
+          <DialogBody>
+            <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
+          </DialogBody>
           <DialogFooter>
             <DialogClose asChild>
               <Button type="button">

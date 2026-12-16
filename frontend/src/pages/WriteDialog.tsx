@@ -3,7 +3,7 @@ import { CircleCheck, CircleX, Minus, TriangleAlert } from "lucide-react"
 import { api, isBrowserMode, type Snapshot, type WriteReport } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Radio } from "@/components/ui/radio"
@@ -73,7 +73,7 @@ export function WriteDialog(props: {
                 would not change are left as they are. The project files are saved first.
               </DialogDescription>
             </DialogHeader>
-            <div className="grid gap-3">
+            <DialogBody className="grid gap-3">
               {props.selectedIds.length > 0 && (
                 <label className="flex items-center gap-2.5 border-b pb-3">
                   <Checkbox checked={onlySelected} onCheckedChange={(v) => setOnlySelected(v === true)} />
@@ -100,7 +100,7 @@ export function WriteDialog(props: {
                   </Button>
                 )}
               </div>
-            </div>
+            </DialogBody>
             <DialogFooter>
               <DialogClose asChild>
                 <Button disabled={writing}>
@@ -131,41 +131,43 @@ function Report({ report }: { report: WriteReport }) {
         <DialogTitle>{report.failed ? "Written, with errors" : "Done"}</DialogTitle>
         <DialogDescription>{parts.join(" · ")}</DialogDescription>
       </DialogHeader>
-      <div className="max-h-80 overflow-auto rounded-md border">
-        {report.fonts.map((f) => (
-          <div key={f.file + f.out_file} className="flex gap-2.5 border-b px-3 py-2 last:border-b-0">
-            {f.status === "saved" ? (
-              <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary" />
-            ) : f.status === "failed" ? (
-              <CircleX className="mt-0.5 size-4 shrink-0 text-destructive" />
-            ) : (
-              <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-            )}
-            <div className="min-w-0 flex-1 select-text">
-              <div className="flex items-baseline gap-2">
-                <span className="truncate">{f.file}</span>
-                <span className="text-xs text-muted-foreground">{f.status === "saved" ? "written" : f.status}</span>
-              </div>
-              {f.status === "saved" && f.out_file && (
-                <div className="truncate font-mono text-xs text-muted-foreground" title={f.out_file}>
-                  {f.out_file}
-                </div>
+      <DialogBody>
+        <div className="rounded-md border">
+          {report.fonts.map((f) => (
+            <div key={f.file + f.out_file} className="flex gap-2.5 border-b px-3 py-2 last:border-b-0">
+              {f.status === "saved" ? (
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-primary" />
+              ) : f.status === "failed" ? (
+                <CircleX className="mt-0.5 size-4 shrink-0 text-destructive" />
+              ) : (
+                <Minus className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               )}
-              {f.error && <div className="text-xs text-destructive">{f.error}</div>}
-              {f.warnings.map((w) => (
-                <div key={w} className="flex items-start gap-1 text-xs text-attention">
-                  <TriangleAlert className="mt-px size-3 shrink-0" /> {w}
+              <div className="min-w-0 flex-1 select-text">
+                <div className="flex items-baseline gap-2">
+                  <span className="truncate">{f.file}</span>
+                  <span className="text-xs text-muted-foreground">{f.status === "saved" ? "written" : f.status}</span>
                 </div>
-              ))}
+                {f.status === "saved" && f.out_file && (
+                  <div className="truncate font-mono text-xs text-muted-foreground" title={f.out_file}>
+                    {f.out_file}
+                  </div>
+                )}
+                {f.error && <div className="text-xs text-destructive">{f.error}</div>}
+                {f.warnings.map((w) => (
+                  <div key={w} className="flex items-start gap-1 text-xs text-attention">
+                    <TriangleAlert className="mt-px size-3 shrink-0" /> {w}
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-        {report.missing.map((m) => (
-          <div key={m} className="flex gap-2.5 border-b px-3 py-2 text-muted-foreground last:border-b-0">
-            <CircleX className="mt-0.5 size-4 shrink-0" /> {m}: file not found
-          </div>
-        ))}
-      </div>
+          ))}
+          {report.missing.map((m) => (
+            <div key={m} className="flex gap-2.5 border-b px-3 py-2 text-muted-foreground last:border-b-0">
+              <CircleX className="mt-0.5 size-4 shrink-0" /> {m}: file not found
+            </div>
+          ))}
+        </div>
+      </DialogBody>
       <DialogFooter>
         <DialogClose asChild>
           <Button>Close</Button>
