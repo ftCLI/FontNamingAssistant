@@ -11,6 +11,7 @@
 - **Look:** dialogs and menus as on GitHub: a light grey veil behind dialogs instead of a dark one, a title bar with a line under it and an **X** to close, 16 px margins; menus with rounder corners, GitHub's shadow and 32 px items with 14 px text. The message after writing is dark grey, as GitHub's bars.
 - **Look:** the page tabs as on GitHub: dark text, the current page in semibold, a grey fill under the pointer and 14 px text.
 - **Look:** **Only changed** and **Group by family** are switches as on GitHub: grey when off, blue with the knob on the right when on, so you see at a glance which ones are on.
+- **Look:** text at 14 px as on GitHub (was 13 px), titles at 16 px. The status line under the table stays on one line and shortens its last message when the window is narrow.
 
 ## 0.2.0
 
