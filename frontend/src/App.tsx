@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { ArrowDown, ArrowRight, ArrowUp, Check, ChevronDown, FolderOpen, Monitor, Moon, Sun, PanelRight, RefreshCw, RotateCcw, Undo2, Search, TriangleAlert, X } from "lucide-react"
+import { AlertIcon, ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, CheckIcon, ChevronDownIcon, DeviceDesktopIcon, FileDirectoryOpenFillIcon, HistoryIcon, MoonIcon, SearchIcon, SidebarCollapseIcon, SunIcon, SyncIcon, UndoIcon, XIcon } from "@primer/octicons-react"
 import {
   api,
   ready,
@@ -104,10 +104,6 @@ const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
 const EMPTY: FontRow[] = []
 
 type Page = "fonts" | "styles" | "options"
-/** The floating bar of the commands for the selected rows. */
-const barTone =
-  // The ghost buttons inside take the bar's colours in every state (hover, focus, open menu).
-  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white! [&_button]:bg-transparent! [&_button:hover]:bg-white/15! [&_button:focus-visible]:bg-white/15! [&_button[data-state=open]]:bg-white/15! [&_svg]:text-white/80!"
 /** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
 /** The last part of a folder path, Windows or POSIX. */
 const folderName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path
@@ -294,7 +290,7 @@ export default function App() {
         </div>
         {!loading && (
           <div className="flex max-w-sm flex-col items-center gap-2">
-            <FolderOpen className="mb-2 size-8 text-muted-foreground" strokeWidth={1.5} />
+            <FileDirectoryOpenFillIcon size={24} className="mb-2 size-8 text-muted-foreground" />
             <h1 className="text-xl font-semibold">Open a fonts folder</h1>
             <p className="text-muted-foreground">
               The rows, names and collisions come from foundrytools-cli. Nothing is written to the fonts until you write them.
@@ -432,9 +428,10 @@ export default function App() {
     )
   }
 
-  const barBody = (
+  /** The commands for the selected rows, shown in the table header. */
+  const selectionCommands = (
     <>
-      <span className="px-2 font-semibold whitespace-nowrap">{selectedIds.length} selected</span>
+      <span className="pr-2 font-semibold whitespace-nowrap text-foreground">{selectedIds.length} selected</span>
       <Button variant="invisible" onClick={() => setFamilyIds(selectedIds)}>
         Family…
       </Button>
@@ -442,7 +439,7 @@ export default function App() {
         <DropdownMenu key={f.id}>
           <DropdownMenuTrigger asChild>
             <Button variant="invisible" className={cn(!common(f.id) && "text-muted-foreground")}>
-              {common(f.id) ?? f.title} <ChevronDown className="text-muted-foreground" />
+              {common(f.id) ?? f.title} <ChevronDownIcon className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -458,7 +455,7 @@ export default function App() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="invisible">
-            Recalculate <ChevronDown className="text-muted-foreground" />
+            Recalculate <ChevronDownIcon className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -472,7 +469,6 @@ export default function App() {
       <Button variant="invisible" onClick={() => setChecked(selectedIds, selSkipped)}>
         {selSkipped ? "Write again" : "Don't write"}
       </Button>
-      <div className="flex-1" />
       <Button
         variant="invisible"
         className="text-muted-foreground"
@@ -480,7 +476,7 @@ export default function App() {
         title="Clear selection"
         aria-label="Clear selection"
       >
-        <X />
+        <XIcon />
         {!detailsOpen && " Clear selection"}
       </Button>
     </>
@@ -510,7 +506,7 @@ export default function App() {
           className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-muted-foreground"
           title={snap.folder}
         >
-          <FolderOpen className="size-4 shrink-0" />
+          <FileDirectoryOpenFillIcon className="size-4 shrink-0" />
           <span className="truncate">{folderName(snap.folder)}</span>
         </span>
         <Button
@@ -518,12 +514,12 @@ export default function App() {
           onClick={closeFolder}
           title="Close this folder and start again from the choice of a folder"
         >
-          <X /> Close folder
+          <XIcon /> Close folder
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button disabled={busy}>
-              Open folder… <ChevronDown className="text-muted-foreground" />
+              Open folder… <ChevronDownIcon className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -557,7 +553,7 @@ export default function App() {
           />
           <div className="flex h-12 shrink-0 items-center gap-2 px-4">
             <div className="relative w-full min-w-40 max-w-md">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 id="filter"
                 value={filter}
@@ -584,7 +580,7 @@ export default function App() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
-                  <RefreshCw /> Recalculate from <ChevronDown className="text-muted-foreground" />
+                  <SyncIcon /> Recalculate from <ChevronDownIcon className="text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -610,35 +606,21 @@ export default function App() {
               onClick={() => setRebuildOpen(true)}
               title="Read the fonts again and start the rows over"
             >
-              <RotateCcw /> Rebuild from fonts
+              <HistoryIcon /> Rebuild from fonts
             </Button>
             <Button
               variant={detailsOpen ? "selected" : "default"}
               onClick={() => setDetailsOpen((v) => !v)}
               title="Show or hide the details of the font clicked last (Ctrl+I)"
             >
-              <PanelRight /> Details
+              <SidebarCollapseIcon className="-scale-x-100" /> Details
             </Button>
           </div>
-          {/* The commands for the selected rows float over the bottom of the table. */}
-          {selectedIds.length > 0 && (
-            // Centred on the table, not on the window, when the details take the right side, and
-            // never wider than the table.
-            <div
-              className="pointer-events-none fixed bottom-16 left-0 z-40 flex justify-center px-4"
-              style={{ right: detailsOpen ? 400 : 0 }}
-            >
-              <div className={cn(barTone, "pointer-events-auto h-11 max-w-full overflow-x-auto rounded-lg shadow-xl")}>
-                {barBody}
-              </div>
-            </div>
-          )}
-
           <div className="flex min-h-0 flex-1">
             <ContextMenu>
               <ContextMenuTrigger asChild>
                 <main className="min-h-0 min-w-0 flex-1 overflow-auto border-y">
-                  <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
+                  <div className="min-w-[960px]">
                     <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-muted font-semibold text-muted-foreground")}>
                       <div className="grid place-items-center">
                         <Checkbox
@@ -652,9 +634,15 @@ export default function App() {
                           aria-label="Select all the fonts shown"
                         />
                       </div>
-                      {["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
+                      {/* With rows selected, their commands take the place of the column titles, as in
+                          GitHub's issue list. */}
+                      {selectedIds.length > 0 ? (
+                        <div className="col-[2/-1] flex min-w-0 items-center gap-1 pr-2 font-normal text-foreground">
+                          {selectionCommands}
+                        </div>
+                      ) : ["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
                         const active = sortBy.id === id
-                        const Arrow = sortBy.desc ? ArrowDown : ArrowUp
+                        const Arrow = sortBy.desc ? ArrowDownIcon : ArrowUpIcon
                         return (
                           <button
                             key={id}
@@ -733,7 +721,7 @@ export default function App() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="flex items-center gap-1.5 text-destructive outline-none hover:underline">
-                <TriangleAlert className="size-4" />
+                <AlertIcon className="size-4" />
                 {snap.collisions.length} name collision{snap.collisions.length === 1 ? "" : "s"}: nothing can be written
               </button>
             </DropdownMenuTrigger>
@@ -758,7 +746,7 @@ export default function App() {
           disabled={busy || !snap.revertable}
           title="Put the project back as it was when the folder was opened"
         >
-          <Undo2 /> Revert…
+          <UndoIcon /> Revert…
         </Button>
         <Button
           variant="primary"
@@ -858,14 +846,14 @@ export default function App() {
         <div
           role="status"
           className={cn(
-            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-lg",
+            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-[var(--floating-shadow)]",
             message.error ? "bg-danger-emphasis text-white" : "bg-bar text-white",
           )}
         >
           <span className="select-text">{message.text}</span>
           {message.error && (
             <button onClick={() => setMessage(null)} aria-label="Close">
-              <X className="size-4" />
+              <XIcon className="size-4" />
             </button>
           )}
         </div>
@@ -882,7 +870,7 @@ function ValueMenu(props: { label: string; value: string; choices: Choice[]; onP
         <DropdownMenuTrigger asChild>
           <button className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring data-[state=open]:border-ring">
             <span className="truncate">{props.label}</span>
-            <ChevronDown className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+            <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
@@ -910,7 +898,7 @@ function ChoiceItems(props: {
           <Fragment key={String(v)}>
             {i === 1 && props.choices[0][0] === "" && <div role="separator" className="-mx-1 my-1 h-px bg-border" />}
             <Item onSelect={() => props.onPick(String(v))} className={cn("pl-7", isCurrent && "font-semibold")}>
-              {isCurrent && <Check className="absolute left-2 text-primary" />}
+              {isCurrent && <CheckIcon className="absolute left-2 text-primary" />}
               {l}
             </Item>
           </Fragment>
@@ -934,7 +922,7 @@ function NameCell({ row: r }: { row: FontRow }) {
       {r.changed && r.old !== r.new && (
         <>
           <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
-          <ArrowRight className="size-3.5 shrink-0 text-muted-foreground" />
+          <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
         </>
       )}
       <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
@@ -946,7 +934,7 @@ function NameCell({ row: r }: { row: FontRow }) {
       )}
       {r.collision && <Badge variant="danger">collision</Badge>}
       {!r.checked && <Badge variant="secondary">skipped</Badge>}
-      {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-attention" />}
+      {r.warnings.length > 0 && <AlertIcon className="size-3.5 shrink-0 text-attention" />}
     </div>
   )
 }
@@ -997,10 +985,10 @@ function FamilyDialog(props: {
 }
 
 
-const THEMES: [ThemeMode, string, typeof Sun][] = [
-  ["system", "System", Monitor],
-  ["light", "Light", Sun],
-  ["dark", "Dark", Moon],
+const THEMES: [ThemeMode, string, typeof SunIcon][] = [
+  ["system", "System", DeviceDesktopIcon],
+  ["light", "Light", SunIcon],
+  ["dark", "Dark", MoonIcon],
 ]
 
 /** Light, dark or as the system: Primer's segmented control, with icons. */

@@ -44,6 +44,8 @@ and copy its sizes, colors and states. Don't invent new styles.
     highlighted).
   - `UnderlineNav` / `UnderlineNavItem` = UnderlineNav, for the page tabs
     in the header: 32 px tabs, 14 px text, grey fill on hover.
+  - Selected rows: their commands take the place of the column titles
+    in the table header, as in GitHub's issue list. No floating bars.
 - Sizes: controls 32 px, radius 6, dialogs 12.
 - Text: Primer's scale only (12, 14, 16, 20, 32 px). Body 14 px
   (`text-sm`, set on `body`), small 12 px (`text-xs`), titles 16 px
@@ -53,7 +55,9 @@ and copy its sizes, colors and states. Don't invent new styles.
   inputs, outside checkboxes and radios.
 - Current items (tab, toggle) keep their width when their weight
   changes: a hidden semibold copy (`data-text` + `::after`).
-- Icons: lucide, 16 px. Pick the one closest to the matching Octicon.
+- Icons: GitHub's Octicons (`@primer/octicons-react`, `XxxIcon`), 16 px;
+  `size={24}` for a large one (start screen) so it uses the 24 px
+  drawing. Don't add lucide icons.
 
 ## Same UI as FontThings
 
