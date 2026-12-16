@@ -94,7 +94,7 @@ export function WriteDialog(props: {
               <div className={cn("ml-6.5 flex gap-2", !copies && "opacity-50")}>
                 <Input className="h-8 font-mono text-xs" value={folder} disabled={!copies} onChange={(e) => setFolder(e.target.value)} />
                 {!isBrowserMode() && (
-                  <Button variant="outline" size="sm" disabled={!copies} onClick={browse}>
+                  <Button disabled={!copies} onClick={browse}>
                     Browse…
                   </Button>
                 )}
@@ -102,11 +102,11 @@ export function WriteDialog(props: {
             </div>
             <DialogFooter>
               <DialogClose asChild>
-                <Button variant="outline" disabled={writing}>
+                <Button disabled={writing}>
                   Cancel
                 </Button>
               </DialogClose>
-              <Button onClick={write} disabled={writing || !count || (copies && !folder.trim())}>
+              <Button variant="primary" onClick={write} disabled={writing || !count || (copies && !folder.trim())}>
                 {writing ? "Writing…" : "Write"}
               </Button>
             </DialogFooter>
@@ -167,7 +167,7 @@ function Report({ report }: { report: WriteReport }) {
       </div>
       <DialogFooter>
         <DialogClose asChild>
-          <Button variant="outline">Close</Button>
+          <Button>Close</Button>
         </DialogClose>
       </DialogFooter>
     </>
