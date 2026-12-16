@@ -9,6 +9,7 @@
 - **Look:** fields as on GitHub: checkboxes have a darker border, the radio buttons in the Write dialog look the same on every system, and text fields are 32 px tall with 14 px text, a blue border and outline when focused, and a grey fill when disabled.
 - **Look:** the **collision** and **skipped** labels as on GitHub: a colored border and text with no fill (red for **collision**, grey for **skipped**). The number of fonts beside the **Fonts** tab is in a grey pill, as GitHub's counters.
 - **Look:** dialogs and menus as on GitHub: a light grey veil behind dialogs instead of a dark one, a title bar with a line under it and an **X** to close, 16 px margins; menus with rounder corners, GitHub's shadow and 32 px items with 14 px text. The message after writing is dark grey, as GitHub's bars.
+- **Look:** the page tabs as on GitHub: dark text, the current page in semibold, a grey fill under the pointer and 14 px text.
 
 ## 0.2.0
 

@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils"
 import appIcon from "@/assets/app-icon.svg"
 import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
 import { Badge, Counter } from "@/components/ui/badge"
+import { UnderlineNav, UnderlineNavItem } from "@/components/ui/underline-nav"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -485,10 +486,10 @@ export default function App() {
   )
   return (
     <div className="flex h-full flex-col">
-      <header className="flex items-center gap-4 border-b px-4 py-2.5">
+      <header className="flex h-[52px] shrink-0 items-center gap-4 border-b px-4">
         {/* The app icon only: the name is already in the window title bar. */}
         <img src={appIcon} alt="Font Naming Assistant" title="Font Naming Assistant" className="size-7 shrink-0 select-none" draggable={false} />
-        <nav className="ml-1 flex shrink-0 gap-5 self-stretch whitespace-nowrap">
+        <UnderlineNav aria-label="Pages">
           {(
             [
               ["fonts", "Fonts", snap.rows.length],
@@ -496,25 +497,11 @@ export default function App() {
               ["options", "Naming options", null],
             ] as const
           ).map(([id, title, count]) => (
-            <button
-              key={id}
-              onClick={() => setPage(id)}
-              className={cn(
-                "-mb-2.5 flex items-center gap-1.5 border-b-2 pb-0.5 outline-none hover:text-foreground focus-visible:text-foreground",
-                page === id ? "border-tab font-medium text-foreground" : "border-transparent text-muted-foreground",
-              )}
-            >
-              {/* The medium weight of the open page is reserved, so the tabs never move. */}
-              <span className="grid">
-                <span className="invisible col-start-1 row-start-1 font-medium" aria-hidden>
-                  {title}
-                </span>
-                <span className="col-start-1 row-start-1">{title}</span>
-              </span>
-              {count !== null && <Counter>{count}</Counter>}
-            </button>
+            <UnderlineNavItem key={id} current={page === id} onClick={() => setPage(id)} counter={count !== null && <Counter>{count}</Counter>}>
+              {title}
+            </UnderlineNavItem>
           ))}
-        </nav>
+        </UnderlineNav>
         <div className="flex-1" />
         <ThemeSwitch />
         {/* Only the folder name: the whole path is in the tooltip. */}
