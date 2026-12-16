@@ -296,10 +296,10 @@ export default function App() {
               The rows, names and collisions come from foundrytools-cli. Nothing is written to the fonts until you write them.
             </p>
             <div className="mt-3 flex gap-2">
-              <Button onClick={() => open(false)} disabled={busy}>
+              <Button variant="primary" onClick={() => open(false)} disabled={busy}>
                 Open folder…
               </Button>
-              <Button variant="outline" onClick={() => open(true)} disabled={busy}>
+              <Button onClick={() => open(true)} disabled={busy}>
                 Open folder and subfolders…
               </Button>
             </div>
@@ -431,13 +431,13 @@ export default function App() {
   const barBody = (
     <>
       <span className="px-2 font-semibold whitespace-nowrap">{selectedIds.length} selected</span>
-      <Button variant="ghost" size="sm" onClick={() => setFamilyIds(selectedIds)}>
+      <Button variant="invisible" onClick={() => setFamilyIds(selectedIds)}>
         Family…
       </Button>
       {fields.map((f) => (
         <DropdownMenu key={f.id}>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className={cn(!common(f.id) && "text-muted-foreground")}>
+            <Button variant="invisible" className={cn(!common(f.id) && "text-muted-foreground")}>
               {common(f.id) ?? f.title} <ChevronDown className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
@@ -453,7 +453,7 @@ export default function App() {
       ))}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm">
+          <Button variant="invisible">
             Recalculate <ChevronDown className="text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
@@ -465,13 +465,12 @@ export default function App() {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Button variant="ghost" size="sm" onClick={() => setChecked(selectedIds, selSkipped)}>
+      <Button variant="invisible" onClick={() => setChecked(selectedIds, selSkipped)}>
         {selSkipped ? "Write again" : "Don't write"}
       </Button>
       <div className="flex-1" />
       <Button
-        variant="ghost"
-        size="sm"
+        variant="invisible"
         className="text-muted-foreground"
         onClick={() => setSelected(new Set())}
         title="Clear selection"
@@ -525,8 +524,6 @@ export default function App() {
           <span className="truncate">{folderName(snap.folder)}</span>
         </span>
         <Button
-          variant="outline"
-          size="sm"
           disabled={busy}
           onClick={closeFolder}
           title="Close this folder and start again from the choice of a folder"
@@ -535,7 +532,7 @@ export default function App() {
         </Button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" disabled={busy}>
+            <Button disabled={busy}>
               Open folder… <ChevronDown className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
@@ -579,12 +576,11 @@ export default function App() {
                 className="h-8 pl-8"
               />
             </div>
-            <Button variant={onlyChanged ? "selected" : "outline"} size="sm" onClick={() => setOnlyChanged((v) => !v)}>
+            <Button variant={onlyChanged ? "selected" : "default"} onClick={() => setOnlyChanged((v) => !v)}>
               Only changed
             </Button>
             <Button
-              variant={grouped ? "selected" : "outline"}
-              size="sm"
+              variant={grouped ? "selected" : "default"}
               onClick={() => {
                 setSortBy({ id: grouped ? "family" : "file", desc: false })
                 setGrouped(!grouped)
@@ -596,7 +592,7 @@ export default function App() {
             {/* The selected fonts, or every font shown when none is selected. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
+                <Button disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
                   <RefreshCw /> Recalculate from <ChevronDown className="text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
@@ -620,16 +616,13 @@ export default function App() {
               </DropdownMenuContent>
             </DropdownMenu>
             <Button
-              variant="outline"
-              size="sm"
               onClick={() => setRebuildOpen(true)}
               title="Read the fonts again and start the rows over"
             >
               <RotateCcw /> Rebuild from fonts
             </Button>
             <Button
-              variant={detailsOpen ? "selected" : "outline"}
-              size="sm"
+              variant={detailsOpen ? "selected" : "default"}
               onClick={() => setDetailsOpen((v) => !v)}
               title="Show or hide the details of the font clicked last (Ctrl+I)"
             >
@@ -769,7 +762,7 @@ export default function App() {
         </span>
         <div className="flex-1" />
         <Button
-          variant="outline"
+         
           onClick={() => setRevertOpen(true)}
           disabled={busy || !snap.revertable}
           title="Put the project back as it was when the folder was opened"
@@ -777,6 +770,7 @@ export default function App() {
           <Undo2 /> Revert…
         </Button>
         <Button
+          variant="primary"
           onClick={() => setWriteOpen(true)}
           disabled={busy || !toWrite || snap.collisions.length > 0}
           title={snap.collisions.length ? "Solve the name collisions first." : !toWrite ? "Nothing to write." : undefined}
@@ -823,9 +817,10 @@ export default function App() {
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button>Cancel</Button>
             </DialogClose>
             <Button
+              variant="primary"
               onClick={() => {
                 setRevertOpen(false)
                 setSelected(new Set())
@@ -848,9 +843,10 @@ export default function App() {
           </DialogHeader>
           <DialogFooter>
             <DialogClose asChild>
-              <Button variant="outline">Cancel</Button>
+              <Button>Cancel</Button>
             </DialogClose>
             <Button
+              variant="primary"
               onClick={() => {
                 setRebuildOpen(false)
                 setSelected(new Set())
@@ -989,11 +985,11 @@ function FamilyDialog(props: {
           <Input autoFocus value={value} onChange={(e) => setValue(e.target.value)} placeholder="Family name" />
           <DialogFooter>
             <DialogClose asChild>
-              <Button type="button" variant="outline">
+              <Button type="button">
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={!value.trim()}>
+            <Button variant="primary" type="submit" disabled={!value.trim()}>
               Set family
             </Button>
           </DialogFooter>
