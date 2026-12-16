@@ -165,7 +165,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 **The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted.
 
-**The selection bar.** When fonts are selected, a bar floats at the bottom of the table:
+**The commands in the table header.** When fonts are selected, the header of the table shows the commands for them in place of the column titles, as on GitHub. The column titles, and sorting by them, come back when nothing is selected.
 
 | Command | What it does |
 | --- | --- |
@@ -220,7 +220,7 @@ A font **changed** is a font that writing would change: one of the names the app
 ### Where it is and which fonts it acts on
 
 - **Recalculate from ▾** in the toolbar above the table. It acts on the **selected** fonts; with nothing selected, on **all the fonts shown** (all the fonts, unless the filter or **Only changed** hides some). The top of its menu says which: *N selected fonts*, *All N fonts* or *The N fonts shown*.
-- **Recalculate ▾** in the selection bar, and **Recalculate** in the right-click menu: on the selected fonts.
+- **Recalculate ▾** in the table header, and **Recalculate** in the right-click menu: on the selected fonts.
 
 Skipped fonts are recalculated too when they are among the fonts it acts on; their **Don't write** mark does not change.
 
@@ -399,7 +399,7 @@ The default mapping:
 
 Slopes: It / Italic, Obl / Oblique. Optical sizes: Caption, Small, Text, Subhead, Display, Headline, Poster (short words Capt, Sm, Txt, Subh, Disp, Hdln, Pstr). Thin and ExtraLight are 250 and 275, not 100 and 200, on purpose: old Windows versions make fonts with a weight class below 250 look bold.
 
-**Changing the words does not change the rows.** The rows keep the words they were given. To apply the new words, set the values again in the table or the selection bar, or use **Recalculate from**.
+**Changing the words does not change the rows.** The rows keep the words they were given. To apply the new words, set the values again in the table or with the commands in its header, or use **Recalculate from**.
 
 Only the elidable word (section 11) follows at once: rename *Normal* to *Standard* in the widths, and the Width option becomes *Standard*, and so do the rows that had *Normal*, so it is still left out of their names. **Reset** of the widths brings *Normal* back the same way.
 

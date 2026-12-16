@@ -104,10 +104,6 @@ const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
 const EMPTY: FontRow[] = []
 
 type Page = "fonts" | "styles" | "options"
-/** The floating bar of the commands for the selected rows. */
-const barTone =
-  // The ghost buttons inside take the bar's colours in every state (hover, focus, open menu).
-  "flex items-center gap-1 rounded-md bg-bar px-2 text-white [&_button]:text-white! [&_button]:bg-transparent! [&_button:hover]:bg-white/15! [&_button:focus-visible]:bg-white/15! [&_button[data-state=open]]:bg-white/15! [&_svg]:text-white/80!"
 /** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
 /** The last part of a folder path, Windows or POSIX. */
 const folderName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path
@@ -432,9 +428,10 @@ export default function App() {
     )
   }
 
-  const barBody = (
+  /** The commands for the selected rows, shown in the table header. */
+  const selectionCommands = (
     <>
-      <span className="px-2 font-semibold whitespace-nowrap">{selectedIds.length} selected</span>
+      <span className="pr-2 font-semibold whitespace-nowrap text-foreground">{selectedIds.length} selected</span>
       <Button variant="invisible" onClick={() => setFamilyIds(selectedIds)}>
         Family…
       </Button>
@@ -472,7 +469,6 @@ export default function App() {
       <Button variant="invisible" onClick={() => setChecked(selectedIds, selSkipped)}>
         {selSkipped ? "Write again" : "Don't write"}
       </Button>
-      <div className="flex-1" />
       <Button
         variant="invisible"
         className="text-muted-foreground"
@@ -620,25 +616,11 @@ export default function App() {
               <SidebarCollapseIcon className="-scale-x-100" /> Details
             </Button>
           </div>
-          {/* The commands for the selected rows float over the bottom of the table. */}
-          {selectedIds.length > 0 && (
-            // Centred on the table, not on the window, when the details take the right side, and
-            // never wider than the table.
-            <div
-              className="pointer-events-none fixed bottom-16 left-0 z-40 flex justify-center px-4"
-              style={{ right: detailsOpen ? 400 : 0 }}
-            >
-              <div className={cn(barTone, "pointer-events-auto h-11 max-w-full overflow-x-auto rounded-lg shadow-xl")}>
-                {barBody}
-              </div>
-            </div>
-          )}
-
           <div className="flex min-h-0 flex-1">
             <ContextMenu>
               <ContextMenuTrigger asChild>
                 <main className="min-h-0 min-w-0 flex-1 overflow-auto border-y">
-                  <div className={cn("min-w-[960px]", selectedIds.length > 0 && "pb-20")}>
+                  <div className="min-w-[960px]">
                     <div className={cn(grid, "sticky top-0 z-20 h-9 border-b bg-muted font-semibold text-muted-foreground")}>
                       <div className="grid place-items-center">
                         <Checkbox
@@ -652,7 +634,13 @@ export default function App() {
                           aria-label="Select all the fonts shown"
                         />
                       </div>
-                      {["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
+                      {/* With rows selected, their commands take the place of the column titles, as in
+                          GitHub's issue list. */}
+                      {selectedIds.length > 0 ? (
+                        <div className="col-[2/-1] flex min-w-0 items-center gap-1 pr-2 font-normal text-foreground">
+                          {selectionCommands}
+                        </div>
+                      ) : ["file", ...(grouped ? [] : ["family"]), ...fields.map((f) => f.id), "new"].map((id) => {
                         const active = sortBy.id === id
                         const Arrow = sortBy.desc ? ArrowDownIcon : ArrowUpIcon
                         return (
@@ -858,7 +846,7 @@ export default function App() {
         <div
           role="status"
           className={cn(
-            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-lg",
+            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-[var(--floating-shadow)]",
             message.error ? "bg-danger-emphasis text-white" : "bg-bar text-white",
           )}
         >

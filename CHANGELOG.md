@@ -13,6 +13,7 @@
 - **Look:** **Only changed** and **Group by family** are switches as on GitHub: grey when off, blue with the knob on the right when on, so you see at a glance which ones are on.
 - **Look:** text at 14 px as on GitHub (was 13 px), titles at 16 px. The status line under the table stays on one line and shortens its last message when the window is narrow.
 - **Look:** GitHub's icons (Octicons) instead of lucide's: drawn for 16 px, some of them filled, as on GitHub.
+- **Look:** the commands for the selected fonts are in the header of the table, in place of the column titles, as in GitHub's lists, instead of a dark bar floating over the table. The message after **Recalculate** covered that bar; now it covers nothing.
 
 ## 0.2.0
 
