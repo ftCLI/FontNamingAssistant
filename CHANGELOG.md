@@ -12,6 +12,7 @@
 - **Look:** the page tabs as on GitHub: dark text, the current page in semibold, a grey fill under the pointer and 14 px text.
 - **Look:** **Only changed** and **Group by family** are switches as on GitHub: grey when off, blue with the knob on the right when on, so you see at a glance which ones are on.
 - **Look:** text at 14 px as on GitHub (was 13 px), titles at 16 px. The status line under the table stays on one line and shortens its last message when the window is narrow.
+- **Look:** GitHub's icons (Octicons) instead of lucide's: drawn for 16 px, some of them filled, as on GitHub.
 
 ## 0.2.0
 

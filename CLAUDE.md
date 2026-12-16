@@ -53,7 +53,9 @@ and copy its sizes, colors and states. Don't invent new styles.
   inputs, outside checkboxes and radios.
 - Current items (tab, toggle) keep their width when their weight
   changes: a hidden semibold copy (`data-text` + `::after`).
-- Icons: lucide, 16 px. Pick the one closest to the matching Octicon.
+- Icons: GitHub's Octicons (`@primer/octicons-react`, `XxxIcon`), 16 px;
+  `size={24}` for a large one (start screen) so it uses the 24 px
+  drawing. Don't add lucide icons.
 
 ## Same UI as FontThings
 
