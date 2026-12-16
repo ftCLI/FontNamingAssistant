@@ -33,7 +33,7 @@ import { FamilyNamesBanner, FamilyNamesDialog } from "@/pages/FamilyNamesDialog"
 import { cn } from "@/lib/utils"
 import appIcon from "@/assets/app-icon.svg"
 import { setThemeMode, themeMode, type ThemeMode } from "@/lib/theme"
-import { Badge } from "@/components/ui/badge"
+import { Badge, Counter } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
@@ -509,7 +509,7 @@ export default function App() {
                 </span>
                 <span className="col-start-1 row-start-1">{title}</span>
               </span>
-              {count !== null && <span className="text-xs text-muted-foreground tabular-nums">{count}</span>}
+              {count !== null && <Counter>{count}</Counter>}
             </button>
           ))}
         </nav>
@@ -949,8 +949,8 @@ function NameCell({ row: r }: { row: FontRow }) {
           {r.changes.length} other change{r.changes.length === 1 ? "" : "s"}
         </span>
       )}
-      {r.collision && <Badge variant="destructive">collision</Badge>}
-      {!r.checked && <Badge variant="outline">skipped</Badge>}
+      {r.collision && <Badge variant="danger">collision</Badge>}
+      {!r.checked && <Badge variant="secondary">skipped</Badge>}
       {r.warnings.length > 0 && <TriangleAlert className="size-3.5 shrink-0 text-attention" />}
     </div>
   )

@@ -7,6 +7,7 @@
 - **Look:** the colors now all come from GitHub's Primer. In the dark theme menus and dialogs have GitHub's darker background, and the hover, selection, toggle and selection bar colors match GitHub's. Warnings, errors and the success label use Primer's yellow, red and green.
 - **Look:** buttons as on GitHub: 32 px tall with 14 px text, a light shadow, a darker fill while pressed or while their menu is open, GitHub's colors when disabled (a pale green for **Write**), and a blue outline when focused from the keyboard.
 - **Look:** fields as on GitHub: checkboxes have a darker border, the radio buttons in the Write dialog look the same on every system, and text fields are 32 px tall with 14 px text, a blue border and outline when focused, and a grey fill when disabled.
+- **Look:** the **collision** and **skipped** labels as on GitHub: a colored border and text with no fill (red for **collision**, grey for **skipped**). The number of fonts beside the **Fonts** tab is in a grey pill, as GitHub's counters.
 
 ## 0.2.0
 
