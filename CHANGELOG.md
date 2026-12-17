@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - **Styles mapping:** renaming the elidable word (Regular, Normal, Text) left the Naming options on the old word, which was no longer in the lists, and after **Recalculate** the new word was no longer left out of the names. Now the option takes the new word, and the rows that had the old one get the new words at once, so the names don't change; **Reset defaults** brings the old word back the same way. The other words still reach the rows on Recalculate.
 - **Look:** the theme switch is now a segmented control as on GitHub (a grey track, the chosen theme on a white tab), and the **Details** toggle, when on, keeps the usual border instead of a dark one, as GitHub's selected buttons do.
@@ -14,6 +14,11 @@
 - **Look:** text at 14 px as on GitHub (was 13 px), titles at 16 px. The status line under the table stays on one line and shortens its last message when the window is narrow.
 - **Look:** GitHub's icons (Octicons) instead of lucide's: drawn for 16 px, some of them filled, as on GitHub.
 - **Look:** the commands for the selected fonts are in the header of the table, in place of the column titles, as in GitHub's lists, instead of a dark bar floating over the table. The message after **Recalculate** covered that bar; now it covers nothing.
+
+  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.3.0/docs/images/look-light.png" alt="The fonts table with three fonts selected: their commands are in the table header" width="800">
+
+  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.3.0/docs/images/look-dark.png" alt="The fonts table in the dark theme" width="800">
+
 - **Fonts table:** the columns can be resized: drag the line between two column titles (double-click it to go back to the first width). The widths are remembered. The column titles have lines between them, and the arrow of a column you can sort by shows under the pointer, as in GitHub's tables.
 
 ## 0.2.0

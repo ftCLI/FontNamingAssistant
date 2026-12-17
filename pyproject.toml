@@ -1,6 +1,6 @@
 [project]
 name = "font-naming-assistant"
-version = "0.2.0"
+version = "0.3.0"
 description = "A desktop app that names a family of fonts: names, style flags and classes (ftcli assistant)."
 readme = "README.md"
 license = "MIT"
