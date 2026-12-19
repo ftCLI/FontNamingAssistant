@@ -16,7 +16,7 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 - [10. The Styles page](#10-the-styles-page)
 - [11. The Naming options page](#11-the-naming-options-page)
 - [12. Writing the fonts](#12-writing-the-fonts)
-- [13. The project: autosave, Revert, Close folder](#13-the-project-autosave-revert-close-folder)
+- [13. The project: autosave, Undo, Start over, Close folder](#13-the-project-autosave-undo-start-over-close-folder)
 - [14. Keyboard shortcuts](#14-keyboard-shortcuts)
 - [15. Troubleshooting](#15-troubleshooting)
 
@@ -26,7 +26,7 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 
 **Words.** Width, weight, slope and optical size are each a number or a kind plus two words, a short one and a long one: weight 700 is *Bold* (*Bd*), width 3 is *Condensed* (*Cn*), italic is *Italic* (*It*). The words come from the **styles mapping** (the Styles page). The long words go in the names; the short words are used only where you ask for them, or when a name is too long.
 
-**Nothing is written to the fonts until you press Write.** Every edit changes the project, not the fonts. The project is saved at once in the `ftCLI_files` folder next to the fonts, so you can close the app and go on later. **Revert** puts the project back as it was when you opened the folder.
+**Nothing is written to the fonts until you press Write.** Every edit changes the project, not the fonts. The project is saved at once in the `ftCLI_files` folder next to the fonts, so you can close the app and go on later. **Undo** (**Ctrl+Z**) takes back the last change, and **Start over ▾ → Revert** puts the project back as it was when you opened the folder.
 
 **The fonts are the starting point.** When a folder has no project yet, the rows are read from the fonts: the family from the `name` table, the classes from `OS/2`, the slope from the style flags. From then on the rows are the project's: the fonts are read again only when you ask (**Recalculate from**, **Rebuild from fonts**).
 
@@ -82,7 +82,7 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 - **N changed to write**, followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
 - the collisions status: **No name collisions**, or **N name collisions: nothing can be written** in red (click it for the list, see section 8);
 - the save status: **Changes saved in ftCLI_files**, or where the project comes from (see section 4), or why the last save failed;
-- **Revert…** (section 13) and **Write N changed fonts…** (section 12).
+- **Write N changed fonts…** (section 12).
 
 ## 4. Opening a fonts folder
 
@@ -281,7 +281,7 @@ The family *Acme Sans*, with weights set wrongly in the fonts (all `usWeightClas
 
 ## 7. Rebuild from fonts
 
-**Rebuild from fonts** (toolbar, with a confirmation) throws the rows away and reads all of them again from the fonts, exactly as when a folder without a project is opened (see the table in section 4).
+**Start over ▾ → Rebuild from the fonts…** (toolbar, with a confirmation) throws the rows away and reads all of them again from the fonts, exactly as when a folder without a project is opened (see the table in section 4).
 
 What it does:
 
@@ -292,7 +292,7 @@ What it does:
 
 What it keeps: the **styles mapping** and the **naming options**.
 
-Like every change, the rebuilt rows are saved at once. **Revert** can still bring back the project as it was when the folder was opened (section 13), but not as it was just before the rebuild, if you had made other changes since opening.
+Like every change, the rebuilt rows are saved at once, and **Undo** brings back the rows as they were just before the rebuild (section 13).
 
 When to use it:
 
@@ -549,7 +549,7 @@ Under a font, the warnings in yellow: a name too long, a bold flag set or cleare
 
 After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Recalculate from** reads the new names.
 
-## 13. The project: autosave, Revert, Close folder
+## 13. The project: autosave, Undo, Start over, Close folder
 
 ### Autosave and the ftCLI_files folder
 
@@ -563,9 +563,26 @@ Every change is saved at once, in the `ftCLI_files` folder inside the fonts fold
 
 These are the files of `ftcli assistant`: `ftcli assistant commit FOLDER` writes the fonts as the app does, and the app opens a project made with `ftcli assistant init` or `ftcli assistant ui`. Opening a folder writes nothing: the folder is created at the first change.
 
+### Undo and Redo
+
+**Undo** and **Redo**, in the toolbar of the Fonts page, take back the last change and do it again, as in a text editor. **Ctrl+Z** and **Ctrl+Y** (or **Ctrl+Shift+Z**) do the same on every page, but not while you type in a field, where they act on the text. The tooltip of the button says what it takes back (*Undo: Weight of 2 fonts*), and the message after a command has an **Undo** of its own.
+
+Every change is a step: an edit to the rows, a **Don't write** mark, **Recalculate from**, **Clean family names**, **Rebuild from the fonts**, a change to the styles mapping or to the naming options, and their **Reset defaults**. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
+
+The steps last while the folder is open, up to 100. Opening a folder starts with none, and so do **Revert** and a write over the fonts: the fonts written have the new names now, and Undo can't take them back. Writing copies in another folder keeps the steps.
+
+In a narrow window the buttons of the toolbar show only their icon; the tooltip says what they do.
+
+### Start over: Revert and Rebuild
+
+**Start over ▾** in the toolbar of the Fonts page has two commands, each with a confirmation:
+
+- **Revert to the project as opened…** (see below);
+- **Rebuild from the fonts…**, which reads the rows again from the fonts (section 7).
+
 ### Revert
 
-**Revert…** (footer) puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
+**Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
 
 Revert does not touch the fonts: **fonts already written stay written**. To undo a write over the fonts, you need a copy of the original fonts (or write copies in a folder to begin with).
 
@@ -579,6 +596,8 @@ On macOS, use Cmd instead of Ctrl.
 
 | Keys | Fonts page |
 | --- | --- |
+| Ctrl+Z | Undo the last change (on every page). |
+| Ctrl+Y, Ctrl+Shift+Z | Redo (on every page). |
 | Ctrl+F | Go to the filter. |
 | Ctrl+A | Select all the fonts shown. |
 | Escape | Clear the selection (after closing an open menu or dialog). |
@@ -595,11 +614,11 @@ On macOS, use Cmd instead of Ctrl.
 
 **A font stays italic.** Recalculate keeps the italic flag the font has. Set the slope to *Upright* by hand.
 
-**A family name I typed came back as it was.** **Rebuild from fonts** reads the families from the fonts again. Use **Recalculate from** to fix the values without losing the families.
+**A family name I typed came back as it was.** **Rebuild from the fonts** reads the families from the fonts again: **Undo** brings them back. Use **Recalculate from** to fix the values without losing the families.
 
 **Write is disabled.** There are name collisions (section 8), or no font is to be written.
 
-**Fonts are missing from the table.** Variable fonts are not listed. Fonts in subfolders need **Open folder and subfolders…**. Fonts added after the project was made appear after **Rebuild from fonts**.
+**Fonts are missing from the table.** Variable fonts are not listed. Fonts in subfolders need **Open folder and subfolders…**. Fonts added after the project was made appear after **Start over ▾ → Rebuild from the fonts**.
 
 **I changed the words on the Styles page but the names did not change.** The rows keep their words: set the values again or recalculate (section 10).
 
