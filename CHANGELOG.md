@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Details:** the WWS flag of `OS/2.fsSelection` is now named **WWS consistent**.
+
 ## 0.3.0
 
 - **Styles mapping:** renaming the elidable word (Regular, Normal, Text) left the Naming options on the old word, which was no longer in the lists, and after **Recalculate** the new word was no longer left out of the names. Now the option takes the new word, and the rows that had the old one get the new words at once, so the names don't change; **Reset defaults** brings the old word back the same way. The other words still reach the rows on Recalculate.

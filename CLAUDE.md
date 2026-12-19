@@ -49,6 +49,8 @@ and copy its sizes, colors and states. Don't invent new styles.
     a line between the titles that drags the width, as in GitHub
     Projects' table view (double click resets; widths remembered).
     Every table header uses HeaderCell, useColumnWidths, gridColumns.
+    A title can carry a menu (`menu`, `onContextMenu`): FontThings uses
+    it in Fonts.
   - Selected rows: their commands take the place of the column titles
     in the table header, as in GitHub's issue list. No floating bars.
 - Sizes: controls 32 px, radius 6, dialogs 12.
