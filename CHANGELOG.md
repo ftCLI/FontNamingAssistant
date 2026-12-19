@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Tables:** a click anywhere on a column title sorts by it, not only on its text.
+- **Tables:** a column is never narrower than its title: the sort arrow no longer cuts the title of a narrow column short.
 - **Fonts:** with the Details panel open or in a narrow window, the commands for the selected fonts that don't fit in the table header go in a **More** menu, instead of going past the right edge.
 - **Undo and Redo** in the toolbar, with **Ctrl+Z** and **Ctrl+Y** on every page: every change to the rows, the styles mapping and the naming options can be taken back, up to 100 steps. The tooltip says what Undo takes back, and the message after a command has an **Undo**. The steps end when another folder is opened, after **Revert** and after writing over the fonts.
 - **Revert** is no longer in the footer: it is in the new **Start over ▾** menu of the toolbar, with **Rebuild from the fonts**.
