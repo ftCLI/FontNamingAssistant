@@ -131,7 +131,7 @@ One row per font. The columns:
 
 Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the PostScript name it will get. Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
 
-Click a column header to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name. Drag the line between two column titles to make a column wider or narrower; double-click the line to give the column back its first width. The app remembers the widths. The last column takes the rest of the window.
+Click a column header, anywhere on it, to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name. Drag the line between two column titles to make a column wider or narrower; double-click the line to give the column back its first width. The app remembers the widths. The last column takes the rest of the window.
 
 ### Group by family
 
