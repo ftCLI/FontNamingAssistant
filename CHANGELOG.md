@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Undo and Redo** in the toolbar, with **Ctrl+Z** and **Ctrl+Y** on every page: every change to the rows, the styles mapping and the naming options can be taken back, up to 100 steps. The tooltip says what Undo takes back, and the message after a command has an **Undo**. The steps end when another folder is opened, after **Revert** and after writing over the fonts.
+- **Revert** is no longer in the footer: it is in the new **Start over ▾** menu of the toolbar, with **Rebuild from the fonts**.
+- **Fonts:** **Group by family** comes before **Only changed**, as in FontThings.
 - **Fonts:** a click on a row shows its font in Details and no longer selects or deselects it. Rows are selected with their check box, **Ctrl+click** and **Shift+click**; the font shown in Details has a blue bar on the left, and selected rows lose the blue mark (the light blue background stays).
 - **Fonts:** the arrow keys, Home and End go from one font to another in Details (with Shift they select the rows on the way), **Space** selects the font shown and **Enter** opens Details.
 - **Fonts:** the ✕ that deselects all is next to *N selected*, so it stays in sight when the Details panel leaves little room for the commands.
