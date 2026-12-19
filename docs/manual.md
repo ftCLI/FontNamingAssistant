@@ -150,12 +150,13 @@ The commands that act on "all the fonts" act on the fonts **shown**: the check b
 
 ### Selecting fonts
 
-- Click a row (or its check box) to select it or deselect it. Several rows can be selected this way, one click each.
-- **Shift+click** selects all the rows between the last row clicked and this one.
+- Click a row to show its font in the Details panel (section 9): the click does not select it.
+- Click the check box of a row, or **Ctrl+click** the row (**Cmd+click** on macOS), to select it or deselect it. Several rows can be selected this way, one click each.
+- **Shift+click**, on a row or on its check box, selects all the rows between the last row selected and this one.
 - The check box in the column header selects all the fonts shown, or deselects them.
 - **Ctrl+A** (**Cmd+A** on macOS) selects all the fonts shown; **Escape** clears the selection.
 
-Selected rows have a blue mark on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only selected fonts** when writing (section 12).
+Selected rows have a light blue background. The font shown in Details has a blue bar on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only selected fonts** when writing (section 12).
 
 ### Changing the values
 
@@ -169,12 +170,13 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 | Command | What it does |
 | --- | --- |
-| **N selected** | How many fonts the commands act on. |
+| **N selected** | How many fonts the commands act on. The **✕** next to it deselects all. |
 | **Family…** | Sets the family of the selected fonts. |
 | **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it. |
 | **Recalculate ▾** | Recalculates the selected fonts from a name of the fonts (section 6). |
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
-| **Clear selection** | Deselects all (only an ✕ when the Details panel is open). |
+
+A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
 
 **The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Recalculate**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
 
@@ -332,7 +334,7 @@ If one of the two fonts should not be written at all, mark it **Don't write**: s
 
 ## 9. The Details panel
 
-**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one.
+**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
 
 At the top: the file, the kind of outlines (TrueType, PostScript CFF or CFF2), the number of glyphs and the family. Below, what the font has now and what it will have after writing, as **old → new** (struck through, then in bold):
 
@@ -349,6 +351,8 @@ Each section says how many values change. Two options above the sections:
 
 - **Only what changes** hides the values that stay as they are;
 - **Other platforms** (shown when the font has them) also lists the name records other than Windows English, for example the Macintosh ones.
+
+Drag the left edge of the panel to make it wider or narrower (up to half of the window); a double click on the edge brings back its usual width. The app remembers the width.
 
 The warnings that writing would give are at the bottom. The panel is computed by running the real write on a copy of the font in memory: what it shows is what **Write** does.
 
@@ -578,9 +582,12 @@ On macOS, use Cmd instead of Ctrl.
 | Ctrl+F | Go to the filter. |
 | Ctrl+A | Select all the fonts shown. |
 | Escape | Clear the selection (after closing an open menu or dialog). |
+| Ctrl+click | Select or deselect a row. |
 | Shift+click | Select a range of rows. |
+| ↑ ↓, Home, End | Show the next, previous, first or last font in Details (click the table first). With Shift, select the rows on the way. |
+| Space | Select or deselect the font shown in Details. |
 | Ctrl+I | Show or hide the Details panel. |
-| Enter | In a dialog or a word of the styles mapping: confirm. |
+| Enter | In the table: open the Details panel. In a dialog or a word of the styles mapping: confirm. |
 
 ## 15. Troubleshooting
 
