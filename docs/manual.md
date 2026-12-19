@@ -175,6 +175,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it. |
 | **Recalculate ▾** | Recalculates the selected fonts from a name of the fonts (section 6). |
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
+| **More ▾** | Only when the commands don't all fit, with the Details panel open or in a narrow window: the last ones go in this menu. |
 
 A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
 
