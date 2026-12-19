@@ -96,7 +96,7 @@ The footer says where the rows come from:
 | Footer text | Meaning |
 | --- | --- |
 | **New project: read from the fonts, nothing saved yet** | The folder had no `ftCLI_files/fonts_data.json`. The rows were read from the fonts. Nothing is written in the folder until your first change. |
-| **Project in ftCLI_files** | The rows come from `ftCLI_files/fonts_data.json`: the project you (or `ftcli assistant`) left there. |
+| **Project in ftCLI_files** | The rows come from `ftCLI_files/fonts_data.json`: the project you (or `ftcli assistant`) left there. A font added to the folder since, which the project doesn't list, gets its row at the end, read from the font. |
 | **Project from fonts_data.csv: it is saved as JSON** | The folder has only the `fonts_data.csv` of FoundryTools-CLI 1.x to 3.0. It is read, and saved as `fonts_data.json` at the first change. The CSV file is never deleted. |
 
 How a font is read into a row:

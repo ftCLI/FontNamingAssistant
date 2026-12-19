@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fonts:** a saved project shows the fonts added to the folder since it was saved: they get their rows at the end, read from the fonts. Before, they were left out until **Rebuild from the fonts**.
 - **Tables:** a click anywhere on a column title sorts by it, not only on its text.
 - **Tables:** a column is never narrower than its title: the sort arrow no longer cuts the title of a narrow column short.
 - **Fonts:** with the Details panel open or in a narrow window, the commands for the selected fonts that don't fit in the table header go in a **More** menu, instead of going past the right edge.
