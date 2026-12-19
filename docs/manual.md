@@ -169,12 +169,13 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 | Command | What it does |
 | --- | --- |
-| **N selected** | How many fonts the commands act on. |
+| **N selected** | How many fonts the commands act on. The **✕** next to it deselects all. |
 | **Family…** | Sets the family of the selected fonts. |
 | **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it. |
 | **Recalculate ▾** | Recalculates the selected fonts from a name of the fonts (section 6). |
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
-| **Clear selection** | Deselects all (only an ✕ when the Details panel is open). |
+
+A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
 
 **The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Recalculate**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
 
@@ -349,6 +350,8 @@ Each section says how many values change. Two options above the sections:
 
 - **Only what changes** hides the values that stay as they are;
 - **Other platforms** (shown when the font has them) also lists the name records other than Windows English, for example the Macintosh ones.
+
+Drag the left edge of the panel to make it wider or narrower (up to half of the window); a double click on the edge brings back its usual width. The app remembers the width.
 
 The warnings that writing would give are at the bottom. The panel is computed by running the real write on a copy of the font in memory: what it shows is what **Write** does.
 

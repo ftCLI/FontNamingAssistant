@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Fonts:** the ✕ that deselects all is next to *N selected*, so it stays in sight when the Details panel leaves little room for the commands.
+- **Fonts:** a command on several fonts says how it went: *Recalculated: 2 of 5 fonts changed*, or *nothing to change* when the fonts already had those values. The message stays 5 seconds.
+- **Details:** the panel can be made wider or narrower by dragging its left edge; a double click brings back its usual width, and the width is remembered.
 - **Details:** the WWS flag of `OS/2.fsSelection` is now named **WWS consistent**.
 
 ## 0.3.0
