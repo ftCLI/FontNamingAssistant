@@ -13,7 +13,12 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
-from foundrytools_cli.lib.assistant.fonts_data import SOURCE_FILE_NAME, SOURCES, FontRow
+from foundrytools_cli.lib.assistant.fonts_data import (
+    SOURCE_FILE_NAME,
+    SOURCES,
+    FontRow,
+    row_from_font,
+)
 from foundrytools_cli.lib.assistant.naming import (
     NAME_IDS,
     SHORTEN_OPTICAL_IDS,
@@ -25,6 +30,7 @@ from foundrytools_cli.lib.assistant.naming import (
 from foundrytools_cli.lib.assistant.session import options_from_dict, options_to_dict
 from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping, StyleWords
 from foundrytools_cli.lib.batch import FontStatus, SaveOptions
+from foundrytools_cli.lib.core.font import Font
 
 from font_naming_assistant.project import edits, family_names
 from font_naming_assistant.project.apply import CollisionError, apply_rows
@@ -41,6 +47,9 @@ from font_naming_assistant.project.state import (
 )
 
 Json = dict[str, Any]
+
+#: The files that can be fonts of the folder.
+FONT_SUFFIXES = {".ttf", ".otf", ".woff", ".woff2"}
 
 #: What the page says about where the rows come from.
 SOURCE_TEXT = {
@@ -238,6 +247,33 @@ class Api:
             file: file.read_bytes() if file.is_file() else None
             for file in self._project_files(self._state)
         }
+        # Saved rows don't know the fonts added to the folder since (a conversion, a copy):
+        # they get their rows, as scanning would give them. The project is saved on the next change.
+        if self._state.source != Source.SCANNED:
+            self._add_rows(self._folder_fonts(Path(folder), recursive))
+
+    def _add_rows(self, paths: list[Path]) -> int:
+        """A row, at the end, for each static font of ``paths`` that has none yet."""
+        state = self._require()
+        listed = {state.project.font_file(row).resolve() for row in state.rows}
+        added: list[FontRow] = []
+        for path in sorted(paths):
+            if path.resolve() in listed:
+                continue
+            try:
+                with Font(path) as font:
+                    if font.is_variable:
+                        continue
+                    added.append(row_from_font(font, state.mapping, state.project.root))
+            except Exception as e:  # noqa: BLE001 - a font that can't be read is reported
+                state.errors.append(f"{path}: {e}")
+        state.rows.extend(added)
+        return len(added)
+
+    @staticmethod
+    def _folder_fonts(folder: Path, recursive: bool) -> list[Path]:
+        found = folder.rglob("*") if recursive else folder.glob("*")
+        return [p for p in found if p.is_file() and p.suffix.lower() in FONT_SUFFIXES]
 
     @staticmethod
     def _project_files(state: ProjectState) -> list[Path]:

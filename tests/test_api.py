@@ -459,3 +459,18 @@ def test_writing_over_the_fonts_ends_undo(fonts_folder: Path, tmp_path: Path) ->
     assert api.write(str(tmp_path / "out"))["snapshot"]["undo"] == "Family of 3 fonts"
     snap = api.write()["snapshot"]
     assert snap["undo"] is None and snap["redo"] is None
+
+
+def test_a_saved_project_gets_rows_for_new_fonts(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    snap = api.initial()
+    api.edit([0], "family", "Saved before")
+    count = len(snap["rows"])
+    # A font added to the folder after the project was saved: opened again, it has its row,
+    # after the others, and the saved rows keep their changes.
+    bold = next(fonts_folder.glob("*.ttf"))
+    (fonts_folder / f"Copy-{bold.name}").write_bytes(bold.read_bytes())
+    snap = Api(str(fonts_folder)).initial()
+    files = [r["file"] for r in snap["rows"]]
+    assert len(files) == count + 1 and files[-1].startswith("Copy-")
+    assert snap["rows"][0]["family"] == "Saved before"
