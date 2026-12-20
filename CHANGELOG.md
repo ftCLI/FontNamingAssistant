@@ -1,16 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- **User manual:** [docs/manual.md](docs/manual.md) now has the screenshots of the PDF manual, so they show on GitHub too. The changelog no longer has screenshots.
+
 ## 0.4.0
 
 - **Undo and Redo** in the toolbar, with **Ctrl+Z** and **Ctrl+Y** on every page: every change to the rows, the styles mapping and the naming options can be taken back, up to 100 steps. The tooltip says what Undo takes back, and the message after a command has an **Undo**. The steps end when another folder is opened, after **Revert** and after writing over the fonts.
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.4.0/docs/images/start-over-menu.png" alt="Undo, Redo and the Start over menu in the toolbar" width="300">
-
 - **Revert** is no longer in the footer: it is in the new **Start over ▾** menu of the toolbar, with **Rebuild from the fonts**.
 - **Fonts:** with the Details panel open or in a narrow window, the commands for the selected fonts that don't fit in the table header go in a **More** menu, instead of going past the right edge.
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.4.0/docs/images/selection-more.png" alt="Three fonts selected with the Details panel open: the commands that don't fit are in More" width="800">
-
 - **Fonts:** a click on a row shows its font in Details and no longer selects or deselects it. Rows are selected with their check box, **Ctrl+click** and **Shift+click**; the font shown in Details has a blue bar on the left, and selected rows lose the blue mark (the light blue background stays).
 - **Fonts:** the arrow keys, Home and End go from one font to another in Details (with Shift they select the rows on the way), **Space** selects the font shown and **Enter** opens Details.
 - **Fonts:** the ✕ that deselects all is next to *N selected*, so it stays in sight when the Details panel leaves little room for the commands.
@@ -36,21 +34,11 @@
 - **Look:** text at 14 px as on GitHub (was 13 px), titles at 16 px. The status line under the table stays on one line and shortens its last message when the window is narrow.
 - **Look:** GitHub's icons (Octicons) instead of lucide's: drawn for 16 px, some of them filled, as on GitHub.
 - **Look:** the commands for the selected fonts are in the header of the table, in place of the column titles, as in GitHub's lists, instead of a dark bar floating over the table. The message after **Recalculate** covered that bar; now it covers nothing.
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.3.0/docs/images/look-light.png" alt="The fonts table with three fonts selected: their commands are in the table header" width="800">
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.3.0/docs/images/look-dark.png" alt="The fonts table in the dark theme" width="800">
-
 - **Fonts table:** the columns can be resized: drag the line between two column titles (double-click it to go back to the first width). The widths are remembered. The column titles have lines between them, and the arrow of a column you can sort by shows under the pointer, as in GitHub's tables.
 
 ## 0.2.0
 
 - **Clean family names (experimental):** fonts without a typographic family keep weights and widths in the family name ("Barlow ExtraBold", "Barlow Condensed"), and the assistant added them again ("Barlow ExtraBold ExtraBold"). A bar above the fonts table now suggests the cleaner family; **Review…** lists each change with an example and applies the chosen ones. Only words at the end of a family are suggested, when they are the font's own width, weight, slope or optical size, or a styles mapping word that the PostScript name confirms. Words not in the styles mapping ("Hairline", "Compressed") are proposed for the mapping when the fonts that have them differ from the rest of the family in one class only. Nothing changes until applied.
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.2.0/docs/images/family-names-banner.png" alt="The bar above the fonts table" width="800">
-
-  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.2.0/docs/images/family-names-dialog.png" alt="The Clean family names dialog" width="560">
-
 - User manual: new section *Clean family names* in [docs/manual.md](docs/manual.md). The manual is now also a PDF with screenshots, [FontNamingAssistant-manual.pdf](https://github.com/ftCLI/FontNamingAssistant/blob/v0.2.0/docs/FontNamingAssistant-manual.pdf), attached to each release.
 
 ## 0.1.0

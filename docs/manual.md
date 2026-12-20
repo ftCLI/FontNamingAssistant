@@ -68,6 +68,10 @@ On Linux, pywebview needs GTK or Qt to show the window: see the [pywebview insta
 
 The window opens maximized. Without a folder, it shows **Open folder…** and **Open folder and subfolders…**. With a folder open, it has three parts.
 
+<img src="images/start.png" alt="The start screen." width="349">
+
+*The start screen.*
+
 **The header**, from left to right:
 
 - the three pages: **Fonts** (with the number of fonts), **Styles** and **Naming options**;
@@ -77,12 +81,20 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 **The page.** The Fonts page is described in sections 5 to 9, the Styles page in section 10, the Naming options page in section 11.
 
+<img src="images/fonts-family-set.png" alt="The Fonts page, with the families grouped. The footer counts the fonts to write and shows the collisions and the save status." width="800">
+
+*The Fonts page, with the families grouped. The footer counts the fonts to write and shows the collisions and the save status.*
+
 **The footer**, on every page:
 
 - **N changed to write**, followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
 - the collisions status: **No name collisions**, or **N name collisions: nothing can be written** in red (click it for the list, see section 8);
 - the save status: **Changes saved in ftCLI_files**, or where the project comes from (see section 4), or why the last save failed;
 - **Write N changed fonts…** (section 12).
+
+<img src="images/dark.png" alt="The same page with the dark theme." width="800">
+
+*The same page with the dark theme.*
 
 ## 4. Opening a fonts folder
 
@@ -98,6 +110,10 @@ The footer says where the rows come from:
 | **New project: read from the fonts, nothing saved yet** | The folder had no `ftCLI_files/fonts_data.json`. The rows were read from the fonts. Nothing is written in the folder until your first change. |
 | **Project in ftCLI_files** | The rows come from `ftCLI_files/fonts_data.json`: the project you (or `ftcli assistant`) left there. A font added to the folder since, which the project doesn't list, gets its row at the end, read from the font. |
 | **Project from fonts_data.csv: it is saved as JSON** | The folder has only the `fonts_data.csv` of FoundryTools-CLI 1.x to 3.0. It is read, and saved as `fonts_data.json` at the first change. The CSV file is never deleted. |
+
+<img src="images/fonts-new.png" alt="A new project, read from the fonts: each weight of Barlow is a family of its own (Barlow Light, Barlow Medium…), as the fonts name them, and Barlow Condensed gets “Condensed” twice." width="800">
+
+*A new project, read from the fonts: each weight of Barlow is a family of its own (Barlow Light, Barlow Medium…), as the fonts name them, and Barlow Condensed gets “Condensed” twice.*
 
 How a font is read into a row:
 
@@ -142,11 +158,19 @@ Click a column header, anywhere on it, to sort by it; click it again to reverse 
 
 With **Group by family** off, the family is a column of its own, after the file.
 
+<img src="images/ungrouped.png" alt="Group by family off: the family is a column." width="800">
+
+*Group by family off: the family is a column.*
+
 ### Filter and Only changed
 
 The filter box (**Ctrl+F**) shows only the fonts whose file, family, values or names (now or after writing) contain the text. **Only changed** shows only the fonts that writing would change.
 
 The commands that act on "all the fonts" act on the fonts **shown**: the check box in the column header selects the fonts shown, **Ctrl+A** too, and **Recalculate from** with nothing selected recalculates the fonts shown.
+
+<img src="images/selection-groups.png" alt="The fonts of six families selected with the check boxes of their header rows." width="800">
+
+*The fonts of six families selected with the check boxes of their header rows.*
 
 ### Selecting fonts
 
@@ -164,7 +188,15 @@ Selected rows have a light blue background. The font shown in Details has a blue
 
 The lists come from the styles mapping: the weights and widths it has, *Upright / Italic / Oblique*, and *None* plus the optical sizes. Choosing a value also sets its words, so the names use the words the mapping has now.
 
+<img src="images/cell-menu.png" alt="The menu of a Weight cell." width="208">
+
+*The menu of a Weight cell.*
+
 **The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted.
+
+<img src="images/family-dialog.png" alt="Set family: the six Barlow families become one." width="257">
+
+*Set family: the six Barlow families become one.*
 
 **The commands in the table header.** When fonts are selected, the header of the table shows the commands for them in place of the column titles, as on GitHub. The column titles, and sorting by them, come back when nothing is selected.
 
@@ -179,7 +211,15 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
 
+<img src="images/selection-bar.png" alt="The commands for the selected fonts, in the table header." width="800">
+
+*The commands for the selected fonts, in the table header.*
+
 **The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Recalculate**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
+
+<img src="images/context-menu.png" alt="The right-click menu, with the Recalculate submenu." width="391">
+
+*The right-click menu, with the Recalculate submenu.*
 
 ### Clean family names (experimental)
 
@@ -187,9 +227,17 @@ Fonts without a typographic family (nameID 16) give the app their nameID 1, wher
 
 When some families look like this, a blue bar above the table says how many (**N family names already contain a style word**), with an example. **Dismiss** hides it until the folder is opened again; **Review…** opens **Clean family names**:
 
+<img src="images/family-names-banner.png" alt="The bar above the table, for the Barlow fonts from Google Fonts." width="800">
+
+*The bar above the table, for the Barlow fonts from Google Fonts.*
+
 - **Families**: each family that can be cleaned, with the new family, the number of fonts, why, and the full name of one font before and after. All are checked; uncheck the ones to leave as they are. **Apply to N fonts** sets the new families. Nothing changes until you apply.
 - **Words for the styles mapping**: words that are not in the styles mapping but look like a style, with a button to add them (see below).
 - **N words left in the family**: words that look like styles but are left, and why.
+
+<img src="images/family-names-dialog.png" alt="Clean family names: the Barlow weights and Barlow Condensed become one family, Barlow." width="449">
+
+*Clean family names: the Barlow weights and Barlow Condensed become one family, Barlow.*
 
 Only the words at the **end** of a family are considered, never the whole family, and spaces and case are ignored (*Semi Condensed* is *SemiCondensed*). A word is removed when:
 
@@ -210,6 +258,10 @@ Families whose real name ends with such a word (*Roboto Mono*, *Big Shoulders Di
 
 **Write again** puts them back. The mark is saved in the project (it is the `selected` value of `fonts_data.json`, the same one `ftcli assistant` uses).
 
+<img src="images/skipped.png" alt="Lora marked Don't write: grey, with the skipped badge, and counted in the footer." width="800">
+
+*Lora marked Don't write: grey, with the skipped badge, and counted in the footer.*
+
 Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only selected fonts** instead (section 12).
 
 ### What "changed" means
@@ -224,6 +276,14 @@ A font **changed** is a font that writing would change: one of the names the app
 
 - **Recalculate from ▾** in the toolbar above the table. It acts on the **selected** fonts; with nothing selected, on **all the fonts shown** (all the fonts, unless the filter or **Only changed** hides some). The top of its menu says which: *N selected fonts*, *All N fonts* or *The N fonts shown*.
 - **Recalculate ▾** in the table header, and **Recalculate** in the right-click menu: on the selected fonts.
+
+<img src="images/recalc-menu.png" alt="Recalculate from with nothing selected: the top of the menu says it acts on all the fonts." width="191">
+
+*Recalculate from with nothing selected: the top of the menu says it acts on all the fonts.*
+
+<img src="images/recalc-menu-selected.png" alt="With one font selected, it acts on that font only." width="191">
+
+*With one font selected, it acts on that font only.*
 
 Skipped fonts are recalculated too when they are among the fonts it acts on; their **Don't write** mark does not change.
 
@@ -284,6 +344,10 @@ The family *Acme Sans*, with weights set wrongly in the fonts (all `usWeightClas
 
 **Start over ▾ → Rebuild from the fonts…** (toolbar, with a confirmation) throws the rows away and reads all of them again from the fonts, exactly as when a folder without a project is opened (see the table in section 4).
 
+<img src="images/rebuild-dialog.png" alt="Rebuild asks first." width="257">
+
+*Rebuild asks first.*
+
 What it does:
 
 - **every row is read again**: family, width, weight, slope and optical size come back to what the fonts have now. **All the edits to the rows are lost, the family names too**;
@@ -324,6 +388,14 @@ Two fonts must not end up with the same names, or applications would take one fo
 
 the footer says **N name collisions: nothing can be written**, and **Write** is disabled. Click the footer text for the list: `Same PostScript name 'AcmeSans-Bold' for: AcmeSans-Bold.otf, AcmeSans-Heavy.otf`. In the table, the fonts whose new full name or PostScript name is the same as another's get the **collision** badge.
 
+<img src="images/collision.png" alt="Barlow Medium set to 400 by mistake: it collides with Barlow Regular, and Write is disabled." width="800">
+
+*Barlow Medium set to 400 by mistake: it collides with Barlow Regular, and Write is disabled.*
+
+<img src="images/collisions-menu.png" alt="The list of the collisions, from the footer." width="800">
+
+*The list of the collisions, from the footer.*
+
 Collisions usually come from:
 
 - two fonts with the same weight, width, slope and optical size (for example two weights left at 400 because their files have no weight word): give each its own value;
@@ -336,6 +408,10 @@ If one of the two fonts should not be written at all, mark it **Don't write**: s
 ## 9. The Details panel
 
 **Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
+
+<img src="images/details.png" alt="The Details panel of Barlow SemiBold Italic." width="800">
+
+*The Details panel of Barlow SemiBold Italic.*
 
 At the top: the file, the kind of outlines (TrueType, PostScript CFF or CFF2), the number of glyphs and the family. Below, what the font has now and what it will have after writing, as **old → new** (struck through, then in bold):
 
@@ -383,7 +459,15 @@ Each entry shows **Short word**, **Long word**, **Fonts** (how many fonts use it
 - **Reset defaults** puts back the default entries of the kind shown.
 - **Used by the fonts, without words**: when fonts use a class that has no entry, a yellow box lists it with the number of fonts; click it to add an entry for it, then type its words.
 
+<img src="images/styles-missing.png" alt="After removing 600: the fonts that use it are listed, with a button to add it back." width="800">
+
+*After removing 600: the fonts that use it are listed, with a button to add it back.*
+
 A class cannot be used twice, and an entry needs both words.
+
+<img src="images/styles-weights.png" alt="The weights of the styles mapping." width="800">
+
+*The weights of the styles mapping.*
 
 The default mapping:
 
@@ -413,6 +497,10 @@ Only the elidable word (section 11) follows at once: rename *Normal* to *Standar
 The naming options decide how the names are built from the rows. They are saved in `ftCLI_files/assistant_options.json` when they differ from the defaults; `ftcli assistant commit` reads the same file.
 
 On the left, the four sections; a blue dot marks a section changed from the defaults, and **Reset** puts back its defaults. On the right, the **Preview**: pick a font, and see every name, class and flag it will get with the options as they are now, and how many fonts change.
+
+<img src="images/options-elidable.png" alt="Naming options: the elidable words, with the preview on the right." width="800">
+
+*Naming options: the elidable words, with the preview on the right.*
 
 The examples below are for a family *Acme Sans* with the default options, unless said otherwise.
 
@@ -448,6 +536,10 @@ Only the bold weight of the pair gets the bold flag: a font marked bold in the p
 | 300 | Acme Sans Light | Regular | Acme Sans Light | no |
 | 600 Italic | Acme Sans SemiBold | Italic | Acme Sans SemiBold Italic | no |
 
+<img src="images/options-linked.png" alt="Linked styles: 400 and 700 by default." width="800">
+
+*Linked styles: 400 and 700 by default.*
+
 Choose other weights for families whose regular and bold are not 400 and 700. With **300** and **600**, *Acme Sans Light* and *Acme Sans SemiBold* become the regular and bold of nameID 1 *Acme Sans*. With linking off, no font gets the bold flag and every weight has its own nameID 1 (*Acme Sans Regular*, *Acme Sans Bold*…).
 
 The typographic names (16 and 17) are the same in all cases: *Acme Sans* and *Light*, *Bold Italic*… Applications that read them group all the weights in one family.
@@ -469,6 +561,10 @@ The table lists the names the app writes, with one row each:
 | 21 | WWS family | (see *Super family* below) |
 | 22 | WWS subfamily | (see *Super family* below) |
 
+<img src="images/options-nameids.png" alt="The name IDs: which are written and where the short words go." width="800">
+
+*The name IDs: which are written and where the short words go.*
+
 - **Write**: uncheck a name ID to leave it as it is in the font. An excluded nameID 4 or 6 keeps the font's value, which nameID 3 and the CFF names then use.
 - **Short width / weight / slope / optical size**: use the short word of that kind in that name ID. For example **Short weight** and **Short slope** in nameID 6 give `AcmeSansCondensed-BdIt`. Only the name IDs where a short word makes sense have a check box.
 
@@ -489,6 +585,10 @@ Other things to know about the names written:
 | **Oblique is not italic** | off | Oblique fonts don't get the italic flags, and *Oblique* goes in nameID 1. For families that have both italic and oblique fonts. |
 | **Alternative unique ID** | off | nameID 3 as `Manufacturer: Family-Subfamily: Year` (manufacturer from nameID 8 or 9, else the vendor ID; year of `head.created`). |
 | **Write CFF names** | off | For PostScript fonts, also write the names of the `CFF` table: FontName (= nameID 6), FullName (= nameID 4), FamilyName, Weight (the long weight word) and version. |
+
+<img src="images/options-other.png" alt="The other options." width="800">
+
+*The other options.*
 
 **Shorten long names**, for *Acme Grotesque Display*, width 2, weight 800, Italic:
 
@@ -528,6 +628,10 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 
 - **Write only selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Next to it, how many of the selected fonts change (*3 of the 5 selected fonts change*); the title of the dialog counts them too. Selected fonts marked **Don't write** are still left out.
 
+<img src="images/write-dialog-selected.png" alt="The write dialog, with two fonts selected and Write only selected fonts on." width="385">
+
+*The write dialog, with two fonts selected and Write only selected fonts on.*
+
 Press **Write**. The project is saved first. Then every font that is not skipped (and, with **Write only selected fonts**, is selected) is written:
 
 - the names of the Name IDs section (section 11);
@@ -536,6 +640,10 @@ Press **Write**. The project is saved first. Then every font that is not skipped
 - the CFF names, when **Write CFF names** is on.
 
 Nothing else in the font changes. A font that would not change is not saved again, so its file and date stay as they are.
+
+<img src="images/write-report.png" alt="The report: two copies written." width="385">
+
+*The report: two copies written.*
 
 The report lists each font:
 
@@ -578,6 +686,10 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 
 **Start over ▾** in the toolbar of the Fonts page has two commands, each with a confirmation:
 
+<img src="images/start-over-menu.png" alt="Undo and Redo, and the Start over menu, in the toolbar of the Fonts page (only their icons in a narrow window)." width="198">
+
+*Undo and Redo, and the Start over menu, in the toolbar of the Fonts page (only their icons in a narrow window).*
+
 - **Revert to the project as opened…** (see below);
 - **Rebuild from the fonts…**, which reads the rows again from the fonts (section 7).
 
@@ -586,6 +698,10 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 **Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
 
 Revert does not touch the fonts: **fonts already written stay written**. To undo a write over the fonts, you need a copy of the original fonts (or write copies in a folder to begin with).
+
+<img src="images/revert-dialog.png" alt="Revert asks first." width="343">
+
+*Revert asks first.*
 
 ### Close folder
 
