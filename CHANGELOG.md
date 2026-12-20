@@ -1,20 +1,26 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
-- **Fonts:** a saved project shows the fonts added to the folder since it was saved: they get their rows at the end, read from the fonts. Before, they were left out until **Rebuild from the fonts**.
-- **Tables:** a click anywhere on a column title sorts by it, not only on its text.
-- **Tables:** a column is never narrower than its title: the sort arrow no longer cuts the title of a narrow column short.
-- **Fonts:** with the Details panel open or in a narrow window, the commands for the selected fonts that don't fit in the table header go in a **More** menu, instead of going past the right edge.
 - **Undo and Redo** in the toolbar, with **Ctrl+Z** and **Ctrl+Y** on every page: every change to the rows, the styles mapping and the naming options can be taken back, up to 100 steps. The tooltip says what Undo takes back, and the message after a command has an **Undo**. The steps end when another folder is opened, after **Revert** and after writing over the fonts.
+
+  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.4.0/docs/images/start-over-menu.png" alt="Undo, Redo and the Start over menu in the toolbar" width="300">
+
 - **Revert** is no longer in the footer: it is in the new **Start over ▾** menu of the toolbar, with **Rebuild from the fonts**.
-- **Fonts:** **Group by family** comes before **Only changed**, as in FontThings.
+- **Fonts:** with the Details panel open or in a narrow window, the commands for the selected fonts that don't fit in the table header go in a **More** menu, instead of going past the right edge.
+
+  <img src="https://raw.githubusercontent.com/ftCLI/FontNamingAssistant/v0.4.0/docs/images/selection-more.png" alt="Three fonts selected with the Details panel open: the commands that don't fit are in More" width="800">
+
 - **Fonts:** a click on a row shows its font in Details and no longer selects or deselects it. Rows are selected with their check box, **Ctrl+click** and **Shift+click**; the font shown in Details has a blue bar on the left, and selected rows lose the blue mark (the light blue background stays).
 - **Fonts:** the arrow keys, Home and End go from one font to another in Details (with Shift they select the rows on the way), **Space** selects the font shown and **Enter** opens Details.
 - **Fonts:** the ✕ that deselects all is next to *N selected*, so it stays in sight when the Details panel leaves little room for the commands.
 - **Fonts:** a command on several fonts says how it went: *Recalculated: 2 of 5 fonts changed*, or *nothing to change* when the fonts already had those values. The message stays 5 seconds.
 - **Details:** the panel can be made wider or narrower by dragging its left edge; a double click brings back its usual width, and the width is remembered.
 - **Details:** the WWS flag of `OS/2.fsSelection` is now named **WWS consistent**.
+- **Fonts:** **Group by family** comes before **Only changed**, as in FontThings.
+- **Fonts:** a saved project shows the fonts added to the folder since it was saved: they get their rows at the end, read from the fonts. Before, they were left out until **Rebuild from the fonts**.
+- **Tables:** a click anywhere on a column title sorts by it, not only on its text.
+- **Tables:** a column is never narrower than its title: the sort arrow no longer cuts the title of a narrow column short.
 
 ## 0.3.0
 
