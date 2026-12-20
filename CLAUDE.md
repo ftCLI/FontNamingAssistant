@@ -104,7 +104,9 @@ tokens, `components/ui` or the pages goes to both repos.
 
 - `docs/manual.md` describes the UI: update it with every UI change.
   `docs/FontNamingAssistant-manual.pdf` is built from it; rebuild it
-  when the manual changes.
+  when the manual changes. Its screenshots are in `docs/images` and in
+  the manual itself (`<img src="images/NAME.png" alt=… width=…>` and the
+  caption in italics under it); the CHANGELOG has no images.
 - Note user-visible changes under "Unreleased" in `CHANGELOG.md`.
 
 ## Code
