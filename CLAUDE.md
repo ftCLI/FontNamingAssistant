@@ -66,6 +66,14 @@ and copy its sizes, colors and states. Don't invent new styles.
   `size={24}` for a large one (start screen) so it uses the 24 px
   drawing. Don't add lucide icons.
 
+## Reuse, don't rebuild
+
+Before writing a control, find the same control elsewhere in the app (or
+in FontThings, whose `components` hold `FormField`, `ChoiceField` and
+`NumberField`) and use its component. If it has none, make one in
+`frontend/src/components` and use it everywhere. Never copy a layout so
+it only looks the same. Each proposal lists the components it reuses.
+
 ## Rules every tool follows
 
 The rules FontThings' tools share (its Fonts, Naming and Fix): this app
@@ -115,7 +123,8 @@ tokens, `components/ui` or the pages goes to both repos.
   Promise in WebView2, and React then calls it as a cleanup.
 - Python: `uv run ruff format`, `uv run ruff check .`, `uv run mypy src`;
   tests with `uv run pytest`. Frontend: `npm run typecheck` in `frontend`.
-- Don't run `prettier --write` on the whole frontend.
+- Don't run `prettier`: the repo has no config, and its defaults rewrite
+  whole files (semicolons, 80 columns). Match the style by hand.
 - An icon inside a menu item needs a `text-` class of its own: the
   menu colors every svg without one muted (and sizes it 16 px).
 - Don't commit `frontend/tsconfig.tsbuildinfo`.
