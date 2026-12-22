@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.0
 
+- **Write:** a write over the fonts can be taken back. The report has an **Undo** button, and **Undo** in the toolbar (**Ctrl+Z**) does the same after it: the fonts get back the files they had, and the new names wait again in the table, with the changes made before the write as steps of Undo. **Redo** writes the fonts again. The last 10 writes are kept, up to 1 GB, while the folder is open; a font changed since can't be put back.
 - **Fonts:** **Other…**, the last item of the Width, Weight, Slope and Optical size lists (in the cells, in the commands of the selected fonts and in the right-click menu), sets a value that is not in the styles mapping: a class or a style flag, with its long and short word. It is only for the fonts it is given to: the styles mapping does not change.
 - **Recalculate** uses only the words of the styles mapping, written in any way: `Extra Bold`, `ExtraBold` and `extra-bold` are the same word (*Extra Bold* became *Bold*, *Extra Light* became *Light*). A name with a word that is not in the mapping is not guessed: the values are read from the font. Needs `foundrytools-cli` 3.9.1.
 - **Help** in the header (the question mark): the list of the keyboard shortcuts, also with the **?** key, and the user manual, the ftcli documentation and the page of the project, opened in the browser.
@@ -14,7 +15,6 @@
 - **Write** is no longer disabled when there are name collisions or nothing to write. Clicked, it says what is missing: the list of the collisions, with **Show the fonts that collide** (it selects them in the table and brings the first one into view), or **Nothing to write**. The button says **Write…**, not *Write 0 changed fonts…*.
 - **Write dialog:** the same as in FontThings. New: **Order the tables as the OpenType specification recommends** (on, as before) and **Update the modified date of the fonts written** (`head.modified`, off), both remembered. Copies asked without a folder: the field says so, in red. **Write only the selected fonts** can't be checked when none of the selected fonts changes.
 - **Set family** and **Clean family names:** their buttons are no longer disabled with nothing typed or checked: they say what is missing.
-- **Write:** a write over the fonts can be taken back. The report has an **Undo** button, and **Undo** in the toolbar (**Ctrl+Z**) does the same after it: the fonts get back the files they had, and the new names wait again in the table, with the changes made before the write as steps of Undo. **Redo** writes the fonts again. The last 10 writes are kept, up to 1 GB, while the folder is open; a font changed since can't be put back.
 - **Screen readers:** the table of the fonts is a grid: its rows have cells, each under its column title, the selected rows say so and the table says which font the arrow keys are on. Nothing changes on screen.
 - **User manual:** [docs/manual.md](docs/manual.md) now has the screenshots of the PDF manual, so they show on GitHub too. The changelog no longer has screenshots.
 

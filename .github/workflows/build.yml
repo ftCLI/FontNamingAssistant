@@ -2,7 +2,8 @@ name: Build
 
 # The app as a program to download: a folder with the .exe (Windows) and an .app (macOS),
 # zipped as workflow artifacts. A v* tag also creates a DRAFT GitHub release with the zips, the
-# wheel, the PDF manual and the notes of that version from CHANGELOG.md. Nothing is published to PyPI.
+# wheel, the PDF manual and the notes of that version from CHANGELOG.md; a release already
+# published with that tag gets the files instead. Nothing is published to PyPI.
 
 on:
   push:
@@ -131,5 +132,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           ls -l assets
-          gh release create "$GITHUB_REF_NAME" assets/* --draft --verify-tag \
-            --title "Font Naming Assistant ${{ steps.version.outputs.version }}" --notes-file notes.md
+          title="Font Naming Assistant ${{ steps.version.outputs.version }}"
+          # The tag can come from a release published by hand on GitHub: then it gets the files,
+          # and the notes when it has none.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" assets/* --clobber
+            if [ -z "$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)" ]; then
+              gh release edit "$GITHUB_REF_NAME" --notes-file notes.md
+            fi
+          else
+            gh release create "$GITHUB_REF_NAME" assets/* --draft --verify-tag \
+              --title "$title" --notes-file notes.md
+          fi
