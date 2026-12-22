@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Screen readers:** the table of the fonts is a grid: its rows have cells, each under its column title, the selected rows say so and the table says which font the arrow keys are on. Nothing changes on screen.
 - **User manual:** [docs/manual.md](docs/manual.md) now has the screenshots of the PDF manual, so they show on GitHub too. The changelog no longer has screenshots.
 
 ## 0.4.0

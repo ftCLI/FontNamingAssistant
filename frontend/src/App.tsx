@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import {
   columnFilteringFeature,
   createColumnHelper,
@@ -301,7 +301,10 @@ export default function App() {
     else if (e.ctrlKey || e.metaKey) checkRow(id, !selected.has(id), false)
   }
   const ranged = useRef(false)
-  const list = useRef<HTMLElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  // The rows have an id: the table says which one the keys are on (aria-activedescendant).
+  const uid = useId()
+  const rowId = (id: number) => `${uid}font${id}`
   // The commands of the selection that fit in the visible width of the table; the others go in
   // "More", as in Fonts. `fit` starts from all of them and drops one while the last overflows.
   const commandsBar = useRef<HTMLDivElement>(null)
@@ -453,10 +456,11 @@ export default function App() {
       body.push(
         <div
           key={`g-${family}`}
+          role="row"
           className={cn(grid, "group/family h-11 items-end border-b border-b-foreground/25 pb-1.5", body.length > 0 && "mt-3")}
           style={template}
         >
-          <div className="grid place-items-center">
+          <div role="gridcell" className="grid place-items-center">
             <Checkbox
               checked={triSel(group)}
               onCheckedChange={() =>
@@ -468,7 +472,7 @@ export default function App() {
               aria-label={`Write the fonts of ${family}`}
             />
           </div>
-          <div className="col-span-full col-start-2 flex items-baseline gap-2.5">
+          <div role="rowheader" aria-colspan={columnIds.length + 1} className="col-span-full col-start-2 flex items-baseline gap-2.5">
             <span className={cn("text-base font-semibold", !family && "font-normal text-muted-foreground italic")}>
               {family || "No family"}
             </span>
@@ -490,6 +494,9 @@ export default function App() {
     body.push(
       <div
         key={r.id}
+        id={rowId(r.id)}
+        role="row"
+        aria-selected={isSel}
         data-font={r.id}
         // Shift+click checks a range: no text selected with it.
         onMouseDown={(e) => e.shiftKey && e.preventDefault()}
@@ -513,6 +520,7 @@ export default function App() {
         style={template}
       >
         <div
+          role="gridcell"
           className="grid place-items-center"
           // With Shift, the rows from the one checked before to this one go with it.
           onClickCapture={(e) => {
@@ -528,11 +536,11 @@ export default function App() {
             aria-label="Select this font"
           />
         </div>
-        <div className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
+        <div role="rowheader" className={cn("truncate pr-3", !r.checked && "text-muted-foreground")} title={r.path}>
           {r.file}
         </div>
         {!grouped && (
-          <div className="pr-2">
+          <div role="gridcell" className="pr-2">
             <button
               className="flex h-7 w-full items-center rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring"
               onClick={() => setFamilyIds(targets(r.id))}
@@ -545,6 +553,7 @@ export default function App() {
         {fields.map((f) => (
           <ValueMenu
             key={f.id}
+            name={f.title}
             label={String(r[f.text]) || (f.id === "slope" ? "" : "—")}
             value={String(r[f.id])}
             choices={snap.choices[f.id]}
@@ -815,10 +824,20 @@ export default function App() {
           <div className="flex min-h-0 flex-1">
             <ContextMenu>
               <ContextMenuTrigger asChild>
-                <main ref={list} tabIndex={0} onKeyDown={onListKey} className="group/list min-h-0 min-w-0 flex-1 overflow-auto border-y outline-none">
-                  <div className="min-w-fit">
+                <div
+                  ref={list}
+                  tabIndex={0}
+                  onKeyDown={onListKey}
+                  className="group/list min-h-0 min-w-0 flex-1 overflow-auto border-y outline-none"
+                  // A grid for a screen reader: rows of cells, the selected ones, and the one the keys are on.
+                  role="grid"
+                  aria-label="Fonts"
+                  aria-multiselectable="true"
+                  aria-activedescendant={shownId !== null && visible.some((r) => r.id === shownId) ? rowId(shownId) : undefined}
+                >
+                  <div role="presentation" className="min-w-fit">
                     <div role="row" className={cn(grid, headerRowClass, "sticky top-0 z-20")} style={template}>
-                      <div className="grid place-items-center">
+                      <div role="columnheader" className="grid place-items-center">
                         <Checkbox
                           checked={triSel(visible)}
                           onCheckedChange={() =>
@@ -833,7 +852,7 @@ export default function App() {
                       {/* With rows selected, their commands take the place of the column titles, as in
                           GitHub's issue list. */}
                       {selectedIds.length > 0 ? (
-                        <div ref={commandsBar} className="col-[2/-1] flex min-w-0 items-center gap-1 pr-2 font-normal text-foreground">
+                        <div ref={commandsBar} role="gridcell" aria-colspan={columnIds.length + 1} className="col-[2/-1] flex min-w-0 items-center gap-1 pr-2 font-normal text-foreground">
                           {selectionCommands}
                         </div>
                       ) : (
@@ -852,9 +871,15 @@ export default function App() {
                       )}
                     </div>
                     {body}
-                    {!visible.length && <div className="p-10 text-center text-muted-foreground">No font matches the filter.</div>}
+                    {!visible.length && (
+                      <div role="row">
+                        <div role="gridcell" aria-colspan={columnIds.length + 2} className="p-10 text-center text-muted-foreground">
+                          No font matches the filter.
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </main>
+                </div>
               </ContextMenuTrigger>
               {selectedIds.length > 0 && (
                 <ContextMenuContent>
@@ -1055,12 +1080,15 @@ export default function App() {
 }
 
 /** A value picked from a menu: plain text, with a field and an arrow under the pointer. */
-function ValueMenu(props: { label: string; value: string; choices: Choice[]; onPick: (value: string) => void }) {
+function ValueMenu(props: { /** What the value is (Slope): the name of the button of a font that has none. */ name: string; label: string; value: string; choices: Choice[]; onPick: (value: string) => void }) {
   return (
-    <div className="pr-2">
+    <div role="gridcell" className="pr-2">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring data-[state=open]:border-ring">
+          <button
+            aria-label={props.label ? undefined : `${props.name}: none`}
+            className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring data-[state=open]:border-ring"
+          >
             <span className="truncate">{props.label}</span>
             <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
           </button>
@@ -1110,7 +1138,7 @@ function NameCell({ row: r }: { row: FontRow }) {
     .filter(Boolean)
     .join("\n")
   return (
-    <div className={cn("flex min-w-0 items-center gap-2 pr-4 pl-2 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
+    <div role="gridcell" className={cn("flex min-w-0 items-center gap-2 pr-4 pl-2 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
       {r.changed && r.old !== r.new && (
         <>
           <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
