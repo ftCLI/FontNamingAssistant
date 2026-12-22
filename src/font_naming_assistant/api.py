@@ -32,6 +32,7 @@ from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping, StyleWo
 from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 from foundrytools_cli.lib.core.font import Font
 
+from font_naming_assistant import history
 from font_naming_assistant.project import edits, family_names
 from font_naming_assistant.project.apply import CollisionError, apply_rows
 from font_naming_assistant.project.details import font_details
@@ -214,6 +215,8 @@ class Api:
         #: Undo and Redo: every change to the rows, the styles mapping and the options.
         self._undo: list[Step] = []
         self._redo: list[Step] = []
+        #: The writes over the fonts, which Undo takes back when no change is left to.
+        self._writes = history.WriteHistory()
 
     # Folder ----------------------------------------------------------------------------------
 
@@ -242,6 +245,7 @@ class Api:
         self._family_dismissed = False
         self._undo.clear()
         self._redo.clear()
+        self._writes = history.WriteHistory()
         self._opened = (folder, recursive)
         self._opened_files = {
             file: file.read_bytes() if file.is_file() else None
@@ -285,6 +289,7 @@ class Api:
         with self._lock:
             self._state = None
             self._names.clear()
+            self._writes = history.WriteHistory()
             self._opened = None
             self._opened_files = {}
 
@@ -329,8 +334,9 @@ class Api:
             "folder": str(state.project.root),
             "source": SOURCE_TEXT[state.source],
             "revertable": self._saved_since_open,
-            "undo": self._undo[-1].title if self._undo else None,
-            "redo": self._redo[-1].title if self._redo else None,
+            # With no change to take back, Undo takes back the last write over the fonts.
+            "undo": self._undo[-1].title if self._undo else self._writes.undo_title,
+            "redo": self._redo[-1].title if self._redo else self._writes.redo_title,
             "save_error": self._save_error,
             "rows": [
                 self._row(i, row, row_names, i in collisions)
@@ -653,11 +659,23 @@ class Api:
             self._save_error = f"The project could not be saved: {e}"
 
     def travel(self, back: bool = True) -> Json:
-        """Undo (``back``) or Redo the last change to the rows, styles mapping or options."""
+        """
+        Undo (``back``) or Redo the last change to the rows, styles mapping or options. With no
+        change left, the last write over the fonts: the fonts get the bytes they had before it
+        (or after it), and the changes made before the write can be taken back again.
+        """
         with self._lock:
             source, target = (self._undo, self._redo) if back else (self._redo, self._undo)
             if not source:
-                raise ValueError(f"Nothing to {'undo' if back else 'redo'}.")
+                written = self._writes.travel(back)
+                if written is None:
+                    raise ValueError(f"Nothing to {'undo' if back else 'redo'}.")
+                # The names of the fonts are read again: the rows keep the new ones, which wait
+                # again. Made again, the write ends the steps as it did.
+                self._names.clear()
+                self._undo[:] = written.extra if back else []
+                self._redo.clear()
+                return self._snapshot()
             step = source.pop()
             target.append(self._copy(step.title))
             self._put(step)
@@ -772,8 +790,20 @@ class Api:
                 chosen = set(ids)
                 for i, row in enumerate(state.rows):
                     row.selected = row.selected and i in chosen
+            # Written over the fonts, it is a step of Undo: the files as they were.
+            before: dict[Path, bytes] = {}
+
+            def keep_file(done: int, total: int, file: Path) -> None:
+                # The font before this one was left as it was: nothing to keep of it.
+                for last in list(before)[-1:]:
+                    if _bytes_of(last) == before[last]:
+                        del before[last]
+                data = _bytes_of(file)
+                if data is not None:
+                    before[file] = data
+
             try:
-                report = apply_rows(state, options)
+                report = apply_rows(state, options, None if options.output_dir else keep_file)
             except CollisionError as e:
                 raise ValueError("Nothing was written: " + "; ".join(e.collisions)) from e
             finally:
@@ -781,7 +811,18 @@ class Api:
                     row.selected = checked
             self._names.clear()
             # The fonts written over have the names now: Undo stops here, as in Fonts.
+            written = None
             if options.output_dir is None and report.count(FontStatus.SAVED):
+                saved = {
+                    Path(f.out_file).resolve()
+                    for f in report.fonts
+                    if f.status is FontStatus.SAVED and f.out_file
+                }
+                written = self._writes.record(
+                    lambda n: f"Write to {n} font{'s' if n != 1 else ''}",
+                    {file: data for file, data in before.items() if file in saved},
+                    list(self._undo),
+                )
                 self._undo.clear()
                 self._redo.clear()
             result = {
@@ -789,6 +830,8 @@ class Api:
                 "unchanged": report.count(FontStatus.UNCHANGED),
                 "failed": report.count(FontStatus.FAILED),
                 "missing": report.missing,
+                # Whether Undo takes this write back: it was over the fonts.
+                "undoable": written is not None,
                 "fonts": [
                     {
                         "file": font.file.name,
@@ -801,3 +844,11 @@ class Api:
                 ],
             }
             return {"report": result, "snapshot": self._snapshot()}
+
+
+def _bytes_of(path: Path) -> bytes | None:
+    """The file of a font before it is written over, for Undo; ``None`` when it can't be read."""
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None

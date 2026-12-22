@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { AlertIcon, CheckCircleIcon, DashIcon, XCircleIcon } from "@primer/octicons-react"
+import { AlertIcon, CheckCircleIcon, DashIcon, UndoIcon, XCircleIcon } from "@primer/octicons-react"
 import { api, isBrowserMode, type Snapshot, type WriteReport } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
@@ -20,6 +20,8 @@ export function WriteDialog(props: {
   selectedIds: number[]
   selectedCount: number
   onWritten: (snapshot: Snapshot) => void
+  /** Take back the write just made over the fonts (the Undo of the report). */
+  onUndo: () => void
   onError: (message: string) => void
 }) {
   const [copies, setCopies] = useState(false)
@@ -61,7 +63,13 @@ export function WriteDialog(props: {
     <Dialog open={props.open} onOpenChange={(o) => !writing && props.onOpenChange(o)}>
       <DialogContent className="sm:max-w-xl">
         {report ? (
-          <Report report={report} />
+          <Report
+            report={report}
+            onUndo={() => {
+              props.onOpenChange(false)
+              props.onUndo()
+            }}
+          />
         ) : (
           <>
             <DialogHeader>
@@ -118,7 +126,7 @@ export function WriteDialog(props: {
   )
 }
 
-function Report({ report }: { report: WriteReport }) {
+function Report({ report, onUndo }: { report: WriteReport; onUndo: () => void }) {
   const parts = [
     `${report.written} written`,
     `${report.unchanged} unchanged`,
@@ -169,6 +177,12 @@ function Report({ report }: { report: WriteReport }) {
         </div>
       </DialogBody>
       <DialogFooter>
+        {/* Written over the fonts: Undo puts them back, and the names wait again. */}
+        {report.undoable && (
+          <Button onClick={onUndo} title="Put the fonts back as they were before this write (Ctrl+Z)">
+            <UndoIcon /> Undo
+          </Button>
+        )}
         <DialogClose asChild>
           <Button>Close</Button>
         </DialogClose>

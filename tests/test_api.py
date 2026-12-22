@@ -452,13 +452,48 @@ def test_undo_covers_the_mapping_and_the_options(fonts_folder: Path) -> None:
     assert api.travel(True)["rows"][0]["weight"] == 900
 
 
-def test_writing_over_the_fonts_ends_undo(fonts_folder: Path, tmp_path: Path) -> None:
+def test_writing_over_the_fonts_ends_the_steps_of_the_changes(
+    fonts_folder: Path, tmp_path: Path
+) -> None:
     api = _opened(fonts_folder)
     api.edit([0, 1, 2], "family", "Written")
     # Copies: the fonts are as they were, Undo stays.
     assert api.write(str(tmp_path / "out"))["snapshot"]["undo"] == "Family of 3 fonts"
-    snap = api.write()["snapshot"]
-    assert snap["undo"] is None and snap["redo"] is None
+    result = api.write()
+    snap = result["snapshot"]
+    # Undo now takes back the write itself.
+    assert result["report"]["undoable"] is True
+    assert snap["undo"] == "Write to 3 fonts" and snap["redo"] is None
+
+
+def test_a_write_over_the_fonts_is_taken_back(fonts_folder: Path, tmp_path: Path) -> None:
+    api = _opened(fonts_folder)
+    files = sorted(p for p in fonts_folder.iterdir() if p.is_file())
+    original = {p: p.read_bytes() for p in files}
+    api.edit([2], "family", "Renamed")
+    assert api.write(str(tmp_path / "out"), [2])["report"]["undoable"] is False
+
+    snap = api.write(None, [2])["snapshot"]
+    written = {p: p.read_bytes() for p in files}
+    assert sum(written[p] != original[p] for p in files) == 1
+    assert snap["undo"] == "Write to 1 font" and not snap["rows"][2]["changed"]
+
+    # The font is as it was, its names wait again, and the edit can be taken back as before.
+    snap = api.travel(True)
+    assert {p: p.read_bytes() for p in files} == original
+    assert snap["rows"][2]["changed"]
+    assert (snap["undo"], snap["redo"]) == ("Family of 1 font", "Write to 1 font")
+
+    snap = api.travel(False)
+    assert {p: p.read_bytes() for p in files} == written
+    assert (snap["undo"], snap["redo"]) == ("Write to 1 font", None)
+
+    # A font changed since can't be put back, and nothing is written.
+    changed = next(p for p in files if written[p] != original[p])
+    changed.write_bytes(written[changed] + b" ")
+    with pytest.raises(RuntimeError, match="changed after this step"):
+        api.travel(True)
+    assert changed.read_bytes() == written[changed] + b" "
 
 
 def test_a_saved_project_gets_rows_for_new_fonts(fonts_folder: Path) -> None:

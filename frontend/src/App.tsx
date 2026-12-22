@@ -992,6 +992,7 @@ export default function App() {
         selectedIds={selectedIds}
         selectedCount={snap.rows.filter((r) => selectedIds.includes(r.id) && r.checked && r.changed).length}
         onWritten={setSnap}
+        onUndo={() => travel(true)}
         onError={showError}
       />
       <Dialog open={revertOpen} onOpenChange={setRevertOpen}>

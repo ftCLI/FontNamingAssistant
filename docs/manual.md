@@ -26,7 +26,7 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 
 **Words.** Width, weight, slope and optical size are each a number or a kind plus two words, a short one and a long one: weight 700 is *Bold* (*Bd*), width 3 is *Condensed* (*Cn*), italic is *Italic* (*It*). The words come from the **styles mapping** (the Styles page). The long words go in the names; the short words are used only where you ask for them, or when a name is too long.
 
-**Nothing is written to the fonts until you press Write.** Every edit changes the project, not the fonts. The project is saved at once in the `ftCLI_files` folder next to the fonts, so you can close the app and go on later. **Undo** (**Ctrl+Z**) takes back the last change, and **Start over ▾ → Revert** puts the project back as it was when you opened the folder.
+**Nothing is written to the fonts until you press Write.** Every edit changes the project, not the fonts. The project is saved at once in the `ftCLI_files` folder next to the fonts, so you can close the app and go on later. **Undo** (**Ctrl+Z**) takes back the last change, also a write over the fonts, and **Start over ▾ → Revert** puts the project back as it was when you opened the folder.
 
 **The fonts are the starting point.** When a folder has no project yet, the rows are read from the fonts: the family from the `name` table, the classes from `OS/2`, the slope from the style flags. From then on the rows are the project's: the fonts are read again only when you ask (**Recalculate from**, **Rebuild from fonts**).
 
@@ -658,6 +658,12 @@ Under a font, the warnings in yellow: a name too long, a bold flag set or cleare
 
 After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Recalculate from** reads the new names.
 
+### Taking a write back
+
+A write over the fonts can be taken back: the report has an **Undo** button, and after it is closed **Undo** in the toolbar (**Ctrl+Z**) does the same; its tooltip says *Undo: Write to 3 fonts*. The fonts get back the files they had before the write, byte for byte, and the new names wait again in the table, so you can change them, or write copies in a folder instead. **Redo** writes the fonts again.
+
+The app keeps the files as they were for this, while the folder is open: the last 10 writes, up to 1 GB. A font that changed after the write (another program wrote it, or it was moved) can't be put back: the app says which, and leaves every font as it is. Copies in a folder are not taken back: the original fonts were not touched.
+
 ## 13. The project: autosave, Undo, Start over, Close folder
 
 ### Autosave and the ftCLI_files folder
@@ -678,7 +684,7 @@ These are the files of `ftcli assistant`: `ftcli assistant commit FOLDER` writes
 
 Every change is a step: an edit to the rows, a **Don't write** mark, **Recalculate from**, **Clean family names**, **Rebuild from the fonts**, a change to the styles mapping or to the naming options, and their **Reset defaults**. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
 
-The steps last while the folder is open, up to 100. Opening a folder starts with none, and so do **Revert** and a write over the fonts: the fonts written have the new names now, and Undo can't take them back. Writing copies in another folder keeps the steps.
+The steps last while the folder is open, up to 100. Opening a folder starts with none, and so does **Revert**. A write over the fonts ends them too, and becomes the step that Undo takes back: the fonts are put back as they were (section 12), and then the changes made before the write can be taken back again, one by one. Writing copies in another folder keeps the steps.
 
 In a narrow window the buttons of the toolbar show only their icon; the tooltip says what they do.
 
@@ -697,7 +703,7 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 
 **Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
 
-Revert does not touch the fonts: **fonts already written stay written**. To undo a write over the fonts, you need a copy of the original fonts (or write copies in a folder to begin with).
+Revert does not touch the fonts: **fonts already written stay written**. To take back a write over the fonts, use **Undo** while the folder is still open (section 12); after closing it, you need a copy of the original fonts (or write copies in a folder to begin with).
 
 <img src="images/revert-dialog.png" alt="Revert asks first." width="343">
 
@@ -713,7 +719,7 @@ On macOS, use Cmd instead of Ctrl.
 
 | Keys | Fonts page |
 | --- | --- |
-| Ctrl+Z | Undo the last change (on every page). |
+| Ctrl+Z | Undo the last change, or the last write over the fonts when no change is left (on every page). |
 | Ctrl+Y, Ctrl+Shift+Z | Redo (on every page). |
 | Ctrl+F | Go to the filter. |
 | Ctrl+A | Select all the fonts shown. |
