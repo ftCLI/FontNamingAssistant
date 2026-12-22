@@ -186,6 +186,10 @@ class Step:
     options: NamingOptions
 
 
+#: Where the Help menu may go: the pages of the project and the documentation of ftcli.
+HELP_LINKS = ("https://github.com/ftCLI/", "https://foundrytools-cli.readthedocs.io/")
+
+
 class Api:
     """The project open in the window, and the actions on it."""
 
@@ -767,6 +771,17 @@ class Api:
             self._require().options = default_options()
             self._changed(before, "Default naming options")
             return self._snapshot()
+
+    # Help ------------------------------------------------------------------------------------
+
+    def open_link(self, url: str) -> Json:
+        """Open a page of the documentation (the Help menu) in the browser of the system."""
+        if not url.startswith(HELP_LINKS):
+            raise ValueError("Not a page of the documentation")
+        import webbrowser
+
+        webbrowser.open(url)
+        return {"ok": True}
 
     # Writing ---------------------------------------------------------------------------------
 

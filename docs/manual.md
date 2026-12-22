@@ -76,8 +76,13 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 - the three pages: **Fonts** (with the number of fonts), **Styles** and **Naming options**;
 - the theme switch: **System**, **Light**, **Dark** (System follows the operating system);
+- **Help** (the question mark): **Keyboard shortcuts** shows the list of the keys (the **?** key does the same), **User manual** opens this manual, **ftcli documentation** the one of the command line, and **Font Naming Assistant on GitHub** the page of the project, all three in the browser;
 - the name of the open folder (the whole path is in its tooltip);
 - **Close folder**, and **Open folder… ▾** to open another folder (with or without its subfolders).
+
+<img src="images/help-menu.png" alt="The Help menu." width="218">
+
+*The Help menu.*
 
 **The page.** The Fonts page is described in sections 5 to 9, the Styles page in section 10, the Naming options page in section 11.
 
@@ -727,7 +732,17 @@ Revert does not touch the fonts: **fonts already written stay written**. To take
 
 ## 14. Keyboard shortcuts
 
-On macOS, use Cmd instead of Ctrl.
+The same list is in the app: press **?**, or choose **Help → Keyboard shortcuts**. On macOS, use Cmd instead of Ctrl: the app shows the keys as your computer names them (⌘Z).
+
+<img src="images/shortcuts.png" alt="The list of the keys, from Help or with the ? key." width="513">
+
+*The list of the keys, from Help or with the ? key.*
+
+| Keys | On every page |
+| --- | --- |
+| ? | Show the list of the keys (not while typing in a field). |
+| Ctrl+O | Open a folder. |
+| F6, Shift+F6 | Go to the next or the previous part of the window: the header, the toolbar, the table, the Details panel, the footer. |
 
 | Keys | Fonts page |
 | --- | --- |

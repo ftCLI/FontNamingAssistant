@@ -556,3 +556,14 @@ def test_a_saved_project_gets_rows_for_new_fonts(fonts_folder: Path) -> None:
     files = [r["file"] for r in snap["rows"]]
     assert len(files) == count + 1 and files[-1].startswith("Copy-")
     assert snap["rows"][0]["family"] == "Saved before"
+
+
+def test_help_opens_only_the_documentation(monkeypatch: pytest.MonkeyPatch) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    api = Api()
+    assert api.open_link("https://github.com/ftCLI/FontNamingAssistant") == {"ok": True}
+    for url in ("https://example.com", "http://github.com/ftCLI/", "file:///etc/passwd"):
+        with pytest.raises(ValueError, match="documentation"):
+            api.open_link(url)
+    assert opened == ["https://github.com/ftCLI/FontNamingAssistant"]

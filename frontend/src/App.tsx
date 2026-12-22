@@ -73,6 +73,9 @@ import {
 import { Input } from "@/components/ui/input"
 import { gridColumns, HeaderCell, headerRowClass, useColumnWidths } from "@/components/ui/data-table"
 import { Toast, type ToastMessage } from "@/components/toast"
+import { HelpMenu } from "@/components/help"
+import { keyText, layerOpen, nextRegion } from "@/lib/keys"
+import { HELP_LINKS, SHORTCUTS } from "@/lib/shortcuts"
 
 // TanStack Table: sorting and the text filter. Ties sort by file name.
 const features = tableFeatures({
@@ -193,6 +196,24 @@ export default function App() {
       if (s) setSelected(new Set())
       return s
     })
+
+  // The keys of the whole window: Ctrl+O opens a folder, F6 goes to the next part of the window.
+  const openRef = useRef(open)
+  openRef.current = open
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (layerOpen()) return
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault()
+        if (!busyRef.current) void openRef.current(false)
+      } else if (e.key === "F6" && nextRegion(e.shiftKey)) e.preventDefault()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  const help = <HelpMenu shortcuts={SHORTCUTS} links={HELP_LINKS} onOpenLink={(url) => void api.openLink(url).catch((e) => setMessage({ text: e instanceof Error ? e.message : String(e), error: true }))} />
 
   const data = useMemo(() => (snap ? (onlyChanged ? snap.rows.filter((r) => r.changed) : snap.rows) : EMPTY), [snap, onlyChanged])
   // Grouped, the family always sorts first so that its fonts stay under its header row.
@@ -402,8 +423,9 @@ export default function App() {
   if (!snap)
     return (
       <div className="relative grid h-full place-items-center text-center">
-        <div className="absolute top-2.5 right-4">
+        <div className="absolute top-2.5 right-4 flex items-center gap-4">
           <ThemeSwitch />
+          {help}
         </div>
         {!loading && (
           <div className="flex max-w-sm flex-col items-center gap-2">
@@ -697,6 +719,7 @@ export default function App() {
         </UnderlineNav>
         <div className="flex-1" />
         <ThemeSwitch />
+        {help}
         {/* Only the folder name: the whole path is in the tooltip. */}
         <span
           className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-muted-foreground"
@@ -747,7 +770,7 @@ export default function App() {
             onReview={() => setFamilyNamesOpen(true)}
             onDismiss={() => run(() => api.dismissFamilyNames(true))}
           />
-          <div className="flex h-12 shrink-0 items-center gap-2 px-4">
+          <div data-region="toolbar" className="flex h-12 shrink-0 items-center gap-2 px-4">
             <div className="relative w-full min-w-40 max-w-md">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -799,10 +822,10 @@ export default function App() {
               </DropdownMenuContent>
             </DropdownMenu>
             {/* In a narrow window these keep only their icon, so that the row fits. */}
-            <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (Ctrl+Z)` : "Nothing to undo"}>
+            <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (${keyText("Ctrl+Z")})` : "Nothing to undo"}>
               <UndoIcon /> <span className="max-[1439px]:hidden">Undo</span>
             </Button>
-            <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (Ctrl+Y)` : "Nothing to redo"}>
+            <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (${keyText("Ctrl+Y")})` : "Nothing to redo"}>
               <RedoIcon /> <span className="max-[1439px]:hidden">Redo</span>
             </Button>
             {/* Revert and Rebuild both start over: one menu. */}
@@ -824,7 +847,7 @@ export default function App() {
             <Button
               variant={detailsOpen ? "selected" : "default"}
               onClick={() => setDetailsOpen((v) => !v)}
-              title="Show or hide the details of the font clicked last (Ctrl+I)"
+              title={`Show or hide the details of the font clicked last (${keyText("Ctrl+I")})`}
             >
               <SidebarCollapseIcon className="-scale-x-100" /> Details
             </Button>

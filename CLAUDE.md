@@ -85,6 +85,12 @@ The same files as in FontThings' `frontend/src/components`:
 - `OutputTarget` and `SaveChoicesFields` (`save-options.tsx`): where a
   write saves the fonts (over them or copies in a folder) and how.
 - `Toast` (`toast.tsx`): the message of a command, over the footer.
+- `HelpMenu` and `ShortcutsDialog` (`help.tsx`): Help in the header: the
+  list of the keys (also with "?") and the pages of the documentation
+  (`open_link`, only the addresses of `HELP_LINKS` in `api.py`). The keys
+  are in `lib/shortcuts.ts`: a new shortcut is added there and to
+  section 14 of the manual. A key is shown in a `Kbd` (`ui/kbd.tsx` =
+  Primer's KeybindingHint).
 - `WriteDialog` (`write-dialog.tsx`): the dialog of a write over the
   fonts; `pages/WriteDialog.tsx` gives it the choice of the selected
   fonts and shows the report afterwards. `Missing` (a title, a text, a
@@ -119,6 +125,12 @@ follows them too, so that its pages work as FontThings' Fonts.
   each with a confirmation.
 - Side panels are resized by dragging their edge (`PanelResizer`,
   `usePanelWidth` with a key of their own; double click resets).
+- The keys of the whole window (`lib/keys.ts`): "?" shows the list of the
+  keys, Ctrl+O opens a folder, F6 and Shift+F6 go from one part of the
+  window to the next (`nextRegion`: the header, a `nav`, a toolbar marked
+  `data-region`, a table of fonts, an `aside`, the footer). A shortcut
+  in a tooltip or in the list is written with Ctrl and shown with
+  `keyText` or `Kbd`: on macOS it reads ⌘.
 - The command of the app (Write) is at the right of the footer, and is
   never disabled for having nothing to do: only while its own work runs.
   Clicked, it says what is missing (`Missing`: name collisions, no font
