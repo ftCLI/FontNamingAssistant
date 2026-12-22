@@ -4,6 +4,8 @@
 
 - **Help** in the header (the question mark): the list of the keyboard shortcuts, also with the **?** key, and the user manual, the ftcli documentation and the page of the project, opened in the browser.
 - **Keyboard:** **Ctrl+O** opens a folder; **F6** and **Shift+F6** go from one part of the window to the next (header, toolbar, table, Details, footer). On macOS the tooltips and the list name the keys with ⌘ instead of Ctrl.
+- **Details** shows the first font of the list until one is clicked, instead of an empty panel.
+- **Family rows:** the row of a family is grey, with the name in semibold, as the rows of the groups in FontThings' tables.
 - **Messages:** the message after a command no longer leaves while the pointer is on it, or while the keyboard is on its **Undo**: the 5 seconds start again when both have left.
 - **Details:** the values of `OS/2`, `head`, `post` and the CFF names are named in words (*Weight class*, *Style flags*, *Italic angle*); the field is in the tooltip (`OS/2.usWeightClass`).
 - **Footer:** *N fonts to change* instead of *N changed to write*: on opening a folder nothing was changed yet, these are the fonts that writing would change.

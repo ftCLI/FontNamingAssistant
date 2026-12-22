@@ -102,6 +102,10 @@ The same files as in FontThings' `frontend/src/components`:
 The rules FontThings' tools share (its Fonts, Naming and Fix): this app
 follows them too, so that its pages work as FontThings' Fonts.
 
+- A panel that shows a font shows the first of the list until one is
+  clicked: it never opens empty.
+- The row of a group (a family) is grey, 36 px high, with the name in
+  semibold and its count in 12 px muted, as in FontThings' tables.
 - A click on a row shows its font in the panel; it doesn't select it. The check box,
   Ctrl+click and Shift+click (a range) select; in the table the arrows,
   Home and End move the font shown (with Shift they select), Space

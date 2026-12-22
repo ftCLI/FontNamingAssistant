@@ -418,7 +418,7 @@ If one of the two fonts should not be written at all, mark it **Don't write**: s
 
 ## 9. The Details panel
 
-**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
+**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one, or the first of the list until you click one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
 
 <img src="images/details.png" alt="The Details panel of Barlow SemiBold Italic." width="800">
 
