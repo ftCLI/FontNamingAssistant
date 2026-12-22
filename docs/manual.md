@@ -197,6 +197,12 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 *The menu of a Weight cell.*
 
+**Other values.** For a style that is not in the styles mapping, or that the names can't tell apart, choose **Other…**, the last item of the list. It opens a dialog where you type the class (width 1 to 9, weight 1 to 1000) or, for a slope, the style flag (Italic or Oblique), with a long and a short word; an optical size has only the words. The value goes to that font, or to all the selected ones, and the styles mapping does not change. The two words are both needed: the names use the longer one, and the shorter one where a short word is asked for. A font with such a value has the check mark on **Other…** in its list. **Recalculate** and **Rebuild from the fonts** replace it, so type it after them.
+
+<img src="images/other-weight.png" alt="Other weight: a class and two words for this font only." width="257">
+
+*Other weight: a class and two words for this font only.*
+
 **The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted: the field says so.
 
 <img src="images/family-dialog.png" alt="Set family: the six Barlow families become one." width="257">
@@ -311,12 +317,14 @@ All the sources read the font **as it is on disk now**, not the project: if you 
 
 ### How the words are recognized
 
-1. **The family name is removed** from the text first, ignoring spaces, dashes, dots and underscores: with the family *Acme Sans*, `AcmeSans-CondensedBoldItalic` leaves `-CondensedBoldItalic`. If the family is not found in the text (for example because you renamed the family in the table), only the part after the first dash is kept.
-2. **The rest is cut into words** at spaces, dashes, underscores, dots and commas, and at capital letters: `CondensedBoldItalic` is *Condensed*, *Bold*, *Italic*. A part all in lower case or all in capitals (`condensedbolditalic`) can be cut anywhere.
-3. **The words are looked up in the styles mapping**, short and long words alike, without regard to case, longest first: in `ExtraBoldItalic`, *ExtraBold* is found, not *Bold*. A word must be whole: *Ext* is not found inside *ExtraBlack*.
-4. When there are two weight words (or two width words), **the first one wins**.
+The styles mapping is the dictionary: only its words are styles, and nothing is guessed.
 
-So the styles mapping is also the dictionary of Recalculate. A file named `Acme-Hairline.otf` is recognized as weight 250 only if one of the two words of 250 is *Hairline*; otherwise the weight is not found (see below).
+1. **The family name is removed** from the text first: the one of the row or, if that finds nothing, the one in the font. With the family *Acme Sans*, `AcmeSans-CondensedBoldItalic` leaves `CondensedBoldItalic`. In a name like `Family-Style`, what follows the dash is tried too, for when the family name in it is another one.
+2. **The rest must be made only of words of the styles mapping**, short and long words alike. Case, spaces, dashes, dots and underscores don't count: `ExtraBold`, `Extra Bold` and `extra-bold` are the same word. The longest words win: in `ExtraBoldItalic` the words are *ExtraBold* and *Italic*, even if *Extra* is a word too.
+3. **If something is left that is not in the mapping, no word is recognized**, and all the values are read from the font (see below). `Acme-DemiBold.otf` is not taken for *Bold*: it is a style only if one of the two words of a weight is *DemiBold*.
+4. **Two different weights in the same name** (`Light Bold`), or two widths, count as none: that value is read from the font.
+
+Your own style names go on the Styles page: add them there, then recalculate. For a single font whose name the words can't tell, set the value by hand with **Other…** (section 5).
 
 ### What it sets, and what it overwrites
 
@@ -760,7 +768,7 @@ The same list is in the app: press **?**, or choose **Help → Keyboard shortcut
 
 ## 15. Troubleshooting
 
-**The weight of some fonts is wrong after Recalculate.** The text read has no weight word, or a word the styles mapping does not have: the weight was taken from the font. Add the word to the mapping (as the short or long word of the class) and recalculate, or set the weight by hand. Try another source: the file name and the PostScript name are often more reliable than the old family names.
+**The weight of some fonts is wrong after Recalculate.** The text read has no weight word, or it has a word that the styles mapping does not have (even one that is not a weight): the weight was taken from the font. Add the word to the mapping (as the short or long word of the class) and recalculate, or set the weight by hand. Try another source: the file name and the PostScript name are often more reliable than the old family names.
 
 **A font stays italic.** Recalculate keeps the italic flag the font has. Set the slope to *Upright* by hand.
 

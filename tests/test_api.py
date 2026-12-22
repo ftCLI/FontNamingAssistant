@@ -567,3 +567,55 @@ def test_help_opens_only_the_documentation(monkeypatch: pytest.MonkeyPatch) -> N
         with pytest.raises(ValueError, match="documentation"):
             api.open_link(url)
     assert opened == ["https://github.com/ftCLI/FontNamingAssistant"]
+
+
+def test_own_words_are_for_the_chosen_rows_only(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    initial = api.initial()
+    assert initial is not None
+    mapping = initial["mapping"]
+    api.edit([1, 2], "family", "Test Sans")
+    snap = api.edit_words([2], "weight", 720, "Fat", "Fattish")
+    row = snap["rows"][2]
+    assert (row["weight"], row["weightText"]) == (720, "720 · Fattish (Fat)")
+    assert (row["new"], row["own"]) == ("Test Sans Fattish", ["weight"])
+    assert snap["mapping"] == mapping
+    assert snap["rows"][1]["own"] == []
+    # Another class with its words of the mapping: a value like the others again.
+    assert api.edit([2], "weight", 700)["rows"][2]["own"] == []
+    # The words of a class that the mapping has.
+    snap = api.edit_words([2], "width", 8, "Ex", "Extra")
+    assert snap["rows"][2]["new"] == "Test Sans Extra Bold"
+    assert snap["rows"][2]["own"] == ["width"]
+    snap = api.edit_words([1], "slope", "oblique", "Sl", "Slanted")
+    assert (snap["rows"][1]["slope"], snap["rows"][1]["slopeText"]) == ("oblique", "Slanted (Sl)")
+    snap = api.edit_words([1], "optical", None, "Mic", "Micro")
+    assert snap["rows"][1]["own"] == ["slope", "optical"]
+    assert snap["undo"] == "Optical size of 1 font"
+    assert api.travel()["rows"][1]["own"] == ["slope"]
+    # They are in the project, opened again.
+    again = Api(str(fonts_folder)).initial()
+    assert again is not None and again["rows"][2]["own"] == ["width"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "short", "long"),
+    [
+        ("weight", 1001, "A", "Aa"),
+        ("weight", None, "A", "Aa"),
+        ("width", 0, "A", "Aa"),
+        ("slope", "upright", "A", "Aa"),
+        ("weight", 500, "", "Aa"),
+        ("colour", 1, "A", "Aa"),
+    ],
+)
+def test_own_words_that_cannot_be(
+    fonts_folder: Path, field: str, value: int | str | None, short: str, long: str
+) -> None:
+    api = Api(str(fonts_folder))
+    before = api.initial()
+    assert before is not None
+    with pytest.raises(ValueError):
+        api.edit_words([0], field, value, short, long)
+    after = api.snapshot()
+    assert after is not None and after["rows"] == before["rows"]
