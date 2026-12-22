@@ -1160,6 +1160,7 @@ function ChoiceItems(props: {
   onOther: () => void
 }) {
   const { Item } = props
+  const Separator = Item === ContextMenuItem ? ContextMenuSeparator : DropdownMenuSeparator
   const one = props.current.size === 1
   return (
     <>
@@ -1167,7 +1168,7 @@ function ChoiceItems(props: {
         const isCurrent = one && props.current.has(String(v))
         return (
           <Fragment key={String(v)}>
-            {i === 1 && props.choices[0][0] === "" && <div role="separator" className="-mx-1 my-1 h-px bg-border" />}
+            {i === 1 && props.choices[0][0] === "" && <Separator />}
             <Item onSelect={() => props.onPick(String(v))} className={cn("pl-7", isCurrent && "font-semibold")}>
               {isCurrent && <CheckIcon className="absolute left-2 text-primary" />}
               {l}
@@ -1175,7 +1176,7 @@ function ChoiceItems(props: {
           </Fragment>
         )
       })}
-      <div role="separator" className="-mx-1 my-1 h-px bg-border" />
+      <Separator />
       <Item onSelect={props.onOther} className={cn("pl-7", one && props.current.has(OTHER) && "font-semibold")}>
         {one && props.current.has(OTHER) && <CheckIcon className="absolute left-2 text-primary" />}
         Other…
