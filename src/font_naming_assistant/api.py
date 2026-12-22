@@ -554,6 +554,7 @@ class Api:
                                 "new": line.new,
                                 "changed": line.changed,
                                 "other_platform": line.other_platform,
+                                "field": line.field,
                             }
                             for line in section.lines
                         ],

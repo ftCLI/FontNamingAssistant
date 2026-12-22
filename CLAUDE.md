@@ -84,6 +84,7 @@ The same files as in FontThings' `frontend/src/components`:
   field; a Checkbox or a Radio with its label and its help.
 - `OutputTarget` and `SaveChoicesFields` (`save-options.tsx`): where a
   write saves the fonts (over them or copies in a folder) and how.
+- `Toast` (`toast.tsx`): the message of a command, over the footer.
 - `WriteDialog` (`write-dialog.tsx`): the dialog of a write over the
   fonts; `pages/WriteDialog.tsx` gives it the choice of the selected
   fonts and shows the report afterwards. `Missing` (a title, a text, a
@@ -106,9 +107,11 @@ follows them too, so that its pages work as FontThings' Fonts.
   would not fit keep only their icon, with an `aria-label` and the
   tooltip.
 - A command on several fonts says how it went (`outcome`: "N of M fonts
-  changed", or "nothing to change"), in a message of 5 s; when it
-  changed something the message offers Undo. A value chosen in one
-  cell gives no message.
+  changed", or "nothing to change"), in a message of 5 s (`Toast`,
+  `components/toast.tsx`); when it changed something the message offers
+  Undo. The message stays while the pointer is on it or the keyboard in
+  it, and an error until it is closed. A value chosen in one cell gives
+  no message.
 - Every change is one step of Undo and Redo (buttons with a tooltip
   that says what they take back; Ctrl+Z, Ctrl+Y and Ctrl+Shift+Z, not
   while typing in a field). A change that changes nothing is no step.
@@ -123,6 +126,14 @@ follows them too, so that its pages work as FontThings' Fonts.
   same in a dialog: a value missing is said under its field when the
   button is clicked. A label never counts zero ("Write…", not "Write 0
   changed fonts…").
+
+## Words, not fields
+
+A value is named in words ("Weight class"), with its field in the
+tooltip (`OS/2.usWeightClass`): in Details, `LABELS` of
+`project/details.py` and the `field` of a line. The footer counts the
+fonts a write would change ("8 fonts to change"): on opening nothing
+was changed yet.
 
 ## A write can be taken back
 

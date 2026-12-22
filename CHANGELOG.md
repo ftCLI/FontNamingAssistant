@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Messages:** the message after a command no longer leaves while the pointer is on it, or while the keyboard is on its **Undo**: the 5 seconds start again when both have left.
+- **Details:** the values of `OS/2`, `head`, `post` and the CFF names are named in words (*Weight class*, *Style flags*, *Italic angle*); the field is in the tooltip (`OS/2.usWeightClass`).
+- **Footer:** *N fonts to change* instead of *N changed to write*: on opening a folder nothing was changed yet, these are the fonts that writing would change.
 - **Write** is no longer disabled when there are name collisions or nothing to write. Clicked, it says what is missing: the list of the collisions, with **Show the fonts that collide** (it selects them in the table and brings the first one into view), or **Nothing to write**. The button says **Write…**, not *Write 0 changed fonts…*.
 - **Write dialog:** the same as in FontThings. New: **Order the tables as the OpenType specification recommends** (on, as before) and **Update the modified date of the fonts written** (`head.modified`, off), both remembered. Copies asked without a folder: the field says so, in red. **Write only the selected fonts** can't be checked when none of the selected fonts changes.
 - **Set family** and **Clean family names:** their buttons are no longer disabled with nothing typed or checked: they say what is missing.

@@ -87,7 +87,7 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 **The footer**, on every page:
 
-- **N changed to write**, followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
+- **N fonts to change** (the fonts that writing would change; **No fonts to change** when there are none), followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
 - the collisions status: **No name collisions**, or **N name collisions: nothing can be written** in red (click it for the list, see section 8);
 - the save status: **Changes saved in ftCLI_files**, or where the project comes from (see section 4), or why the last save failed;
 - **Write N changed fonts…** (section 12).
@@ -209,7 +209,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
 | **More ▾** | Only when the commands don't all fit, with the Details panel open or in a narrow window: the last ones go in this menu. |
 
-A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
+A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message. The message leaves after 5 seconds, but stays as long as the pointer is on it, or the keyboard is on its **Undo**.
 
 <img src="images/selection-bar.png" alt="The commands for the selected fonts, in the table header." width="800">
 
@@ -266,7 +266,7 @@ Use it for fonts that are already fine or that belong to another family. To writ
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N changed to write**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -425,10 +425,12 @@ At the top: the file, the kind of outlines (TrueType, PostScript CFF or CFF2), t
 | --- | --- |
 | **Names written** | The name IDs the app writes: 1, 2, 3, 4, 5, 6, 16, 17, 21, 22. A name that writing removes says *removed*. |
 | **Other names** | The other name records (copyright, designer, license…), one line each, closed until you open it. Writing never changes them. |
-| **CFF names** | For PostScript fonts: FontName, FullName, FamilyName, Weight, version, Notice, Copyright. When **Write CFF names** is off in the naming options, they do not change, and the section says so. |
-| **OS/2** | usWeightClass, usWidthClass, fsSelection (the bits that are set), achVendID, fsType, version. |
-| **head** | macStyle, fontRevision. |
-| **post** | italicAngle, isFixedPitch. |
+| **CFF names** | For PostScript fonts: PostScript name (`FontName`), Full name, Family name, Weight, Version, Notice, Copyright. When **Write CFF names** is off in the naming options, they do not change, and the section says so. |
+| **OS/2** | Weight class (`usWeightClass`), Width class (`usWidthClass`), Style flags (`fsSelection`: the bits that are set), Vendor (`achVendID`), Embedding (`fsType`), Version. |
+| **head** | Style flags (`macStyle`), Revision (`fontRevision`). |
+| **post** | Italic angle (`italicAngle`), Fixed pitch (`isFixedPitch`). |
+
+The values are named in words; point at a name to read the field of the table it is in (`OS/2.usWeightClass`).
 
 Each section says how many values change. Two options above the sections:
 
