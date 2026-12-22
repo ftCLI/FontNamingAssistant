@@ -39,6 +39,10 @@ and copy its sizes, colors and states. Don't invent new styles.
   - Dialog = Dialog: DialogHeader (title 14 px semibold, DialogDescription
     = 12 px subtitle, line under it, X), DialogBody (16 px), DialogFooter.
     A confirmation puts its text in DialogMessage, in the body.
+  - Banner = Banner (`info`, `success`, `warning`, `critical`: the muted
+    fill, the border and the icon of the variant): what to know before
+    going on, in a dialog over the fields it is about. No hand-made boxes
+    in a dialog.
   - dropdown-menu and context-menu = ActionMenu: items 32 px with 14 px
     text, `variant="danger"` for what deletes (red only when
     highlighted).
@@ -74,6 +78,18 @@ in FontThings, whose `components` hold `FormField`, `ChoiceField` and
 `frontend/src/components` and use it everywhere. Never copy a layout so
 it only looks the same. Each proposal lists the components it reuses.
 
+The same files as in FontThings' `frontend/src/components`:
+
+- `FormField` and `ChoiceField` (`form-field.tsx`): a label over its
+  field; a Checkbox or a Radio with its label and its help.
+- `OutputTarget` and `SaveChoicesFields` (`save-options.tsx`): where a
+  write saves the fonts (over them or copies in a folder) and how.
+- `WriteDialog` (`write-dialog.tsx`): the dialog of a write over the
+  fonts; `pages/WriteDialog.tsx` gives it the choice of the selected
+  fonts and shows the report afterwards. `Missing` (a title, a text, a
+  button that gets there) is why a command can't run yet: WriteDialog
+  shows it in the place of the choices.
+
 ## Rules every tool follows
 
 The rules FontThings' tools share (its Fonts, Naming and Fix): this app
@@ -100,6 +116,13 @@ follows them too, so that its pages work as FontThings' Fonts.
   each with a confirmation.
 - Side panels are resized by dragging their edge (`PanelResizer`,
   `usePanelWidth` with a key of their own; double click resets).
+- The command of the app (Write) is at the right of the footer, and is
+  never disabled for having nothing to do: only while its own work runs.
+  Clicked, it says what is missing (`Missing`: name collisions, no font
+  that changes), with a button that gets there when a click can. The
+  same in a dialog: a value missing is said under its field when the
+  button is clicked. A label never counts zero ("Write…", not "Write 0
+  changed fonts…").
 
 ## A write can be taken back
 

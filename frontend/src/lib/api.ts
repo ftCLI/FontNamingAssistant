@@ -169,6 +169,6 @@ export const api = {
   dismissFamilyNames: (value: boolean) => call<Snapshot>("dismiss_family_names", value),
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
   /** Without ids, every checked font that changes; with ids, only those among them. */
-  write: (outputDir: string | null, ids: number[] | null = null) =>
-    call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids),
+  write: (outputDir: string | null, ids: number[] | null = null, reorderTables = true, stamp = false) =>
+    call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids, reorderTables, stamp),
 }
