@@ -3,6 +3,7 @@
 ## Unreleased
 
 - **Fonts:** **Other…**, the last item of the Width, Weight, Slope and Optical size lists (in the cells, in the commands of the selected fonts and in the right-click menu), sets a value that is not in the styles mapping: a class or a style flag, with its long and short word. It is only for the fonts it is given to: the styles mapping does not change.
+- **Recalculate** uses only the words of the styles mapping, written in any way: `Extra Bold`, `ExtraBold` and `extra-bold` are the same word (*Extra Bold* became *Bold*, *Extra Light* became *Light*). A name with a word that is not in the mapping is not guessed: the values are read from the font. Needs `foundrytools-cli` 3.9.1.
 - **Help** in the header (the question mark): the list of the keyboard shortcuts, also with the **?** key, and the user manual, the ftcli documentation and the page of the project, opened in the browser.
 - **Keyboard:** **Ctrl+O** opens a folder; **F6** and **Shift+F6** go from one part of the window to the next (header, toolbar, table, Details, footer). On macOS the tooltips and the list name the keys with ⌘ instead of Ctrl.
 - **Details** shows the first font of the list until one is clicked, instead of an empty panel.
