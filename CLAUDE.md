@@ -101,6 +101,16 @@ follows them too, so that its pages work as FontThings' Fonts.
 - Side panels are resized by dragging their edge (`PanelResizer`,
   `usePanelWidth` with a key of their own; double click resets).
 
+## A write can be taken back
+
+A write over the fonts keeps the bytes of each font before and after
+(`history.py`, the same module as FontThings'; `Api._writes`: 10 steps,
+1 GB). It ends the steps of the changes, as before, and is itself the step
+Undo takes back when no change is left (`travel`): the fonts are put
+back, the names wait again and the steps of the changes come back. The
+report of the write has its Undo (`undoable`). Copies are no step; a font
+changed since can't be put back.
+
 ## Same UI as FontThings
 
 FontThings (ftCLI/FontThings) has this app as its Naming tool

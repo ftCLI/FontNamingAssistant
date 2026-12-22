@@ -49,6 +49,8 @@ export type WriteReport = {
   unchanged: number
   failed: number
   missing: string[]
+  /** Whether Undo takes this write back: it was over the fonts. */
+  undoable: boolean
   fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
 }
 export type Preview = { lines: { label: string; old: string; new: string; changed: boolean }[]; warnings: string[] }
