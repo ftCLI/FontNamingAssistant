@@ -197,6 +197,12 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 *The menu of a Weight cell.*
 
+**Other values.** For a style that is not in the styles mapping, or that the names can't tell apart, choose **Other…**, the last item of the list. It opens a dialog where you type the class (width 1 to 9, weight 1 to 1000) or, for a slope, the style flag (Italic or Oblique), with a long and a short word; an optical size has only the words. The value goes to that font, or to all the selected ones, and the styles mapping does not change. The two words are both needed: the names use the longer one, and the shorter one where a short word is asked for. A font with such a value has the check mark on **Other…** in its list. **Recalculate** and **Rebuild from the fonts** replace it, so type it after them.
+
+<img src="images/other-weight.png" alt="Other weight: a class and two words for this font only." width="257">
+
+*Other weight: a class and two words for this font only.*
+
 **The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted: the field says so.
 
 <img src="images/family-dialog.png" alt="Set family: the six Barlow families become one." width="257">
