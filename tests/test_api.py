@@ -1,7 +1,11 @@
 import json
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from fontTools.ttLib import TTFont
+from fontTools.ttLib.sfnt import SFNTReader
+from fontTools.ttLib.ttFont import reorderFontTables
 
 from font_naming_assistant.api import Api, display_file_name, plain_warning
 
@@ -342,6 +346,45 @@ def test_revert_a_saved_project(fonts_folder: Path) -> None:
     assert not (fonts_folder / "ftCLI_files" / "assistant_options.json").exists()
     assert snap["rows"][0]["family"] == "Saved before"
     assert snap["options"]["cff"] is False
+
+
+def test_write_updates_the_modified_date_on_request(fonts_folder: Path) -> None:
+    def modified() -> int:
+        return int(TTFont(fonts_folder / "SourceSans3-Regular.otf")["head"].modified)
+
+    api = Api(str(fonts_folder))
+    api.initial()
+    before = modified()
+    api.edit([2], "family", "Kept")
+    assert api.write()["report"]["written"] >= 1
+    assert modified() == before
+    api.edit([2], "family", "Stamped")
+    assert api.write(None, None, True, True)["report"]["written"] >= 1
+    assert modified() > before
+
+
+def test_write_keeps_the_table_order_on_request(fonts_folder: Path) -> None:
+    path = fonts_folder / "SourceSans3-Regular.otf"
+
+    def order() -> list[str]:
+        with path.open("rb") as f:
+            tables = SFNTReader(f).tables
+            return [tag for tag, entry in sorted(tables.items(), key=lambda t: t[1].offset)]
+
+    recommended = order()
+    with path.open("rb") as f:
+        data = BytesIO(f.read())
+    with path.open("wb") as f:
+        reorderFontTables(data, f, sorted(recommended))
+    by_tag = order()
+    api = Api(str(fonts_folder))
+    api.initial()
+    api.edit([2], "family", "Kept")
+    assert api.write(None, None, False)["report"]["written"] >= 1
+    assert order() == by_tag
+    api.edit([2], "family", "Ordered")
+    assert api.write()["report"]["written"] >= 1
+    assert order() == recommended
 
 
 def test_autosave_failure_is_shown(fonts_folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -180,7 +180,7 @@ The commands that act on "all the fonts" act on the fonts **shown**: the check b
 - The check box in the column header selects all the fonts shown, or deselects them.
 - **Ctrl+A** (**Cmd+A** on macOS) selects all the fonts shown; **Escape** clears the selection.
 
-Selected rows have a light blue background. The font shown in Details has a blue bar on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only selected fonts** when writing (section 12).
+Selected rows have a light blue background. The font shown in Details has a blue bar on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only the selected fonts** when writing (section 12).
 
 ### Changing the values
 
@@ -192,7 +192,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 *The menu of a Weight cell.*
 
-**The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted.
+**The family.** With the table grouped, use **Rename…** on the family header. Without grouping, click the Family cell. Both open **Set family**: type the name and press Enter. The family is the part of the names before the style words: for *Acme Sans Condensed Bold*, the family is *Acme Sans* and *Condensed* comes from the width. An empty family is not accepted: the field says so.
 
 <img src="images/family-dialog.png" alt="Set family: the six Barlow families become one." width="257">
 
@@ -262,7 +262,7 @@ Families whose real name ends with such a word (*Roboto Mono*, *Big Shoulders Di
 
 *Lora marked Don't write: grey, with the skipped badge, and counted in the footer.*
 
-Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only selected fonts** instead (section 12).
+Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only the selected fonts** instead (section 12).
 
 ### What "changed" means
 
@@ -386,15 +386,21 @@ Two fonts must not end up with the same names, or applications would take one fo
 - the same **PostScript name** (nameID 6), or
 - the same **family and subfamily** (nameID 16 and 17, or 1 and 2 where 16 and 17 are not written),
 
-the footer says **N name collisions: nothing can be written**, and **Write** is disabled. Click the footer text for the list: `Same PostScript name 'AcmeSans-Bold' for: AcmeSans-Bold.otf, AcmeSans-Heavy.otf`. In the table, the fonts whose new full name or PostScript name is the same as another's get the **collision** badge.
+the footer says **N name collisions: nothing can be written**. Click the footer text for the list: `Same PostScript name 'AcmeSans-Bold' for: AcmeSans-Bold.otf, AcmeSans-Heavy.otf`. In the table, the fonts whose new full name or PostScript name is the same as another's get the **collision** badge.
 
-<img src="images/collision.png" alt="Barlow Medium set to 400 by mistake: it collides with Barlow Regular, and Write is disabled." width="800">
+**Write** stays enabled: clicked, it writes nothing and shows the same list, with **Show the fonts that collide**. That button goes to the Fonts page, clears the filter, selects the fonts that collide and brings the first one into view.
 
-*Barlow Medium set to 400 by mistake: it collides with Barlow Regular, and Write is disabled.*
+<img src="images/collision.png" alt="Barlow Medium set to 400 by mistake: it collides with Barlow Regular." width="800">
+
+*Barlow Medium set to 400 by mistake: it collides with Barlow Regular.*
 
 <img src="images/collisions-menu.png" alt="The list of the collisions, from the footer." width="800">
 
 *The list of the collisions, from the footer.*
+
+<img src="images/write-collisions.png" alt="Write with name collisions: nothing is written, and the dialog says why." width="385">
+
+*Write with name collisions: nothing is written, and the dialog says why.*
 
 Collisions usually come from:
 
@@ -621,18 +627,22 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 
 ## 12. Writing the fonts
 
-**Write N changed fonts…** (footer) opens the write dialog. It is disabled while there are name collisions, or when no font is to be written.
+**Write N changed fonts…** (footer) opens the write dialog. The button is never disabled for having nothing to write: with name collisions the dialog lists them (section 8), and when no font changes the button is only **Write…** and the dialog says **Nothing to write**.
 
 - **Overwrite the fonts**: the fonts are changed in place.
-- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
+- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. Without a folder, **Write** writes nothing and the field says so. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
 
-- **Write only selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Next to it, how many of the selected fonts change (*3 of the 5 selected fonts change*); the title of the dialog counts them too. Selected fonts marked **Don't write** are still left out.
+- **Write only the selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Under it, how many of the selected fonts change (*3 of the 5 selected fonts change*); the title of the dialog counts them too. When none of them changes, the box can't be checked. Selected fonts marked **Don't write** are still left out.
+- **Order the tables as the OpenType specification recommends** (on by default, as before): the tables of the written fonts are saved in the recommended order. Off, each font keeps the order it has.
+- **Update the modified date of the fonts written** (off by default): the written fonts get the current time as `head.modified`, as `ftcli` does with `-rts`. Off, the date in the font stays as it is.
 
-<img src="images/write-dialog-selected.png" alt="The write dialog, with two fonts selected and Write only selected fonts on." width="385">
+The last two choices are remembered. They are the same as in the write dialogs of FontThings.
 
-*The write dialog, with two fonts selected and Write only selected fonts on.*
+<img src="images/write-dialog-selected.png" alt="The write dialog, with two fonts selected and Write only the selected fonts on." width="385">
 
-Press **Write**. The project is saved first. Then every font that is not skipped (and, with **Write only selected fonts**, is selected) is written:
+*The write dialog, with two fonts selected and Write only the selected fonts on.*
+
+Press **Write**. The project is saved first. Then every font that is not skipped (and, with **Write only the selected fonts**, is selected) is written:
 
 - the names of the Name IDs section (section 11);
 - the style flags: bold and italic in `OS/2.fsSelection` and `head.macStyle`, the regular bit, and, in `OS/2` version 4 and later, the oblique and WWS bits;
@@ -739,7 +749,7 @@ On macOS, use Cmd instead of Ctrl.
 
 **A family name I typed came back as it was.** **Rebuild from the fonts** reads the families from the fonts again: **Undo** brings them back. Use **Recalculate from** to fix the values without losing the families.
 
-**Write is disabled.** There are name collisions (section 8), or no font is to be written.
+**Write writes nothing.** There are name collisions (section 8), or no font is to be written: the dialog that **Write** opens says which.
 
 **Fonts are missing from the table.** Variable fonts are not listed. Fonts in subfolders need **Open folder and subfolders…**. Fonts added after the project was made appear after **Start over ▾ → Rebuild from the fonts**.
 

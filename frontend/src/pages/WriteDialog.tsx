@@ -1,21 +1,27 @@
 import { useEffect, useState } from "react"
 import { AlertIcon, CheckCircleIcon, DashIcon, UndoIcon, XCircleIcon } from "@primer/octicons-react"
-import { api, isBrowserMode, type Snapshot, type WriteReport } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import { api, type Snapshot, type WriteReport } from "@/lib/api"
+import { ChoiceField } from "@/components/form-field"
+import type { SaveChoices } from "@/components/save-options"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import { Radio } from "@/components/ui/radio"
+import { WriteDialog as SharedWriteDialog, type Missing } from "@/components/write-dialog"
 
-const joinPath = (folder: string, name: string) => folder.replace(/[\\/]+$/, "") + (folder.includes("\\") ? "\\" : "/") + name
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
-/** Write the fonts that change (not the skipped ones): over the fonts or as copies in a folder, then the report. */
+/**
+ * Write the fonts that change (not the skipped ones): the write dialog shared with FontThings
+ * (over the fonts or copies in a folder, how they are saved), with the choice of writing only
+ * the selected fonts; then the report.
+ */
 export function WriteDialog(props: {
   open: boolean
   onOpenChange: (open: boolean) => void
   snap: Snapshot
   count: number
+  /** Why nothing can be written: name collisions, or no font that changes. */
+  missing: Missing | null
   /** The selected rows, and how many of them would be written (checked and changed). */
   selectedIds: number[]
   selectedCount: number
@@ -24,31 +30,19 @@ export function WriteDialog(props: {
   onUndo: () => void
   onError: (message: string) => void
 }) {
-  const [copies, setCopies] = useState(false)
   const [onlySelected, setOnlySelected] = useState(false)
-  const selection = onlySelected && props.selectedIds.length > 0
+  const selection = onlySelected && props.selectedCount > 0
   const count = selection ? props.selectedCount : props.count
-  const [folder, setFolder] = useState("")
   const [writing, setWriting] = useState(false)
   const [report, setReport] = useState<WriteReport | null>(null)
   useEffect(() => {
-    if (!props.open) return
-    setReport(null)
-    setFolder((f) => f || joinPath(props.snap.folder, "named"))
-  }, [props.open, props.snap.folder])
+    if (props.open) setReport(null)
+  }, [props.open])
 
-  const browse = async () => {
-    try {
-      const picked = await api.pickOutputFolder()
-      if (picked) setFolder(picked)
-    } catch (e) {
-      props.onError(e instanceof Error ? e.message : String(e))
-    }
-  }
-  const write = async () => {
+  const write = async (outputDir: string | null, save: SaveChoices) => {
     setWriting(true)
     try {
-      const result = await api.write(copies ? folder.trim() : null, selection ? props.selectedIds : null)
+      const result = await api.write(outputDir, selection ? props.selectedIds : null, save.reorderTables, save.stamp)
       props.onWritten(result.snapshot)
       setReport(result.report)
     } catch (e) {
@@ -59,10 +53,10 @@ export function WriteDialog(props: {
     }
   }
 
-  return (
-    <Dialog open={props.open} onOpenChange={(o) => !writing && props.onOpenChange(o)}>
-      <DialogContent className="sm:max-w-xl">
-        {report ? (
+  if (report)
+    return (
+      <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+        <DialogContent className="sm:max-w-xl">
           <Report
             report={report}
             onUndo={() => {
@@ -70,59 +64,38 @@ export function WriteDialog(props: {
               props.onUndo()
             }}
           />
-        ) : (
-          <>
-            <DialogHeader>
-              <DialogTitle>
-                Write {count} changed font{count === 1 ? "" : "s"}
-              </DialogTitle>
-              <DialogDescription>
-                The new names, style flags and classes are written to the fonts that change. Skipped fonts and fonts that
-                would not change are left as they are. The project files are saved first.
-              </DialogDescription>
-            </DialogHeader>
-            <DialogBody className="grid gap-3">
-              {props.selectedIds.length > 0 && (
-                <label className="flex items-center gap-2.5 border-b pb-3">
-                  <Checkbox checked={onlySelected} onCheckedChange={(v) => setOnlySelected(v === true)} />
-                  Write only selected fonts
-                  <span className="text-muted-foreground">
-                    {props.selectedCount} of the {props.selectedIds.length} selected font{props.selectedIds.length === 1 ? "" : "s"}{" "}
-                    {props.selectedCount === 1 ? "changes" : "change"}
-                  </span>
-                </label>
-              )}
-              <label className="flex items-center gap-2.5">
-                <Radio name="target" checked={!copies} onChange={() => setCopies(false)} />
-                Overwrite the fonts
-              </label>
-              <label className="flex items-center gap-2.5">
-                <Radio name="target" checked={copies} onChange={() => setCopies(true)} />
-                Save copies in a folder
-              </label>
-              <div className="ml-6.5 flex gap-2">
-                <Input className="font-mono text-xs" value={folder} disabled={!copies} onChange={(e) => setFolder(e.target.value)} />
-                {!isBrowserMode() && (
-                  <Button disabled={!copies} onClick={browse}>
-                    Browse…
-                  </Button>
-                )}
-              </div>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button disabled={writing}>
-                  Cancel
-                </Button>
-              </DialogClose>
-              <Button variant="primary" onClick={write} disabled={writing || !count || (copies && !folder.trim())}>
-                {writing ? "Writing…" : "Write"}
-              </Button>
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    )
+  return (
+    <SharedWriteDialog
+      open={props.open}
+      onOpenChange={(o) => !writing && props.onOpenChange(o)}
+      missing={props.missing}
+      title={`Write ${plural(count, "changed font")}`}
+      description="The new names, style flags and classes are written to the fonts that change. Skipped fonts and fonts that would not change are left as they are. The project files are saved first."
+      folder={props.snap.folder}
+      copiesName="named"
+      copiesNote=""
+      action={writing ? "Writing…" : "Write"}
+      busy={writing}
+      onWrite={(outputDir, save) => void write(outputDir, save)}
+      onError={props.onError}
+    >
+      {props.selectedIds.length > 0 && (
+        <ChoiceField
+          className="border-b pb-3"
+          control={<Checkbox className="mt-0.5" checked={selection} disabled={writing || !props.selectedCount} onCheckedChange={(v) => setOnlySelected(v === true)} />}
+          label="Write only the selected fonts"
+          help={
+            props.selectedCount
+              ? `${props.selectedCount} of the ${plural(props.selectedIds.length, "selected font")} ${props.selectedCount === 1 ? "changes" : "change"}`
+              : `${props.selectedIds.length === 1 ? "The selected font doesn't change" : `None of the ${props.selectedIds.length} selected fonts changes`}`
+          }
+          disabled={!props.selectedCount}
+        />
+      )}
+    </SharedWriteDialog>
   )
 }
 
