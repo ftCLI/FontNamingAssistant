@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { WriteDialog as SharedWriteDialog, type Missing } from "@/components/write-dialog"
+import { keyText } from "@/lib/keys"
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
@@ -152,7 +153,7 @@ function Report({ report, onUndo }: { report: WriteReport; onUndo: () => void })
       <DialogFooter>
         {/* Written over the fonts: Undo puts them back, and the names wait again. */}
         {report.undoable && (
-          <Button onClick={onUndo} title="Put the fonts back as they were before this write (Ctrl+Z)">
+          <Button onClick={onUndo} title={`Put the fonts back as they were before this write (${keyText("Ctrl+Z")})`}>
             <UndoIcon /> Undo
           </Button>
         )}

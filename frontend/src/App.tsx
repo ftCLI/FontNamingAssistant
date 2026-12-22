@@ -72,6 +72,10 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { gridColumns, HeaderCell, headerRowClass, useColumnWidths } from "@/components/ui/data-table"
+import { Toast, type ToastMessage } from "@/components/toast"
+import { HelpMenu } from "@/components/help"
+import { keyText, layerOpen, nextRegion } from "@/lib/keys"
+import { HELP_LINKS, SHORTCUTS } from "@/lib/shortcuts"
 
 // TanStack Table: sorting and the text filter. Ties sort by file name.
 const features = tableFeatures({
@@ -138,7 +142,7 @@ export default function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null)
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<{ text: string; error?: boolean; undo?: boolean } | null>(null)
+  const [message, setMessage] = useState<ToastMessage | null>(null)
   const [filter, setFilter] = useState("")
   const [onlyChanged, setOnlyChanged] = useState(false)
   const [selected, setSelected] = useState<Set<number>>(new Set())
@@ -185,11 +189,6 @@ export default function App() {
       .then(() => run(api.initial))
       .finally(() => setLoading(false))
   }, [run])
-  useEffect(() => {
-    if (!message || message.error) return
-    const t = setTimeout(() => setMessage(null), 5000)
-    return () => clearTimeout(t)
-  }, [message])
 
   const open = (recursive: boolean) =>
     run(async () => {
@@ -197,6 +196,24 @@ export default function App() {
       if (s) setSelected(new Set())
       return s
     })
+
+  // The keys of the whole window: Ctrl+O opens a folder, F6 goes to the next part of the window.
+  const openRef = useRef(open)
+  openRef.current = open
+  const busyRef = useRef(busy)
+  busyRef.current = busy
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (layerOpen()) return
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "o") {
+        e.preventDefault()
+        if (!busyRef.current) void openRef.current(false)
+      } else if (e.key === "F6" && nextRegion(e.shiftKey)) e.preventDefault()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
+  const help = <HelpMenu shortcuts={SHORTCUTS} links={HELP_LINKS} onOpenLink={(url) => void api.openLink(url).catch((e) => setMessage({ text: e instanceof Error ? e.message : String(e), error: true }))} />
 
   const data = useMemo(() => (snap ? (onlyChanged ? snap.rows.filter((r) => r.changed) : snap.rows) : EMPTY), [snap, onlyChanged])
   // Grouped, the family always sorts first so that its fonts stay under its header row.
@@ -328,8 +345,8 @@ export default function App() {
     const right = list.current.getBoundingClientRect().left + list.current.clientWidth
     if (last.getBoundingClientRect().right > right - 8) setFit((f) => Math.min(f, bar.childElementCount) - 1)
   })
-  /** The font shown in Details: the one clicked, or the first one selected. */
-  const shownId = focusId !== null && visible.some((r) => r.id === focusId) ? focusId : (selectedIds[0] ?? null)
+  /** The font shown in Details: the one clicked, or the first one selected, or the first of the list (as Fonts). */
+  const shownId = focusId !== null && visible.some((r) => r.id === focusId) ? focusId : (selectedIds[0] ?? visible[0]?.id ?? null)
   const move = (step: number, extend: boolean) => {
     if (!visible.length) return
     const at = visible.findIndex((r) => r.id === shownId)
@@ -406,8 +423,9 @@ export default function App() {
   if (!snap)
     return (
       <div className="relative grid h-full place-items-center text-center">
-        <div className="absolute top-2.5 right-4">
+        <div className="absolute top-2.5 right-4 flex items-center gap-4">
           <ThemeSwitch />
+          {help}
         </div>
         {!loading && (
           <div className="flex max-w-sm flex-col items-center gap-2">
@@ -469,7 +487,8 @@ export default function App() {
         <div
           key={`g-${family}`}
           role="row"
-          className={cn(grid, "group/family h-11 items-end border-b border-b-foreground/25 pb-1.5", body.length > 0 && "mt-3")}
+          // As the row of a group in the other tables (GitHub Projects): grey, the name in semibold.
+          className={cn(grid, "group/family h-9 border-b bg-muted")}
           style={template}
         >
           <div role="gridcell" className="grid place-items-center">
@@ -484,15 +503,15 @@ export default function App() {
               aria-label={`Write the fonts of ${family}`}
             />
           </div>
-          <div role="rowheader" aria-colspan={columnIds.length + 1} className="col-span-full col-start-2 flex items-baseline gap-2.5">
-            <span className={cn("text-base font-semibold", !family && "font-normal text-muted-foreground italic")}>
+          <div role="rowheader" aria-colspan={columnIds.length + 1} className="col-span-full col-start-2 flex min-w-0 items-center gap-2 pr-3">
+            <span className={cn("truncate font-semibold", !family && "font-normal text-muted-foreground italic")}>
               {family || "No family"}
             </span>
-            <span className="text-xs text-muted-foreground">
+            <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground tabular-nums">
               {group.length} font{group.length === 1 ? "" : "s"}
             </span>
             <button
-              className="text-xs text-accent-text opacity-0 outline-none group-hover/family:opacity-100 hover:underline focus-visible:opacity-100"
+              className="shrink-0 text-xs text-accent-text opacity-0 outline-none group-hover/family:opacity-100 hover:underline focus-visible:underline focus-visible:opacity-100"
               onClick={() => setFamilyIds(group.map((x) => x.id))}
             >
               Rename…
@@ -682,7 +701,7 @@ export default function App() {
     </>
   )
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
       <header className="flex h-[52px] shrink-0 items-center gap-4 border-b px-4">
         {/* The app icon only: the name is already in the window title bar. */}
         <img src={appIcon} alt="Font Naming Assistant" title="Font Naming Assistant" className="size-7 shrink-0 select-none" draggable={false} />
@@ -701,6 +720,7 @@ export default function App() {
         </UnderlineNav>
         <div className="flex-1" />
         <ThemeSwitch />
+        {help}
         {/* Only the folder name: the whole path is in the tooltip. */}
         <span
           className="flex min-w-0 max-w-[16rem] items-center gap-1.5 text-muted-foreground"
@@ -751,7 +771,7 @@ export default function App() {
             onReview={() => setFamilyNamesOpen(true)}
             onDismiss={() => run(() => api.dismissFamilyNames(true))}
           />
-          <div className="flex h-12 shrink-0 items-center gap-2 px-4">
+          <div data-region="toolbar" className="flex h-12 shrink-0 items-center gap-2 px-4">
             <div className="relative w-full min-w-40 max-w-md">
               <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -803,10 +823,10 @@ export default function App() {
               </DropdownMenuContent>
             </DropdownMenu>
             {/* In a narrow window these keep only their icon, so that the row fits. */}
-            <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (Ctrl+Z)` : "Nothing to undo"}>
+            <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (${keyText("Ctrl+Z")})` : "Nothing to undo"}>
               <UndoIcon /> <span className="max-[1439px]:hidden">Undo</span>
             </Button>
-            <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (Ctrl+Y)` : "Nothing to redo"}>
+            <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (${keyText("Ctrl+Y")})` : "Nothing to redo"}>
               <RedoIcon /> <span className="max-[1439px]:hidden">Redo</span>
             </Button>
             {/* Revert and Rebuild both start over: one menu. */}
@@ -828,7 +848,7 @@ export default function App() {
             <Button
               variant={detailsOpen ? "selected" : "default"}
               onClick={() => setDetailsOpen((v) => !v)}
-              title="Show or hide the details of the font clicked last (Ctrl+I)"
+              title={`Show or hide the details of the font clicked last (${keyText("Ctrl+I")})`}
             >
               <SidebarCollapseIcon className="-scale-x-100" /> Details
             </Button>
@@ -943,7 +963,9 @@ export default function App() {
 
       <footer className={cn("flex items-center gap-4 px-4 py-2.5 whitespace-nowrap", page !== "fonts" && "border-t")}>
         <span className="text-muted-foreground">
-          {toWrite} changed to write{skipped ? ` · ${skipped} skipped` : ""}
+          {/* Not "changed": on opening nothing was changed yet, these are the fonts a write would change. */}
+          {toWrite ? `${toWrite} font${toWrite === 1 ? "" : "s"} to change` : "No fonts to change"}
+          {skipped ? ` · ${skipped} skipped` : ""}
           {page === "fonts" && visible.length !== snap.rows.length && ` · ${visible.length} shown`}
         </span>
         {snap.collisions.length ? (
@@ -1084,30 +1106,7 @@ export default function App() {
         </DialogContent>
       </Dialog>
 
-      {message && (
-        <div
-          role="status"
-          className={cn(
-            "fixed bottom-16 left-1/2 z-50 flex max-w-xl -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 shadow-[var(--floating-shadow)]",
-            message.error ? "bg-danger-emphasis text-white" : "bg-bar text-white",
-          )}
-        >
-          <span className="select-text">{message.text}</span>
-          {message.undo && (
-            <button
-              className="shrink-0 rounded-sm font-semibold underline-offset-2 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-white"
-              onClick={() => travel(true)}
-            >
-              Undo
-            </button>
-          )}
-          {message.error && (
-            <button onClick={() => setMessage(null)} aria-label="Close">
-              <XIcon className="size-4" />
-            </button>
-          )}
-        </div>
-      )}
+      <Toast toast={message} onClose={() => setMessage(null)} onUndo={() => travel(true)} />
     </div>
   )
 }

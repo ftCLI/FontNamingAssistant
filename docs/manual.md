@@ -76,8 +76,13 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 - the three pages: **Fonts** (with the number of fonts), **Styles** and **Naming options**;
 - the theme switch: **System**, **Light**, **Dark** (System follows the operating system);
+- **Help** (the question mark): **Keyboard shortcuts** shows the list of the keys (the **?** key does the same), **User manual** opens this manual, **ftcli documentation** the one of the command line, and **Font Naming Assistant on GitHub** the page of the project, all three in the browser;
 - the name of the open folder (the whole path is in its tooltip);
 - **Close folder**, and **Open folder… ▾** to open another folder (with or without its subfolders).
+
+<img src="images/help-menu.png" alt="The Help menu." width="218">
+
+*The Help menu.*
 
 **The page.** The Fonts page is described in sections 5 to 9, the Styles page in section 10, the Naming options page in section 11.
 
@@ -87,7 +92,7 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 **The footer**, on every page:
 
-- **N changed to write**, followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
+- **N fonts to change** (the fonts that writing would change; **No fonts to change** when there are none), followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
 - the collisions status: **No name collisions**, or **N name collisions: nothing can be written** in red (click it for the list, see section 8);
 - the save status: **Changes saved in ftCLI_files**, or where the project comes from (see section 4), or why the last save failed;
 - **Write N changed fonts…** (section 12).
@@ -209,7 +214,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
 | **More ▾** | Only when the commands don't all fit, with the Details panel open or in a narrow window: the last ones go in this menu. |
 
-A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message.
+A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message. The message leaves after 5 seconds, but stays as long as the pointer is on it, or the keyboard is on its **Undo**.
 
 <img src="images/selection-bar.png" alt="The commands for the selected fonts, in the table header." width="800">
 
@@ -266,7 +271,7 @@ Use it for fonts that are already fine or that belong to another family. To writ
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N changed to write**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -413,7 +418,7 @@ If one of the two fonts should not be written at all, mark it **Don't write**: s
 
 ## 9. The Details panel
 
-**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
+**Details** in the toolbar (**Ctrl+I**) opens a panel on the right with the details of one font: the last one you clicked, or the first selected one, or the first of the list until you click one. A click on a row shows its font without selecting it, and the arrow keys go from one font to the next.
 
 <img src="images/details.png" alt="The Details panel of Barlow SemiBold Italic." width="800">
 
@@ -425,10 +430,12 @@ At the top: the file, the kind of outlines (TrueType, PostScript CFF or CFF2), t
 | --- | --- |
 | **Names written** | The name IDs the app writes: 1, 2, 3, 4, 5, 6, 16, 17, 21, 22. A name that writing removes says *removed*. |
 | **Other names** | The other name records (copyright, designer, license…), one line each, closed until you open it. Writing never changes them. |
-| **CFF names** | For PostScript fonts: FontName, FullName, FamilyName, Weight, version, Notice, Copyright. When **Write CFF names** is off in the naming options, they do not change, and the section says so. |
-| **OS/2** | usWeightClass, usWidthClass, fsSelection (the bits that are set), achVendID, fsType, version. |
-| **head** | macStyle, fontRevision. |
-| **post** | italicAngle, isFixedPitch. |
+| **CFF names** | For PostScript fonts: PostScript name (`FontName`), Full name, Family name, Weight, Version, Notice, Copyright. When **Write CFF names** is off in the naming options, they do not change, and the section says so. |
+| **OS/2** | Weight class (`usWeightClass`), Width class (`usWidthClass`), Style flags (`fsSelection`: the bits that are set), Vendor (`achVendID`), Embedding (`fsType`), Version. |
+| **head** | Style flags (`macStyle`), Revision (`fontRevision`). |
+| **post** | Italic angle (`italicAngle`), Fixed pitch (`isFixedPitch`). |
+
+The values are named in words; point at a name to read the field of the table it is in (`OS/2.usWeightClass`).
 
 Each section says how many values change. Two options above the sections:
 
@@ -725,7 +732,17 @@ Revert does not touch the fonts: **fonts already written stay written**. To take
 
 ## 14. Keyboard shortcuts
 
-On macOS, use Cmd instead of Ctrl.
+The same list is in the app: press **?**, or choose **Help → Keyboard shortcuts**. On macOS, use Cmd instead of Ctrl: the app shows the keys as your computer names them (⌘Z).
+
+<img src="images/shortcuts.png" alt="The list of the keys, from Help or with the ? key." width="513">
+
+*The list of the keys, from Help or with the ? key.*
+
+| Keys | On every page |
+| --- | --- |
+| ? | Show the list of the keys (not while typing in a field). |
+| Ctrl+O | Open a folder. |
+| F6, Shift+F6 | Go to the next or the previous part of the window: the header, the toolbar, the table, the Details panel, the footer. |
 
 | Keys | Fonts page |
 | --- | --- |

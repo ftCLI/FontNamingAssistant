@@ -53,8 +53,9 @@ export type WriteReport = {
   undoable: boolean
   fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
 }
-export type Preview = { lines: { label: string; old: string; new: string; changed: boolean }[]; warnings: string[] }
-export type DetailLine = { label: string; old: string; new: string; changed: boolean; other_platform: boolean }
+export type Preview = { lines: { label: string; old: string; new: string; changed: boolean; field?: string }[]; warnings: string[] }
+/** `field`: where the value is in the font (OS/2.usWeightClass), for the tooltip of a label in words. */
+export type DetailLine = { label: string; old: string; new: string; changed: boolean; other_platform: boolean; field: string }
 export type Details = {
   file: string
   error?: string
@@ -168,6 +169,8 @@ export const api = {
   acceptFamilyProposal: (key: string) => call<Snapshot>("accept_family_proposal", key),
   dismissFamilyNames: (value: boolean) => call<Snapshot>("dismiss_family_names", value),
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
+  /** A page of the documentation, in the browser of the system (in browser mode, a new tab). */
+  openLink: (url: string) => (inBrowser() ? Promise.resolve(void window.open(url, "_blank", "noopener")) : call<{ ok: boolean }>("open_link", url).then(() => undefined)),
   /** Without ids, every checked font that changes; with ids, only those among them. */
   write: (outputDir: string | null, ids: number[] | null = null, reorderTables = true, stamp = false) =>
     call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids, reorderTables, stamp),
