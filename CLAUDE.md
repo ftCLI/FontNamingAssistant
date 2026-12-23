@@ -78,7 +78,9 @@ section says how it behaves. FontThings' CLAUDE.md has the same
 principles: its tools (Fonts, Naming, Fix…) behave as this app does.
 
 Before showing a new screen or a change of one (screenshots, a wheel, a
-PR), go through the principles below and fix what breaks one. The PR says
+PR), go through the principles below and fix what breaks one. The rules
+of Nielsen, Shneiderman and Primer in full, with their links, are in
+`docs/usability-rules.md`: read it for a new screen or when in doubt. The PR says
 which principles the change touches. A mistake found once goes under
 "Not" of its principle, so that it is not made again.
 
