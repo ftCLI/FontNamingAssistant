@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Names:** nameID 1, 2, 16 and 17 are now called **Family name**, **Style name**, **OT family name** and **OT style name** (they were *Family*, *Subfamily*, *Typographic family* and *Typographic subfamily*), in the naming options, in Details and in the manual, as in FontThings. nameID 21 and 22 are **WWS family name** and **WWS style name**. In **Recalculate from**, *Family name + Subfamily name* is now **Family + style**, and a collision says *Same family and style*. Only the labels change.
+
 ## 0.5.0
 
 - **Write:** a write over the fonts can be taken back. The report has an **Undo** button, and **Undo** in the toolbar (**Ctrl+Z**) does the same after it: the fonts get back the files they had, and the new names wait again in the table, with the changes made before the write as steps of Undo. **Redo** writes the fonts again. The last 10 writes are kept, up to 1 GB, while the folder is open; a font changed since can't be put back.

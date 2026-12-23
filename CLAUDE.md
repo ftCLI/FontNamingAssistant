@@ -103,6 +103,10 @@ which principles the change touches. A mistake found once goes under
 - A value is named in words ("Weight class"), with its field in the
   tooltip (`OS/2.usWeightClass`): in Details, `LABELS` of
   `project/details.py` and the `field` of a line.
+- The names have one label each: "Family name" and "Style name" are IDs 1
+  and 2, "OT family name" and "OT style name" are IDs 16 and 17, "WWS
+  family name" and "WWS style name" are IDs 21 and 22. Family and Style
+  alone are the full ones of the font (21/22, or 16/17, or 1/2).
 - A label never counts zero ("Write…", not "Write 0 changed fonts…").
 - Not: a field name or an id as the only label.
 
