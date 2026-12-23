@@ -124,7 +124,7 @@ How a font is read into a row:
 
 | Value | Read from |
 | --- | --- |
-| Family | The best family name of the font: the WWS family (nameID 21), else the typographic family (16), else the family (1). |
+| Family | The best family name of the font: the WWS family name (nameID 21), else the OT family name (16), else the family name (1). |
 | Width | `OS/2.usWidthClass`, with its words from the styles mapping. |
 | Weight | `OS/2.usWeightClass`, with its words from the styles mapping. |
 | Slope | The oblique flag (`fsSelection` bit 9) gives **Oblique**; otherwise the italic flag gives **Italic**; otherwise **Upright**. |
@@ -132,7 +132,7 @@ How a font is read into a row:
 
 A class that the styles mapping has no words for (for example weight 450) uses the number as its words, until you add words for it on the Styles page.
 
-Fonts without a typographic family (nameID 16) may have styles in their family name (*Barlow ExtraBold*): the app suggests cleaner families, see *Clean family names* in section 5.
+Fonts without an OT family name (nameID 16) may have styles in their family name (*Barlow ExtraBold*): the app suggests cleaner families, see *Clean family names* in section 5.
 
 ## 5. The Fonts page
 
@@ -234,7 +234,7 @@ A command on several fonts says how it went in a message at the bottom of the wi
 
 ### Clean family names (experimental)
 
-Fonts without a typographic family (nameID 16) give the app their nameID 1, where the styles that are not Regular, Italic, Bold or Bold Italic are part of the family: *Barlow ExtraBold*, *Barlow Condensed*. Each weight then becomes a family of its own, and the app adds the style again: *Barlow ExtraBold ExtraBold*, *Barlow Condensed Condensed Bold*. Static fonts downloaded from the Google Fonts web API are often like this.
+Fonts without an OT family name (nameID 16) give the app their nameID 1, where the styles that are not Regular, Italic, Bold or Bold Italic are part of the family: *Barlow ExtraBold*, *Barlow Condensed*. Each weight then becomes a family of its own, and the app adds the style again: *Barlow ExtraBold ExtraBold*, *Barlow Condensed Condensed Bold*. Static fonts downloaded from the Google Fonts web API are often like this.
 
 When some families look like this, a blue bar above the table says how many (**N family names already contain a style word**), with an example. **Dismiss** hides it until the folder is opened again; **Review…** opens **Clean family names**:
 
@@ -305,13 +305,13 @@ You choose which name of the font to read:
 | Source | The text read | Example |
 | --- | --- | --- |
 | **File name** | The file name, without the extension. | `AcmeSans-CondensedBoldItalic` |
-| **Family name + Subfamily name** | The family and subfamily, joined by a dash: nameID 21 and 22 when the font has them, else 16 and 17, else 1 and 2. | `Acme Sans-Condensed Bold Italic` |
+| **Family + style** | The family and style, joined by a dash: nameID 21 and 22 when the font has them, else 16 and 17, else 1 and 2. | `Acme Sans-Condensed Bold Italic` |
 | **PostScript name** | nameID 6. | `AcmeSans-CondensedBoldItalic` |
 | **Full font name** | nameID 4. | `Acme Sans Condensed Bold Italic` |
 | **CFF fontNames** | The font name in the `CFF` table. | `AcmeSans-CondensedBoldItalic` |
 | **CFF FullName** | The FullName of the `CFF` table. | `Acme Sans Condensed Bold Italic` |
 
-The two CFF sources are for PostScript-flavoured fonts (`.otf` with a `CFF` table). For TrueType fonts they read **Family name + Subfamily name** instead.
+The two CFF sources are for PostScript-flavoured fonts (`.otf` with a `CFF` table). For TrueType fonts they read **Family + style** instead.
 
 All the sources read the font **as it is on disk now**, not the project: if you have already written the fonts, the names read are the new ones.
 
@@ -397,7 +397,7 @@ In short: **Recalculate** fixes the values of some fonts from their names; **Reb
 Two fonts must not end up with the same names, or applications would take one for the other. When two fonts that are not skipped would get:
 
 - the same **PostScript name** (nameID 6), or
-- the same **family and subfamily** (nameID 16 and 17, or 1 and 2 where 16 and 17 are not written),
+- the same **family and style** (nameID 16 and 17, or 1 and 2 where 16 and 17 are not written),
 
 the footer says **N name collisions: nothing can be written**. Click the footer text for the list: `Same PostScript name 'AcmeSans-Bold' for: AcmeSans-Bold.otf, AcmeSans-Heavy.otf`. In the table, the fonts whose new full name or PostScript name is the same as another's get the **collision** badge.
 
@@ -532,7 +532,7 @@ The elidable words are left out of the names, as people say *Acme Sans Italic*, 
 | Option | Default | Effect |
 | --- | --- | --- |
 | **Width** | Normal | Left out of all the names. Width 5 gives *Acme Sans Bold*, not *Acme Sans Normal Bold*. |
-| **Weight** | Regular | Left out of the subfamily when another word is there: *Acme Sans Italic*. Alone it stays: *Acme Sans Regular*. |
+| **Weight** | Regular | Left out of the style when another word is there: *Acme Sans Italic*. Alone it stays: *Acme Sans Regular*. |
 | **Optical size** | Text | Left out of all the names: *Acme Sans Bold*, not *Acme Sans Text Bold*. |
 | **Keep it in the names** | off | Keeps that word in the names anyway: with it on for Width, *Acme Sans Normal Regular*. |
 
@@ -543,8 +543,8 @@ The word is compared with the long word of each font, without regard to case. Ea
 **Link a regular and a bold weight** (on by default, 400 and 700) makes the two weights, and their italics, one style-linked family (*RIBBI*: Regular, Italic, Bold, Bold Italic), as old applications (Word's font menu, for example) show families:
 
 - the two weights share the family name (nameID 1), without the weight word;
-- the bold weight gets the bold flags (`fsSelection` and `macStyle`) and the subfamily *Bold* or *Bold Italic*;
-- every other weight has its weight word in nameID 1, and subfamily *Regular* or *Italic*.
+- the bold weight gets the bold flags (`fsSelection` and `macStyle`) and the style name *Bold* or *Bold Italic*;
+- every other weight has its weight word in nameID 1, and style name *Regular* or *Italic*.
 
 Only the bold weight of the pair gets the bold flag: a font marked bold in the project but not linked has the flag cleared (the report says so).
 
@@ -563,7 +563,7 @@ Only the bold weight of the pair gets the bold flag: a font marked bold in the p
 
 Choose other weights for families whose regular and bold are not 400 and 700. With **300** and **600**, *Acme Sans Light* and *Acme Sans SemiBold* become the regular and bold of nameID 1 *Acme Sans*. With linking off, no font gets the bold flag and every weight has its own nameID 1 (*Acme Sans Regular*, *Acme Sans Bold*…).
 
-The typographic names (16 and 17) are the same in all cases: *Acme Sans* and *Light*, *Bold Italic*… Applications that read them group all the weights in one family.
+The OT family name and OT style name (16 and 17) are the same in all cases: *Acme Sans* and *Light*, *Bold Italic*… Applications that read them group all the weights in one family.
 
 ### Name IDs
 
@@ -571,16 +571,16 @@ The table lists the names the app writes, with one row each:
 
 | Name ID | Name | Example (700 Italic, width 3) |
 | --- | --- | --- |
-| 1 | Family | Acme Sans Condensed |
-| 2 | Subfamily | Bold Italic |
+| 1 | Family name | Acme Sans Condensed |
+| 2 | Style name | Bold Italic |
 | 3 | Unique ID | 1.000;ACME;AcmeSansCondensed-BoldItalic |
 | 4 | Full name | Acme Sans Condensed Bold Italic |
 | 5 | Version | Version 1.000 |
 | 6 | PostScript name | AcmeSansCondensed-BoldItalic |
-| 16 | Typographic family | Acme Sans Condensed |
-| 17 | Typographic subfamily | Bold Italic |
-| 21 | WWS family | (see *Super family* below) |
-| 22 | WWS subfamily | (see *Super family* below) |
+| 16 | OT family name | Acme Sans Condensed |
+| 17 | OT style name | Bold Italic |
+| 21 | WWS family name | (see *Super family* below) |
+| 22 | WWS style name | (see *Super family* below) |
 
 <img src="images/options-nameids.png" alt="The name IDs: which are written and where the short words go." width="800">
 
@@ -602,9 +602,9 @@ Other things to know about the names written:
 | Option | Default | Effect |
 | --- | --- | --- |
 | **Shorten long names** | on | When nameID 1 is longer than 27 characters, nameID 4 longer than 31, or nameID 6 longer than 29, use the short words, one kind at a time (slope, then weight, optical size, width) until the name fits. With it off, the long names are written and a warning is given. |
-| **Super family** | off | Width and optical size words go in the subfamily names instead of the family names, so that all the widths are one family in applications that read nameID 16. |
+| **Super family** | off | Width and optical size words go in the style names instead of the family names, so that all the widths are one family in applications that read nameID 16. |
 | **Oblique is not italic** | off | Oblique fonts don't get the italic flags, and *Oblique* goes in nameID 1. For families that have both italic and oblique fonts. |
-| **Alternative unique ID** | off | nameID 3 as `Manufacturer: Family-Subfamily: Year` (manufacturer from nameID 8 or 9, else the vendor ID; year of `head.created`). |
+| **Alternative unique ID** | off | nameID 3 as `Manufacturer: Family-Style: Year` (manufacturer from nameID 8 or 9, else the vendor ID; year of `head.created`). |
 | **Write CFF names** | off | For PostScript fonts, also write the names of the `CFF` table: FontName (= nameID 6), FullName (= nameID 4), FamilyName, Weight (the long weight word) and version. |
 
 <img src="images/options-other.png" alt="The other options." width="800">

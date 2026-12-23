@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 from foundrytools_cli.lib.assistant.fonts_data import (
+    SOURCE_FAMILY_SUBFAMILY,
     SOURCE_FILE_NAME,
     SOURCES,
     FontRow,
@@ -34,7 +35,7 @@ from foundrytools_cli.lib.core.font import Font
 
 from font_naming_assistant import history
 from font_naming_assistant.project import edits, family_names
-from font_naming_assistant.project.apply import CollisionError, apply_rows
+from font_naming_assistant.project.apply import CollisionError, apply_rows, find_collisions
 from font_naming_assistant.project.details import font_details
 from font_naming_assistant.project.state import (
     NamesCache,
@@ -52,6 +53,9 @@ Json = dict[str, Any]
 #: The files that can be fonts of the folder.
 FONT_SUFFIXES = {".ttf", ".otf", ".woff", ".woff2"}
 
+#: What the values are recalculated from: the family and the style of the columns, by those
+#: names (the best ones of the font: name IDs 21 and 22, or 16 and 17, or 1 and 2).
+RECALC_SOURCES = {**SOURCES, SOURCE_FAMILY_SUBFAMILY: "Family + style"}
 #: What the page says about where the rows come from.
 SOURCE_TEXT = {
     Source.SCANNED: "New project: read from the fonts, nothing saved yet",
@@ -346,7 +350,7 @@ class Api:
                 self._row(i, row, row_names, i in collisions, mapping)
                 for i, (row, row_names) in enumerate(zip(state.rows, names, strict=True))
             ],
-            "collisions": state.project.find_collisions(state.rows, state.options),
+            "collisions": find_collisions(state),
             "errors": list(state.errors),
             "family_names": self._family_names(state, names),
             "uses_optical": any(row.optical or row.opt for row in state.rows),
@@ -366,7 +370,7 @@ class Api:
                 "slope": [[k, v] for k, v in edits.SLOPES.items()],
                 "optical": [["", "None"]]
                 + [[long, _words(short, long)] for short, long in mapping.optical_sizes],
-                "recalc": [[k, v] for k, v in SOURCES.items()],
+                "recalc": [[k, v] for k, v in RECALC_SOURCES.items()],
             },
         }
 
