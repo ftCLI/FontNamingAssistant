@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Menus:** the value in use has a check mark on the left, in every list, and is no longer in bold; the buttons that open a menu have a small triangle.
+- **Fonts:** the Width, Weight, Slope and Optical size cells always show their arrow, not only with the pointer on the row.
+- **Screen readers:** the lists say which value is in use.
 - **Names:** nameID 1, 2, 16 and 17 are now called **Family name**, **Style name**, **OT family name** and **OT style name** (they were *Family*, *Subfamily*, *Typographic family* and *Typographic subfamily*), in the naming options, in Details and in the manual, as in FontThings. nameID 21 and 22 are **WWS family name** and **WWS style name**. In **Recalculate from**, *Family name + Subfamily name* is now **Family + style**, and a collision says *Same family and style*. Only the labels change.
 
 ## 0.5.0

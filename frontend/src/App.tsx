@@ -13,7 +13,7 @@ import {
   useTable,
   type SortingState,
 } from "@tanstack/react-table"
-import { AlertIcon, ArrowRightIcon, CheckIcon, ChevronDownIcon, DeviceDesktopIcon, FileDirectoryOpenFillIcon, HistoryIcon, MoonIcon, RedoIcon, SearchIcon, SidebarCollapseIcon, SunIcon, SyncIcon, UndoIcon, XIcon } from "@primer/octicons-react"
+import { AlertIcon, ArrowRightIcon, DeviceDesktopIcon, FileDirectoryOpenFillIcon, HistoryIcon, MoonIcon, RedoIcon, SearchIcon, SidebarCollapseIcon, SunIcon, SyncIcon, TriangleDownIcon, UndoIcon, XIcon } from "@primer/octicons-react"
 import {
   api,
   ready,
@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
   ContextMenu,
+  ContextMenuChoice,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
@@ -62,6 +63,7 @@ import {
 } from "@/components/ui/dialog"
 import {
   DropdownMenu,
+  DropdownMenuChoice,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -619,7 +621,7 @@ export default function App() {
     ...fields.map((f) => {
       const items = (
         <ChoiceItems
-          Item={DropdownMenuItem}
+          Item={DropdownMenuChoice}
           choices={snap.choices[f.id]}
           current={new Set(selectedRows.map((r) => inMenu(r, f.id)))}
           onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
@@ -632,7 +634,7 @@ export default function App() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="invisible" className={cn("shrink-0", !common(f.id) && "text-muted-foreground")}>
-                {common(f.id) ?? f.title} <ChevronDownIcon className="text-muted-foreground" />
+                {common(f.id) ?? f.title} <TriangleDownIcon className="text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">{items}</DropdownMenuContent>
@@ -658,7 +660,7 @@ export default function App() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="invisible" className="shrink-0">
-                Recalculate <ChevronDownIcon className="text-muted-foreground" />
+                Recalculate <TriangleDownIcon className="text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">{items}</DropdownMenuContent>
@@ -698,7 +700,7 @@ export default function App() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="invisible" className="shrink-0" title="The other commands for the selected fonts">
-              More <ChevronDownIcon className="text-muted-foreground" />
+              More <TriangleDownIcon className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
@@ -749,7 +751,7 @@ export default function App() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button disabled={busy}>
-              Open folder… <ChevronDownIcon className="text-muted-foreground" />
+              Open folder… <TriangleDownIcon className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -810,7 +812,7 @@ export default function App() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
-                  <SyncIcon /> Recalculate from <ChevronDownIcon className="text-muted-foreground" />
+                  <SyncIcon /> Recalculate from <TriangleDownIcon className="text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -843,7 +845,7 @@ export default function App() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button aria-label="Start over" title="Go back to the project as it was when the folder was opened, or build the rows again from the fonts">
-                  <HistoryIcon /> <span className="max-[1439px]:hidden">Start over</span> <ChevronDownIcon className="text-muted-foreground" />
+                  <HistoryIcon /> <span className="max-[1439px]:hidden">Start over</span> <TriangleDownIcon className="text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -933,7 +935,7 @@ export default function App() {
                       <ContextMenuSubTrigger>{f.title}</ContextMenuSubTrigger>
                       <ContextMenuSubContent>
                         <ChoiceItems
-                          Item={ContextMenuItem}
+                          Item={ContextMenuChoice}
                           choices={snap.choices[f.id]}
                           current={new Set(selectedRows.map((r) => inMenu(r, f.id)))}
                           onPick={(v) => edit(selectedIds, f.id, f.id === "width" || f.id === "weight" ? Number(v) : v)}
@@ -1139,20 +1141,20 @@ function ValueMenu(props: { /** What the value is (Slope): the name of the butto
             className="flex h-7 w-full items-center justify-between gap-1 rounded-md border border-transparent px-2 text-left outline-none group-hover:border-input hover:border-input focus-visible:border-ring data-[state=open]:border-ring"
           >
             <span className="truncate">{props.label}</span>
-            <ChevronDownIcon className="size-3.5 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100" />
+            <TriangleDownIcon className="shrink-0 text-muted-foreground" />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
-          <ChoiceItems Item={DropdownMenuItem} choices={props.choices} current={new Set([props.value])} onPick={props.onPick} onOther={props.onOther} />
+          <ChoiceItems Item={DropdownMenuChoice} choices={props.choices} current={new Set([props.value])} onPick={props.onPick} onOther={props.onOther} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
   )
 }
 
-/** The choices of a menu; the current one is bold with a check mark. */
+/** The choices of a menu; the current one has the check mark. */
 function ChoiceItems(props: {
-  Item: typeof DropdownMenuItem | typeof ContextMenuItem
+  Item: typeof DropdownMenuChoice | typeof ContextMenuChoice
   choices: Choice[]
   current: Set<string>
   onPick: (value: string) => void
@@ -1160,7 +1162,7 @@ function ChoiceItems(props: {
   onOther: () => void
 }) {
   const { Item } = props
-  const Separator = Item === ContextMenuItem ? ContextMenuSeparator : DropdownMenuSeparator
+  const Separator = Item === ContextMenuChoice ? ContextMenuSeparator : DropdownMenuSeparator
   const one = props.current.size === 1
   return (
     <>
@@ -1169,16 +1171,14 @@ function ChoiceItems(props: {
         return (
           <Fragment key={String(v)}>
             {i === 1 && props.choices[0][0] === "" && <Separator />}
-            <Item onSelect={() => props.onPick(String(v))} className={cn("pl-7", isCurrent && "font-semibold")}>
-              {isCurrent && <CheckIcon className="absolute left-2 text-primary" />}
+            <Item checked={isCurrent} onSelect={() => props.onPick(String(v))}>
               {l}
             </Item>
           </Fragment>
         )
       })}
       <Separator />
-      <Item onSelect={props.onOther} className={cn("pl-7", one && props.current.has(OTHER) && "font-semibold")}>
-        {one && props.current.has(OTHER) && <CheckIcon className="absolute left-2 text-primary" />}
+      <Item checked={one && props.current.has(OTHER)} onSelect={props.onOther}>
         Other…
       </Item>
     </>
