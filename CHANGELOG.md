@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.0
 
 - **Menus:** the value in use has a check mark on the left, in every list, and is no longer in bold; the buttons that open a menu have a small triangle.
 - **Fonts:** the Width, Weight, Slope and Optical size cells always show their arrow, not only with the pointer on the row.
