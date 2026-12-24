@@ -189,7 +189,7 @@ Selected rows have a light blue background. The font shown in Details has a blue
 
 ### Changing the values
 
-**One font, or the selected fonts, from the table.** Hover a Width, Weight, Slope or Optical size cell: it shows a field with an arrow. Click it to choose a value from the list (the current one is in bold, with a check mark). If the row is selected, the value goes to **all the selected rows**; if it is not, only to that row.
+**One font, or the selected fonts, from the table.** A Width, Weight, Slope or Optical size cell has an arrow: click the cell to choose a value from the list (the current one has a check mark). If the row is selected, the value goes to **all the selected rows**; if it is not, only to that row.
 
 The lists come from the styles mapping: the weights and widths it has, *Upright / Italic / Oblique*, and *None* plus the optical sizes. Choosing a value also sets its words, so the names use the words the mapping has now.
 
