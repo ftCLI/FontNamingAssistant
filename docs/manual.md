@@ -147,7 +147,7 @@ One row per font. The columns:
 | **Family** | Only when the table is not grouped by family (see below). |
 | **Width**, **Weight** | The class and its long word, with the short word in brackets: `700 · Bold (Bd)`. |
 | **Slope** | Italic, Oblique, or empty for upright. |
-| **Optical size** | Only when at least one font has an optical size. |
+| **Optical size** | Only when at least one font has an optical size. To give the first one, select the fonts and use **Optical size ▾** (see *Changing the values* below): the column then shows. |
 | **Full name · now → after writing** | The full name (nameID 4) the font has now, struck through, and the one it will have after writing, in bold. When the full name stays the same but something else changes, the name is in semibold followed by **N other changes**. A font that writing does not change shows only its name, in grey. |
 
 Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the PostScript name it will get. Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
@@ -215,7 +215,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | --- | --- |
 | **N selected** | How many fonts the commands act on. The **✕** next to it deselects all. |
 | **Family…** | Sets the family of the selected fonts. |
-| **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it. |
+| **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it; with no value (upright, no optical size) it keeps its name. |
 | **Recalculate ▾** | Recalculates the selected fonts from a name of the fonts (section 6). |
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
 | **More ▾** | Only when the commands don't all fit, with the Details panel open or in a narrow window: the last ones go in this menu. |
@@ -253,9 +253,10 @@ When some families look like this, a blue bar above the table says how many (**N
 Only the words at the **end** of a family are considered, never the whole family, and spaces and case are ignored (*Semi Condensed* is *SemiCondensed*). A word is removed when:
 
 1. it is a word (short or long) of the font's own width, weight, slope or optical size in the styles mapping: *Barlow ExtraBold* at weight 800, *Barlow Condensed* at width 3. The app adds it back where it belongs, so *Barlow Condensed* keeps *Condensed* in its names, now from the width;
-2. it is a word of the styles mapping that the font's values do not explain, the PostScript name has it after the dash, and the font has no value of that kind yet (for example *Barlow Poster* without an optical size, PostScript name *Barlow-Poster*). The font gets the value (optical size *Poster*). When the font already has another value (*Barlow Bold* at weight 400), the word is left and listed.
+2. it is a word of the styles mapping that the font's values do not explain, the PostScript name has it after the dash, and the font has no value of that kind yet (for example *Barlow Poster* without an optical size, PostScript name *Barlow-Poster*). The font gets the value (optical size *Poster*). When the font already has another value (*Barlow Bold* at weight 400), the word is left and listed;
+3. it is an optical size of the styles mapping, and the fonts of the folder have at least two optical sizes after the same family (*Acme Caption* and *Acme Display*). The fonts get their optical size and become one family, *Acme*. One optical size alone (*Roboto Text*) is left.
 
-A word that is **not** in the styles mapping (*Barlow Hairline* at weight 100, *Barlow Compressed* at width 2) is proposed for the mapping when other fonts of the folder have the rest of the family (*Barlow*) and the fonts with the word differ from them in one class only. **Add to the mapping** adds it for that class; when the class already has words (width 2 is *ExtraCondensed*), the button is **Use instead of ExtraCondensed** and replaces them. The styles mapping is the project's: every font of that class gets the new word. After that, the family is in the list of families to clean, checked. Words with nothing to go by (*Barlow Backslant*, or *Brand Hairline* with no other *Brand* font) stay in the family.
+A word that is **not** in the styles mapping (*Barlow Hairline* at weight 100, *Barlow Compressed* at width 2) is proposed for the mapping when other fonts of the folder have the rest of the family (*Barlow*) and the fonts with the word differ from them in one class only. **Add to the mapping** adds it for that class; when the class already has words (width 2 is *ExtraCondensed*), the button is **Use instead of ExtraCondensed** and replaces them. The styles mapping is the project's: every font of that class gets the new word. After that, the family is in the list of families to clean, checked. In a family with at least two optical sizes, a word that is not in the mapping (*Acme Micro*, *Acme 9pt*) is proposed as an optical size, added at the end of the list. Words with nothing to go by (*Barlow Backslant*, or *Brand Hairline* with no other *Brand* font) stay in the family.
 
 Families whose real name ends with such a word (*Roboto Mono*, *Big Shoulders Display*, *Black Ops One*) are not touched, as long as the word is not the font's own class. When it is, uncheck the family before applying.
 
@@ -628,6 +629,8 @@ Other things to know about the names written:
 | nameID 6 | AcmeSansCondensed-BoldItalic | AcmeSans-CondensedBoldItalic |
 
 nameID 1 keeps the width (*Acme Sans Condensed*), so that old applications still see each width as a family.
+
+Under the option the page says how many fonts it changes. Only the fonts with a width or an optical size in their names change: with **No effect now**, set the width or the optical size of the fonts in Fonts, or clean the family names when the word is only there (*Acme Caption*, see section 5). The full name (nameID 4) often stays the same, so the change shows in the PostScript, OT family and OT style names: in Details, or in the preview next to the options.
 
 With **Super family** and an optical size, nameID 17 holds a word that is not a weight, width or slope (*Condensed Caption*). The font is then not *WWS-consistent*: the app clears `fsSelection` bit 8 and writes nameID 21 and 22 (*Acme Sans Caption* and *Condensed*), as in the OpenType specification. In every other case bit 8 is set and nameID 21 and 22 are removed. Bits 8 and 9 exist only in `OS/2` version 4 and later: for older fonts they are not set, and an oblique font gives a warning.
 

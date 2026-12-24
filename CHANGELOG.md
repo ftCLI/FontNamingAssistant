@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fonts:** the optical size can be set (in the commands of the selected fonts and in the right-click menu) even when no font has one yet. Before, its menu showed only when a font already had an optical size.
+- **Clean family names** recognizes the optical sizes too: *Acme Caption* and *Acme Display*, whose fonts have no `STAT` table, become the family *Acme* with their optical sizes. The words that are not in the styles mapping (*Acme Micro*, *Acme 9pt*) are proposed for it.
+- **Naming options:** **Super family** says how many fonts it changes, or why it changes none.
+
 ## 0.6.0
 
 - **Menus:** the value in use has a check mark on the left, in every list, and is no longer in bold; the buttons that open a menu have a small triangle.

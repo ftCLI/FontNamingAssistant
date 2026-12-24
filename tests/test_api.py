@@ -438,6 +438,23 @@ def test_family_names_suggestions(tmp_path: Path) -> None:
     assert snap["family_names"]["suggestions"] == []
 
 
+def test_super_family_says_how_many_fonts_it_changes(fonts_folder: Path) -> None:
+    api = Api(str(fonts_folder))
+    snap = api.initial()
+    assert snap is not None
+    # No width and no optical size: the option has nothing to move.
+    assert snap["super_family"] == {"fonts": 0, "possible": False}
+    assert api.edit([2], "optical", "Display")["super_family"] == {"fonts": 1, "possible": True}
+    # The same with the option on: it is the difference it makes.
+    snap = api.set_options({**snap["options"], "super_family": True})
+    assert snap["super_family"] == {"fonts": 1, "possible": True}
+    # A skipped font doesn't count, nor do names that are not written.
+    assert api.set_checked([2], False)["super_family"]["fonts"] == 0
+    api.set_checked([2], True)
+    snap = api.set_options({**snap["options"], "exclude_name_ids": [3, 4, 6, 16, 17, 21, 22]})
+    assert snap["super_family"] == {"fonts": 0, "possible": True}
+
+
 def test_no_family_names_suggestions_on_the_fixtures(fonts_folder: Path) -> None:
     snap = Api(str(fonts_folder)).initial()
     assert snap is not None
