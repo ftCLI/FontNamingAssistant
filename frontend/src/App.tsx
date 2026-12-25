@@ -25,6 +25,7 @@ import {
   type Options,
   type Snapshot,
 } from "@/lib/api"
+import { OtherNamesPage } from "@/pages/OtherNamesPage"
 import { OptionsPage } from "@/pages/OptionsPage"
 import { StylesPage } from "@/pages/StylesPage"
 import { ValueDialog, type OwnValue } from "@/pages/ValueDialog"
@@ -127,7 +128,7 @@ const EMPTY: FontRow[] = []
 /** The widths the columns have at first. */
 const WIDTHS: Record<string, number> = { file: 200, family: 180, width: 160, weight: 200, slope: 120, optical: 150 }
 
-type Page = "fonts" | "styles" | "options"
+type Page = "fonts" | "styles" | "options" | "other"
 /** "File name" → "file name" after "From", but "PostScript name" and "CFF FullName" stay as they are. */
 /** The last part of a folder path, Windows or POSIX. */
 const folderName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path
@@ -147,9 +148,12 @@ type Outcome = { text: string; undo: boolean }
 const outcome = (ids: number[], what: string) => (before: Snapshot | null, after: Snapshot | null): Outcome => {
   const old = new Map(before?.rows.map((r) => [r.id, JSON.stringify(r)]))
   const changed = (after?.rows ?? []).filter((r) => ids.includes(r.id) && old.get(r.id) !== JSON.stringify(r)).length
-  if (!changed) return { text: `${what}: nothing to change in ${ids.length === 1 ? "the font" : `the ${ids.length} fonts`}`, undo: false }
-  if (ids.length === 1) return { text: `${what}: 1 font changed`, undo: true }
-  return { text: `${what}: ${changed === ids.length ? `all ${ids.length} fonts` : `${changed} of ${ids.length} fonts`} changed`, undo: true }
+  return outcomeOf(ids.length, changed, what)
+}
+const outcomeOf = (fonts: number, changed: number, what: string): Outcome => {
+  if (!changed) return { text: `${what}: nothing to change in ${fonts === 1 ? "the font" : `the ${fonts} fonts`}`, undo: false }
+  if (fonts === 1) return { text: `${what}: 1 font changed`, undo: true }
+  return { text: `${what}: ${changed === fonts ? `all ${fonts} fonts` : `${changed} of ${fonts} fonts`} changed`, undo: true }
 }
 
 export default function App() {
@@ -418,15 +422,16 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = (e.target as HTMLElement).closest("input,textarea")
+      const listed = page === "fonts" || page === "other"
       // Escape closes an open menu or dialog first; the next one clears the selection.
       const layer = document.querySelector("[role=menu],[role=dialog]")
-      if (e.key === "Escape" && !typing && !layer && page === "fonts") setSelected(new Set())
+      if (e.key === "Escape" && !typing && !layer && listed) setSelected(new Set())
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === "i" && page === "fonts") {
         e.preventDefault()
         setDetailsOpen((v) => !v)
       }
-      if (mod && e.key.toLowerCase() === "f" && page === "fonts") {
+      if (mod && e.key.toLowerCase() === "f" && listed) {
         e.preventDefault()
         document.getElementById("filter")?.focus()
       }
@@ -436,7 +441,7 @@ export default function App() {
         e.preventDefault()
         travel(key === "z" && !e.shiftKey)
       }
-      if (mod && e.key.toLowerCase() === "a" && !typing && page === "fonts") {
+      if (mod && e.key.toLowerCase() === "a" && !typing && listed) {
         e.preventDefault()
         setSelected(new Set(visible.map((r) => r.id)))
       }
@@ -624,6 +629,62 @@ export default function App() {
     )
   }
 
+  // The two pages with the fonts, Fonts and Other names, show the same ones: one filter, one selection.
+  const filterTools = (
+    <>
+        <div className="relative w-full min-w-40 max-w-md">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="filter"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            placeholder="Filter by file, family or name"
+            className="pl-8"
+          />
+        </div>
+        <ToggleSwitch
+          className="ml-2"
+          checked={grouped}
+          onCheckedChange={(on) => {
+            setSortBy({ id: on ? "file" : "family", desc: false })
+            setGrouped(on)
+          }}
+        >
+          Group by family
+        </ToggleSwitch>
+        <ToggleSwitch className="ml-2" checked={onlyChanged} onCheckedChange={setOnlyChanged}>
+          Only changed
+        </ToggleSwitch>
+    </>
+  )
+  const historyTools = (
+    <>
+        {/* In a narrow window these keep only their icon, so that the row fits. */}
+        <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (${keyText("Ctrl+Z")})` : "Nothing to undo"}>
+          <UndoIcon /> <span className="max-[1439px]:hidden">Undo</span>
+        </Button>
+        <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (${keyText("Ctrl+Y")})` : "Nothing to redo"}>
+          <RedoIcon /> <span className="max-[1439px]:hidden">Redo</span>
+        </Button>
+        {/* Revert and Rebuild both start over: one menu. */}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button aria-label="Start over" title="Go back to the project as it was when the folder was opened, or build the rows again from the fonts">
+              <HistoryIcon /> <span className="max-[1439px]:hidden">Start over</span> <TriangleDownIcon className="text-muted-foreground" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem disabled={!snap.revertable} onSelect={() => setRevertOpen(true)}>
+              <UndoIcon /> Revert to the project as opened…
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setRebuildOpen(true)}>
+              <SyncIcon /> Rebuild from the fonts…
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+    </>
+  )
+
   /** The commands for the selected rows, shown in the table header: each in the row, and as it goes in "More". */
   const commands: { key: string; bar: React.ReactNode; more: React.ReactNode }[] = [
     {
@@ -740,6 +801,7 @@ export default function App() {
               ["fonts", "Fonts", snap.rows.length],
               ["styles", "Styles", null],
               ["options", "Naming options", null],
+              ["other", "Other names", null],
             ] as const
           ).map(([id, title, count]) => (
             <UnderlineNavItem key={id} current={page === id} onClick={() => setPage(id)} counter={count !== null && <Counter>{count}</Counter>}>
@@ -793,6 +855,35 @@ export default function App() {
 
       {page === "styles" && <StylesPage snap={snap} onSet={setMapping} onReset={(kind) => run(() => api.resetMapping(kind))} />}
       {page === "options" && <OptionsPage snap={snap} onSet={setOptions} />}
+      {page === "other" && (
+        <OtherNamesPage
+          snap={snap}
+          list={{
+            rows: visible,
+            grouped,
+            selected,
+            onSelect: toggleSel,
+            onCheck: checkRow,
+            shownId,
+            onShow: setFocusId,
+            rowId,
+            sorted: sortBy.id === "file" && (sortBy.desc ? "desc" : "asc"),
+            onSort: () => setSortBy({ id: "file", desc: sortBy.id === "file" ? !sortBy.desc : false }),
+            box: list,
+            onKeyDown: onListKey,
+          }}
+          toolbar={
+            <div data-region="toolbar" className="flex h-12 shrink-0 items-center gap-2 px-4">
+              {filterTools}
+              <div className="flex-1" />
+              {historyTools}
+            </div>
+          }
+          onEdit={attempt}
+          onCommand={(what, ids, call) => void run(call, (_, after) => outcomeOf(ids.length, after?.edited ?? 0, what))}
+          onError={showError}
+        />
+      )}
       {page === "fonts" && (
         <>
           <FamilyNamesBanner
@@ -801,29 +892,7 @@ export default function App() {
             onDismiss={() => run(() => api.dismissFamilyNames(true))}
           />
           <div data-region="toolbar" className="flex h-12 shrink-0 items-center gap-2 px-4">
-            <div className="relative w-full min-w-40 max-w-md">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="filter"
-                value={filter}
-                onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter by file, family or name"
-                className="pl-8"
-              />
-            </div>
-            <ToggleSwitch
-              className="ml-2"
-              checked={grouped}
-              onCheckedChange={(on) => {
-                setSortBy({ id: on ? "file" : "family", desc: false })
-                setGrouped(on)
-              }}
-            >
-              Group by family
-            </ToggleSwitch>
-            <ToggleSwitch className="ml-2" checked={onlyChanged} onCheckedChange={setOnlyChanged}>
-              Only changed
-            </ToggleSwitch>
+            {filterTools}
             <div className="flex-1" />
             {/* The selected fonts, or every font shown when none is selected. */}
             <DropdownMenu>
@@ -851,29 +920,7 @@ export default function App() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            {/* In a narrow window these keep only their icon, so that the row fits. */}
-            <Button aria-label="Undo" disabled={busy || !snap.undo} onClick={() => travel(true)} title={snap.undo ? `Undo: ${snap.undo} (${keyText("Ctrl+Z")})` : "Nothing to undo"}>
-              <UndoIcon /> <span className="max-[1439px]:hidden">Undo</span>
-            </Button>
-            <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (${keyText("Ctrl+Y")})` : "Nothing to redo"}>
-              <RedoIcon /> <span className="max-[1439px]:hidden">Redo</span>
-            </Button>
-            {/* Revert and Rebuild both start over: one menu. */}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button aria-label="Start over" title="Go back to the project as it was when the folder was opened, or build the rows again from the fonts">
-                  <HistoryIcon /> <span className="max-[1439px]:hidden">Start over</span> <TriangleDownIcon className="text-muted-foreground" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem disabled={!snap.revertable} onSelect={() => setRevertOpen(true)}>
-                  <UndoIcon /> Revert to the project as opened…
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setRebuildOpen(true)}>
-                  <SyncIcon /> Rebuild from the fonts…
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            {historyTools}
             <Button
               variant={detailsOpen ? "selected" : "default"}
               onClick={() => setDetailsOpen((v) => !v)}
@@ -1001,12 +1048,12 @@ export default function App() {
         </>
       )}
 
-      <footer className={cn("flex items-center gap-4 px-4 py-2.5 whitespace-nowrap", page !== "fonts" && "border-t")}>
+      <footer className={cn("flex items-center gap-4 px-4 py-2.5 whitespace-nowrap", page !== "fonts" && page !== "other" && "border-t")}>
         <span className="text-muted-foreground">
           {/* Not "changed": on opening nothing was changed yet, these are the fonts a write would change. */}
           {toWrite ? `${toWrite} font${toWrite === 1 ? "" : "s"} to change` : "No fonts to change"}
           {skipped ? ` · ${skipped} skipped` : ""}
-          {page === "fonts" && visible.length !== snap.rows.length && ` · ${visible.length} shown`}
+          {(page === "fonts" || page === "other") && visible.length !== snap.rows.length && ` · ${visible.length} shown`}
         </span>
         {snap.collisions.length ? (
           <DropdownMenu>
@@ -1101,7 +1148,7 @@ export default function App() {
           </DialogHeader>
           <DialogBody>
             <DialogMessage>
-              The rows, the styles mapping and the naming options go back to how they were when the folder was opened, in
+              The rows, the styles mapping, the naming options and the other names go back to how they were when the folder was opened, in
               ftCLI_files too, and Undo starts over. Fonts already written are not touched.
             </DialogMessage>
           </DialogBody>

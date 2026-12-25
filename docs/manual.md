@@ -15,10 +15,11 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 - [9. The Details panel](#9-the-details-panel)
 - [10. The Styles page](#10-the-styles-page)
 - [11. The Naming options page](#11-the-naming-options-page)
-- [12. Writing the fonts](#12-writing-the-fonts)
-- [13. The project: autosave, Undo, Start over, Close folder](#13-the-project-autosave-undo-start-over-close-folder)
-- [14. Keyboard shortcuts](#14-keyboard-shortcuts)
-- [15. Troubleshooting](#15-troubleshooting)
+- [12. The Other names page](#12-the-other-names-page)
+- [13. Writing the fonts](#13-writing-the-fonts)
+- [14. The project: autosave, Undo, Start over, Close folder](#14-the-project-autosave-undo-start-over-close-folder)
+- [15. Keyboard shortcuts](#15-keyboard-shortcuts)
+- [16. Troubleshooting](#16-troubleshooting)
 
 ## 1. Key ideas
 
@@ -74,7 +75,7 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 **The header**, from left to right:
 
-- the three pages: **Fonts** (with the number of fonts), **Styles** and **Naming options**;
+- the four pages: **Fonts** (with the number of fonts), **Styles**, **Naming options** and **Other names**;
 - the theme switch: **System**, **Light**, **Dark** (System follows the operating system);
 - **Help** (the question mark): **Keyboard shortcuts** shows the list of the keys (the **?** key does the same), **User manual** opens this manual, **ftcli documentation** the one of the command line, and **Font Naming Assistant on GitHub** the page of the project, all three in the browser;
 - the name of the open folder (the whole path is in its tooltip);
@@ -84,7 +85,7 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 *The Help menu.*
 
-**The page.** The Fonts page is described in sections 5 to 9, the Styles page in section 10, the Naming options page in section 11.
+**The page.** The Fonts page is described in sections 5 to 9, the Styles page in section 10, the Naming options page in section 11, the Other names page in section 12.
 
 <img src="images/fonts-family-set.png" alt="The Fonts page, with the families grouped. The footer counts the fonts to write and shows the collisions and the save status." width="800">
 
@@ -92,10 +93,10 @@ The window opens maximized. Without a folder, it shows **Open folder…** and **
 
 **The footer**, on every page:
 
-- **N fonts to change** (the fonts that writing would change; **No fonts to change** when there are none), followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts page when the filter hides some fonts;
+- **N fonts to change** (the fonts that writing would change; **No fonts to change** when there are none), followed by **· N skipped** when some fonts are set not to be written, and by **· N shown** on the Fonts and the Other names pages when the filter hides some fonts;
 - the collisions status: **No name collisions**, or **N name collisions: nothing can be written** in red (click it for the list, see section 8);
 - the save status: **Changes saved in ftCLI_files**, or where the project comes from (see section 4), or why the last save failed;
-- **Write N changed fonts…** (section 12).
+- **Write N changed fonts…** (section 13).
 
 <img src="images/dark.png" alt="The same page with the dark theme." width="800">
 
@@ -142,7 +143,7 @@ One row per font. The columns:
 
 | Column | What it shows |
 | --- | --- |
-| Check box | Selects the row (see *Selecting fonts* below). On its own it does not decide what is written (see section 12). |
+| Check box | Selects the row (see *Selecting fonts* below). On its own it does not decide what is written (see section 13). |
 | **File** | The font file, relative to the folder. Grey when the font is skipped. |
 | **Family** | Only when the table is not grouped by family (see below). |
 | **Width**, **Weight** | The class and its long word, with the short word in brackets: `700 · Bold (Bd)`. |
@@ -189,7 +190,7 @@ The commands that act on "all the fonts" act on the fonts **shown**: the check b
 - The check box in the column header selects all the fonts shown, or deselects them.
 - **Ctrl+A** (**Cmd+A** on macOS) selects all the fonts shown; **Escape** clears the selection.
 
-Selected rows have a light blue background. The font shown in Details has a blue bar on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only the selected fonts** when writing (section 12).
+Selected rows have a light blue background. The font shown in Details has a blue bar on the left. The selection only says which fonts the next command acts on: it is not saved, and it decides which fonts are written only if you choose **Write only the selected fonts** when writing (section 13).
 
 ### Changing the values
 
@@ -278,11 +279,11 @@ Families whose real name ends with such a word (*Roboto Mono*, *Big Shoulders Di
 
 *Lora marked Don't write: grey, with the skipped badge, and counted in the footer.*
 
-Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only the selected fonts** instead (section 12).
+Use it for fonts that are already fine or that belong to another family. To write a family in parts just once, select the fonts and use **Write only the selected fonts** instead (section 13).
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), in the Windows or in the Macintosh records, `usWeightClass`, `usWidthClass`, one of the style flags (bold, italic, oblique, regular and WWS consistent in `OS/2`, bold and italic in `head`) or, with **Write CFF names** on, a CFF name differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), in the Windows or in the Macintosh records, `usWeightClass`, `usWidthClass`, one of the style flags (bold, italic, oblique, regular and WWS consistent in `OS/2`, bold and italic in `head`) or, with **Write CFF names** on, a CFF name differs from what it has now. So does a name changed on the page Other names (section 12). This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -318,7 +319,7 @@ You choose which name of the font to read:
 
 The two CFF sources are for PostScript-flavoured fonts (`.otf` with a `CFF` table). For TrueType fonts they read **Family + style** instead.
 
-All the sources read the font **as it is on disk now**, not the project: if you have already written the fonts, the names read are the new ones. The same goes for **File name** after the files were renamed (section 12).
+All the sources read the font **as it is on disk now**, not the project: if you have already written the fonts, the names read are the new ones. The same goes for **File name** after the files were renamed (section 13).
 
 ### How the words are recognized
 
@@ -375,7 +376,7 @@ What it does:
 
 What it keeps: the **styles mapping** and the **naming options**.
 
-Like every change, the rebuilt rows are saved at once, and **Undo** brings back the rows as they were just before the rebuild (section 13).
+Like every change, the rebuilt rows are saved at once, and **Undo** brings back the rows as they were just before the rebuild (section 14).
 
 When to use it:
 
@@ -647,7 +648,59 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 | Italic flag | yes | no |
 | Oblique flag | yes | yes |
 
-## 12. Writing the fonts
+## 12. The Other names page
+
+This page has the names that the app does not build from the family and the style: the copyright, the license, the designer and the like. The names built by the app are changed on the Fonts page, the others here, so each name has one place.
+
+<img src="images/other-names.png" alt="The Other names page: on the left the fonts, with the names that change; on the right the names of the four selected fonts." width="800">
+
+*The Other names page: on the left the fonts, with the names that change; on the right the names of the four selected fonts.*
+
+**On the left** there are the fonts, with the filter, the groups, the order and the selection of the Fonts page. **Names that change** lists, with a blue dot, the names that writing changes. Here a click on a font selects it, and another click deselects it.
+
+**On the right** there is a field for each name, for **the selected fonts**, or for **all the fonts shown** when none is selected. The title says which.
+
+| Group | Names |
+| --- | --- |
+| Rights | **Copyright** (name ID 0), **Trademark** (7), **License** (13), **License URL** (14) |
+| Authors | **Manufacturer** (8), **Designer** (9), **Vendor URL** (11), **Designer URL** (12) |
+| Description | **Description** (10), **Sample text** (19) |
+| CFF names | **CFF notice** and **CFF copyright**, only for the PostScript fonts |
+
+### Changing a name
+
+- Type the text and press **Enter**, or click elsewhere. **Shift+Enter** starts a new line in the fields that have several, **Esc** puts the old text back.
+- When the fonts have different texts, the field says how many (**3 values**), and the arrow next to it lists them: choose one to give it to all the fonts. A text typed goes to all of them too.
+- An **emptied field deletes the name** from the fonts, in every language. The field then says **Deleted**.
+- A changed name has a **blue dot**, and the arrow at the end of its field takes the change back.
+
+The changes wait for **Write**, as all the others: they count in **N fonts to change**, the Details panel shows them now and after, and each one is a step of Undo. After a write over the fonts they no longer wait; if you take the write back, they wait again. With copies in a folder the fonts are not changed, so the changes still wait.
+
+### Find and replace, Strip spaces, Delete names
+
+These commands act on the same fonts as the fields.
+
+- **Find and replace…** changes a text in all the names of this page, or in those chosen under **In**. The dialog shows each name that changes, before and after. Capitals count. The names built by the app are not touched.
+- **More ▾ → Strip spaces** takes away the spaces at the start and at the end of the names.
+- **More ▾ → Delete names…** deletes the names you choose.
+
+<img src="images/other-names-replace.png" alt="Find and replace shows what changes before it is applied." width="384">
+
+*Find and replace shows what changes before it is applied.*
+
+### Languages and characters
+
+- A field shows the English name of the Windows platform, or the first one there is. Typing a text changes that one, and the Macintosh English one if the font has it.
+- When a name is there in other languages too, the line under the field says so: they stay as they are. **Find and replace** and **Strip spaces** act on every language, and deleting a name deletes them all.
+- An old Macintosh record can't have every character. When it can't have the text you type, it is deleted, and the field says so; the Windows one has the whole text.
+- The CFF names are only plain ASCII: write “(c)” in the place of “©”. A text with other characters is not set, and the field says why.
+- An address that does not start with `http://` or `https://` gets a warning, but it can be written.
+
+### With the other tools
+
+The changes that wait are saved in `ftCLI_files/other_names.json`. `ftcli assistant commit` does not read this file: from the command line, they are not written. The option **Alternative unique ID** takes the manufacturer (or the designer, without one) that you set here.
+
+## 13. Writing the fonts
 
 **Write N changed fonts…** (footer) opens the write dialog. The button is never disabled for having nothing to write: with name collisions the dialog lists them (section 8), and when no font changes the button is only **Write…** and the dialog says **Nothing to write**. If some files don't have the PostScript name of their fonts, that dialog offers **Rename N files…** (see *Renaming the files* below).
 
@@ -720,7 +773,7 @@ A write over the fonts can be taken back: the report has an **Undo** button, and
 
 The app keeps the files as they were for this, while the folder is open: the last 10 writes, up to 1 GB. A font that changed after the write (another program wrote it, or it was moved) can't be put back, nor a file whose old name another file has taken: the app says which, and leaves every font as it is. Copies in a folder are not taken back: the original fonts were not touched.
 
-## 13. The project: autosave, Undo, Start over, Close folder
+## 14. The project: autosave, Undo, Start over, Close folder
 
 ### Autosave and the ftCLI_files folder
 
@@ -731,16 +784,17 @@ Every change is saved at once, in the `ftCLI_files` folder inside the fonts fold
 | `fonts_data.json` | The rows: file, family, classes, words, flags, and whether the font is skipped. |
 | `styles_mapping.json` | The styles mapping. |
 | `assistant_options.json` | The naming options, only when they differ from the defaults (or the file already exists). |
+| `other_names.json` | The changes to the other names that wait for a write (section 12), only when there are any. |
 
-These are the files of `ftcli assistant`: `ftcli assistant commit FOLDER` writes the fonts as the app does, and the app opens a project made with `ftcli assistant init` or `ftcli assistant ui`. Opening a folder writes nothing: the folder is created at the first change.
+The first three are the files of `ftcli assistant`: `ftcli assistant commit FOLDER` writes the fonts as the app does, and the app opens a project made with `ftcli assistant init` or `ftcli assistant ui`. Opening a folder writes nothing: the folder is created at the first change.
 
 ### Undo and Redo
 
 **Undo** and **Redo**, in the toolbar of the Fonts page, take back the last change and do it again, as in a text editor. **Ctrl+Z** and **Ctrl+Y** (or **Ctrl+Shift+Z**) do the same on every page, but not while you type in a field, where they act on the text. The tooltip of the button says what it takes back (*Undo: Weight of 2 fonts*), and the message after a command has an **Undo** of its own.
 
-Every change is a step: an edit to the rows, a **Don't write** mark, **Recalculate from**, **Clean family names**, **Rebuild from the fonts**, a change to the styles mapping or to the naming options, and their **Reset defaults**. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
+Every change is a step: an edit to the rows, a **Don't write** mark, **Recalculate from**, **Clean family names**, **Rebuild from the fonts**, a change to the styles mapping or to the naming options, and their **Reset defaults**, a change to the other names. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
 
-The steps last while the folder is open, up to 100. Opening a folder starts with none, and so does **Revert**. A write over the fonts ends them too, and becomes the step that Undo takes back: the fonts are put back as they were (section 12), and then the changes made before the write can be taken back again, one by one. Writing copies in another folder keeps the steps.
+The steps last while the folder is open, up to 100. Opening a folder starts with none, and so does **Revert**. A write over the fonts ends them too, and becomes the step that Undo takes back: the fonts are put back as they were (section 13), and then the changes made before the write can be taken back again, one by one. Writing copies in another folder keeps the steps.
 
 In a narrow window the buttons of the toolbar show only their icon; the tooltip says what they do.
 
@@ -757,9 +811,9 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 
 ### Revert
 
-**Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
+**Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping, the naming options and the other names, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
 
-Revert does not touch the fonts: **fonts already written stay written**, and files renamed keep their new names, which the project then uses. To take back a write over the fonts, use **Undo** while the folder is still open (section 12); after closing it, you need a copy of the original fonts (or write copies in a folder to begin with).
+Revert does not touch the fonts: **fonts already written stay written**, and files renamed keep their new names, which the project then uses. To take back a write over the fonts, use **Undo** while the folder is still open (section 13); after closing it, you need a copy of the original fonts (or write copies in a folder to begin with).
 
 <img src="images/revert-dialog.png" alt="Revert asks first." width="343">
 
@@ -769,7 +823,7 @@ Revert does not touch the fonts: **fonts already written stay written**, and fil
 
 **Close folder** goes back to the start screen. There is nothing to save: the changes are already in `ftCLI_files`. When you open the folder again, the project is there as you left it, and Revert then goes back to that point.
 
-## 14. Keyboard shortcuts
+## 15. Keyboard shortcuts
 
 The same list is in the app: press **?**, or choose **Help → Keyboard shortcuts**. On macOS, use Cmd instead of Ctrl: the app shows the keys as your computer names them (⌘Z).
 
@@ -783,7 +837,7 @@ The same list is in the app: press **?**, or choose **Help → Keyboard shortcut
 | Ctrl+O | Open a folder. |
 | F6, Shift+F6 | Go to the next or the previous part of the window: the header, the toolbar, the table, the Details panel, the footer. |
 
-| Keys | Fonts page |
+| Keys | Fonts page (those of the table and the filter, on Other names too) |
 | --- | --- |
 | Ctrl+Z | Undo the last change, or the last write over the fonts when no change is left (on every page). |
 | Ctrl+Y, Ctrl+Shift+Z | Redo (on every page). |
@@ -795,9 +849,9 @@ The same list is in the app: press **?**, or choose **Help → Keyboard shortcut
 | ↑ ↓, Home, End | Show the next, previous, first or last font in Details (click the table first). With Shift, select the rows on the way. |
 | Space | Select or deselect the font shown in Details. |
 | Ctrl+I | Show or hide the Details panel. |
-| Enter | In the table: open the Details panel. In a dialog or a word of the styles mapping: confirm. |
+| Enter | In the table: open the Details panel; on Other names, go to the first field. In a dialog or a word of the styles mapping: confirm. |
 
-## 15. Troubleshooting
+## 16. Troubleshooting
 
 **The weight of some fonts is wrong after Recalculate.** The text read has no weight word, or it has a word that the styles mapping does not have (even one that is not a weight): the weight was taken from the font. Add the word to the mapping (as the short or long word of the class) and recalculate, or set the weight by hand. Try another source: the file name and the PostScript name are often more reliable than the old family names.
 

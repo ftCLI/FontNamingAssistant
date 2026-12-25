@@ -12,6 +12,15 @@ from foundrytools_cli.lib.assistant.session import AssistantProject
 from foundrytools_cli.lib.assistant.styles_mapping import StylesMapping
 from foundrytools_cli.lib.core.font import Font
 
+from font_naming_assistant.project.other_names import (
+    FILE_NAME,
+    NAMES,
+    Edits,
+    OtherNamesFile,
+    changes,
+    manufacturer,
+    values_with,
+)
 from font_naming_assistant.project.values import (
     NAME_IDS,
     FontValues,
@@ -54,6 +63,16 @@ class ProjectState:
     has_mapping_file: bool
     #: Fonts that could not be read, and messages about the project files.
     errors: list[str] = field(default_factory=list)
+    #: The changes to the other names that wait for a write, by the file of the row.
+    other: dict[str, Edits] = field(default_factory=dict)
+
+    @property
+    def other_names_file(self) -> OtherNamesFile:
+        return OtherNamesFile(self.project.project_dir / FILE_NAME)
+
+    def edits_of(self, row: FontRow) -> Edits:
+        """The other names of a font that change."""
+        return self.other.get(row.file_name, {})
 
 
 def open_project(
@@ -102,7 +121,7 @@ def open_project(
 
         rows = project.scan_rows(mapping, on_error=on_error)
 
-    return ProjectState(
+    state = ProjectState(
         project=project,
         mapping=mapping,
         rows=rows,
@@ -111,6 +130,24 @@ def open_project(
         has_mapping_file=has_mapping_file,
         errors=errors,
     )
+    try:
+        state.other = state.other_names_file.load()
+    except ValueError as e:
+        errors.append(f"{e}. The changes to the other names are lost.")
+    return state
+
+
+def _with_edits(info: FontInfo, values: FontValues, edits: Edits) -> tuple[FontInfo, FontValues]:
+    """
+    What the names are built from once the other names are written: they go first, because the
+    alternative Unique ID takes the manufacturer or the designer.
+    """
+    if not edits:
+        return info, values
+    after = values_with(values, edits)
+    if after.others == values.others:
+        return info, after
+    return replace(info, manufacturer=manufacturer(after)), after
 
 
 @dataclass
@@ -131,12 +168,9 @@ def preview_lines(state: ProjectState, row: FontRow) -> tuple[list[PreviewLine],
     What ``commit`` would write to the font of a row, next to the current values, and the
     warnings. A font that does not exist or cannot be read has empty current values.
     """
-    name_set = state.project.preview(row, state.options)
     file = state.project.font_file(row)
-    try:
-        current = read_values(file) if file.exists() else FontValues()
-    except Exception:  # noqa: BLE001 - the preview still shows the new values
-        current = FontValues()
+    info, current = read_font(file)
+    name_set = build_names(row, _with_edits(info, current, state.edits_of(row))[0], state.options)
     after = values_after_commit(name_set, current, state.options)
     names, new = current.names, after.names
     lines = [
@@ -153,6 +187,16 @@ def preview_lines(state: ProjectState, row: FontRow) -> tuple[list[PreviewLine],
     return lines, list(name_set.warnings)
 
 
+def read_font(file: Path) -> tuple[FontInfo, FontValues]:
+    """What the names of a font are built from, and its values now."""
+    try:
+        with Font(file, lazy=True) as font:
+            info = assistant_commit.get_font_info(font)
+        return info, read_values(file)
+    except Exception:  # noqa: BLE001 - a missing or broken font has no current names
+        return FontInfo(font_revision=1.0), FontValues()
+
+
 @dataclass
 class RowNames:
     """The full name of a font now and after writing, for the table."""
@@ -166,6 +210,8 @@ class RowNames:
     #: "label: now → after".
     changes: list[str]
     warnings: list[str]
+    #: The labels of the other names that writing changes.
+    other: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> bool:
@@ -187,29 +233,28 @@ class NamesCache:
 
     def _font(self, file: Path) -> tuple[FontInfo, FontValues]:
         if file not in self._fonts:
-            try:
-                with Font(file, lazy=True) as font:
-                    info = assistant_commit.get_font_info(font)
-                values = read_values(file)
-            except Exception:  # noqa: BLE001 - a missing or broken font has no current names
-                info, values = FontInfo(font_revision=1.0), FontValues()
-            self._fonts[file] = (info, values)
+            self._fonts[file] = read_font(file)
         return self._fonts[file]
+
+    def values(self, state: ProjectState, row: FontRow) -> FontValues:
+        """The values of the row's font as it is now."""
+        return self._font(state.project.font_file(row))[1]
 
     def current_name(self, state: ProjectState, row: FontRow, name_id: int) -> str:
         """A name of the row's font as it is now ("" when the font has none or cannot be read)."""
-        return self._font(state.project.font_file(row))[1].names.get(name_id, "")
+        return self.values(state, row).names.get(name_id, "")
 
     def names(self, state: ProjectState, row: FontRow) -> RowNames:
         info, values = self._font(state.project.font_file(row))
         current = values.names
+        info, edited = _with_edits(info, values, state.edits_of(row))
         try:
             name_set = build_names(row, info, state.options)
         except Exception as e:  # noqa: BLE001 - shown in the table
             return RowNames(
                 current.get(4, ""), "", "", current.get(6, ""), [], [f"Cannot build the names: {e}"]
             )
-        values_after = values_after_commit(name_set, values, state.options)
+        values_after = values_after_commit(name_set, edited, state.options)
         after = values_after.names
         return RowNames(
             current=current.get(4, ""),
@@ -218,6 +263,7 @@ class NamesCache:
             current_postscript=current.get(6, ""),
             changes=describe_changes(values, values_after),
             warnings=list(name_set.warnings),
+            other=[n.label for n in NAMES if changes(values, edited, n)],
         )
 
     def super_family_effect(self, state: ProjectState) -> tuple[int, bool]:

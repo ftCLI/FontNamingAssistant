@@ -1,6 +1,6 @@
 import type { HelpLink, ShortcutGroup } from "@/components/help"
 
-/** The keys of the app, for the list of Help: a new shortcut is added here, and to section 14 of the manual. */
+/** The keys of the app, for the list of Help: a new shortcut is added here, and to section 15 of the manual. */
 export const SHORTCUTS: ShortcutGroup[] = [
   {
     title: "Everywhere",
@@ -12,6 +12,14 @@ export const SHORTCUTS: ShortcutGroup[] = [
       ["Ctrl+Y, Ctrl+Shift+Z", "Redo"],
       ["Esc", "Close a menu or a dialog"],
       ["Enter", "In a dialog or a word of the styles mapping: confirm"],
+    ],
+  },
+  {
+    title: "Other names page",
+    keys: [
+      ["Enter", "Set the name, or go from the table to the first one"],
+      ["Shift+Enter", "A new line, in the names with several"],
+      ["Esc", "Put the old text of the name back"],
     ],
   },
   {

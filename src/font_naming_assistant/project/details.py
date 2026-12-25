@@ -11,6 +11,7 @@ from foundrytools_cli.lib.assistant.fonts_data import FontRow
 from foundrytools_cli.lib.assistant.session import commit_row
 from foundrytools_cli.lib.core.font import Font
 
+from font_naming_assistant.project.apply import write_other_names
 from font_naming_assistant.project.state import ProjectState
 from font_naming_assistant.project.values import NAME_IDS, platform_label
 
@@ -209,6 +210,7 @@ def font_details(state: ProjectState, row: FontRow) -> FontDetails:
         before = font.ttfont
         old_names, old_cff, old_flags = _names(before), _cff(before), _flags(before)
         summary = _summary(before)
+        write_other_names(font, file, state.edits_of(row))
         result = commit_row(font, row, state.options)
         after = font.ttfont
         new_names, new_cff, new_flags = _names(after), _cff(after), _flags(after)
@@ -243,7 +245,11 @@ def font_details(state: ProjectState, row: FontRow) -> FontDetails:
                 )
             )
         if not state.options.cff:
-            cff.note = "Not written: “Write CFF names” is off in Naming options."
+            cff.note = (
+                "“Write CFF names” is off in Naming options: only Notice and Copyright are written."
+                if any(line.changed for line in cff.lines)
+                else "Not written: “Write CFF names” is off in Naming options."
+            )
         sections.append(cff)
     for table, values in old_flags.items():
         section = DetailSection(table)

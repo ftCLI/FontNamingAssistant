@@ -24,6 +24,8 @@ export type FontRow = {
   psOld: string
   changed: boolean
   changes: string[]
+  /** The names of the page Other names that writing changes, by label. */
+  other: string[]
   warnings: string[]
   collision: boolean
 }
@@ -73,6 +75,27 @@ export type Details = {
   sections?: { title: string; note: string; compact: boolean; lines: DetailLine[] }[]
   warnings?: string[]
 }
+/** A name of the page Other names, for some fonts: each value after writing with how many fonts have it (null: none), the most common first. */
+export type OtherName = {
+  key: string
+  label: string
+  /** Where it is in the font (name ID 13), for the tooltip. */
+  field: string
+  group: string
+  lines: number
+  url: boolean
+  cff: boolean
+  /** The fonts that can have it: only the PostScript ones for the CFF names. */
+  fonts: number
+  values: [string | null, number][]
+  changed: number
+  /** The languages other than English that the fonts have it in. */
+  languages: number
+  /** The fonts whose old Macintosh record goes, because it can't have the characters typed. */
+  loses_mac: number
+}
+/** What Find and replace would do: the fonts it changes, and each text (`problem`: why it stays). */
+export type ReplacePreview = { fonts: number; texts: { label: string; old: string; new: string; problem: string; fonts: number }[] }
 export type FamilySuggestion = {
   key: string
   old: string
@@ -108,6 +131,8 @@ export type Snapshot = {
   redo: string | null
   /** Why the last automatic save failed. */
   save_error: string
+  /** After a command of Other names: how many fonts it changed. */
+  edited?: number
   rows: FontRow[]
   collisions: string[]
   errors: string[]
@@ -184,6 +209,14 @@ export const api = {
   applyFamilyNames: (keys: string[]) => call<Snapshot>("apply_family_names", keys),
   acceptFamilyProposal: (key: string) => call<Snapshot>("accept_family_proposal", key),
   dismissFamilyNames: (value: boolean) => call<Snapshot>("dismiss_family_names", value),
+  otherNames: (ids: number[]) => call<OtherName[]>("other_names", ids),
+  /** Empty, the name is deleted. */
+  setOtherName: (ids: number[], key: string, value: string) => call<Snapshot>("set_other_name", ids, key, value),
+  takeBackOtherName: (ids: number[], key: string) => call<Snapshot>("take_back_other_name", ids, key),
+  deleteOtherNames: (ids: number[], keys: string[]) => call<Snapshot>("delete_other_names", ids, keys),
+  stripOtherNames: (ids: number[]) => call<Snapshot>("strip_other_names", ids),
+  replaceOtherNames: (ids: number[], keys: string[], find: string, replace: string) => call<Snapshot>("replace_other_names", ids, keys, find, replace),
+  previewReplace: (ids: number[], keys: string[], find: string, replace: string) => call<ReplacePreview>("preview_replace", ids, keys, find, replace),
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
   /** A page of the documentation, in the browser of the system (in browser mode, a new tab). */
   openLink: (url: string) => (inBrowser() ? Promise.resolve(void window.open(url, "_blank", "noopener")) : call<{ ok: boolean }>("open_link", url).then(() => undefined)),
