@@ -222,7 +222,9 @@ class RowNames:
 
     current: str
     new: str
+    #: The PostScript name after writing, and now.
     postscript: str
+    current_postscript: str
     #: The names (and their IDs), classes and style flags that writing changes:
     #: "label: now → after".
     changes: list[str]
@@ -266,7 +268,9 @@ class NamesCache:
         try:
             name_set = build_names(row, info, state.options)
         except Exception as e:  # noqa: BLE001 - shown in the table
-            return RowNames(current.get(4, ""), "", "", [], [f"Cannot build the names: {e}"])
+            return RowNames(
+                current.get(4, ""), "", "", current.get(6, ""), [], [f"Cannot build the names: {e}"]
+            )
         after = names_after_commit(name_set, current, state.options)
         changes = [
             f"{label} (ID {name_id}): {current.get(name_id) or '—'}"
@@ -291,6 +295,7 @@ class NamesCache:
             current=current.get(4, ""),
             new=after.get(4, ""),
             postscript=after.get(6, ""),
+            current_postscript=current.get(6, ""),
             changes=changes,
             warnings=list(name_set.warnings),
         )

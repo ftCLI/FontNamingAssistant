@@ -3,10 +3,19 @@
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field, replace
 from pathlib import Path
+from shutil import copyfile
 
 from foundrytools_cli.lib.assistant.session import commit_row
-from foundrytools_cli.lib.batch import FontResult, FontStatus, SaveOptions, run_batch
+from foundrytools_cli.lib.batch import (
+    FontResult,
+    FontStatus,
+    SaveOptions,
+    SavePolicy,
+    run_batch,
+    save_font,
+)
 from foundrytools_cli.lib.core.font import Font
+from foundrytools_cli.lib.utils.output_files import claim_output
 
 from font_naming_assistant.project.state import ProjectState
 
@@ -53,6 +62,7 @@ def apply_rows(
     save_options: SaveOptions,
     on_progress: Callable[[int, int, Path], None] | None = None,
     stamp: bool = False,
+    copy_names: dict[Path, str] | None = None,
 ) -> ApplyReport:
     """
     Write the checked rows to their fonts with the project's options; a font is saved only if
@@ -60,6 +70,9 @@ def apply_rows(
     fonts folder, so that fonts with the same file name in different subfolders do not
     overwrite each other. With ``stamp``, the saved fonts get the current time as
     ``head.modified`` (``ftcli -rts``).
+
+    A font written over itself keeps its file, whatever its extension. ``copy_names`` has the file
+    names of the copies that get another one: these are copied also when the font doesn't change.
 
     :raises CollisionError: If two checked rows would get the same names (nothing is written).
     """
@@ -78,6 +91,8 @@ def apply_rows(
             report.missing.append(row.file_name)
     total = len(rows_by_file)
     warnings: dict[Path, list[str]] = {}
+    saved: dict[Path, Path] = {}
+    copy_names = copy_names or {}
 
     done = 0
 
@@ -94,21 +109,42 @@ def apply_rows(
                 continue
             yield font
 
-    def task(font: Font) -> bool:
+    def save(font: Font, file: Path, options: SaveOptions, modified: bool) -> Path | None:
+        if options.output_dir is None:
+            if not modified:
+                return None
+            font.save(file, reorder_tables=options.reorder_tables)
+            return file
+        name = copy_names.get(file)
+        if name is None:
+            return save_font(font, options) if modified else None
+        out_file = claim_output(options.output_dir / name)
+        out_file.parent.mkdir(parents=True, exist_ok=True)
+        if modified:
+            font.save(out_file, reorder_tables=options.reorder_tables)
+        else:
+            copyfile(file, out_file)
+        return out_file
+
+    def task(font: Font, options: SaveOptions) -> None:
         if font.file is None:
-            return False
+            return
         file = font.file.resolve()
         result = commit_row(font, rows_by_file[file], state.options)
         warnings[file] = result.warnings
-        return result.modified
+        out_file = save(font, file, options, result.modified)
+        if out_file is not None:
+            saved[file] = out_file
 
     def on_result(font: Font, result: FontResult) -> None:
         file = Path(result.file or "").resolve()
+        # The task saves the font: for run_batch it is unchanged.
+        status = FontStatus.SAVED if file in saved else result.status
         report.fonts.append(
             FontReport(
                 file=file,
-                status=result.status,
-                out_file=result.out_file,
+                status=status,
+                out_file=saved.get(file),
                 warnings=warnings.get(file, []),
                 error=str(result.error) if result.error else "",
             )
@@ -118,27 +154,35 @@ def apply_rows(
         rows_by_file, state.project.root, save_options.output_dir
     ).items():
         run_batch(
-            fonts(files), task, replace(save_options, output_dir=output_dir), on_result=on_result
+            fonts(files),
+            task,
+            policy=SavePolicy.NEVER,
+            task_options={"options": replace(save_options, output_dir=output_dir)},
+            on_result=on_result,
         )
     return report
+
+
+def copy_folder(file: Path, root: Path, output_dir: Path) -> Path:
+    """
+    The folder of the copy of a font: the output folder plus the subfolder of the font under
+    ``root`` (the output folder itself for a font outside ``root``).
+    """
+    try:
+        return output_dir / file.parent.relative_to(root.resolve())
+    except ValueError:
+        return output_dir
 
 
 def _output_dirs(
     files: Iterable[Path], root: Path, output_dir: Path | None
 ) -> dict[Path | None, list[Path]]:
     """
-    The fonts by output folder: the output folder plus the subfolder of each font under
-    ``root`` (the output folder itself for a font outside ``root``), or ``None`` for all when
-    the fonts are saved in place.
+    The fonts by the folder of their copies (:func:`copy_folder`), or ``None`` for all when the
+    fonts are saved in place.
     """
     groups: dict[Path | None, list[Path]] = {}
-    root = root.resolve()
     for file in files:
-        folder = output_dir
-        if output_dir is not None:
-            try:
-                folder = output_dir / file.parent.relative_to(root)
-            except ValueError:
-                folder = output_dir
+        folder = None if output_dir is None else copy_folder(file, root, output_dir)
         groups.setdefault(folder, []).append(file)
     return groups
