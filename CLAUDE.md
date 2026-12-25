@@ -58,7 +58,8 @@ and copy its sizes, colors and states. Don't invent new styles.
     Projects' table view (double click resets; widths remembered).
     Every table header uses HeaderCell, useColumnWidths, gridColumns.
     A title can carry a menu (`menu`, `onContextMenu`): FontThings uses
-    it in Fonts.
+    it in Fonts; here the last column has one, always in sight next to
+    its title (`menuBeside`), for the name it shows.
   - Selected rows: their commands take the place of the column titles
     in the table header, as in GitHub's issue list. No floating bars.
 - Sizes: controls 32 px, radius 6, dialogs 12.
@@ -241,6 +242,15 @@ Undo takes back when no change is left (`travel`): the fonts are put
 back, the names wait again and the steps of the changes come back. The
 report of the write has its Undo (`undoable`). Copies are no step; a font
 changed since can't be put back.
+
+## Files that follow the PostScript name
+
+Write can also rename the files (`project/file_names.py` plans the names,
+`moves.py` moves them, `FileNamesList` shows them). A file never replaces
+another one: the one that can't get its name keeps its own, with the
+reason, and its font is written all the same. After a rename the rows,
+the saved project, Undo and Revert must name the new file
+(`Api._follow_renamed`): what keeps a path of a font goes through it.
 
 ## Same UI as FontThings
 
