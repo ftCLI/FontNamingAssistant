@@ -355,7 +355,9 @@ class Api:
         opened = {now: first for first, now in self._renamed.items()}
         first_files = {opened.get(source, source): target for source, target in moves.items()}
         self._renamed = {
-            first: now for first, now in {**self._renamed, **first_files}.items() if first != now
+            first: now
+            for first, now in {**self._renamed, **first_files}.items()
+            if str(first) != str(now)
         }
         self._changed()
 

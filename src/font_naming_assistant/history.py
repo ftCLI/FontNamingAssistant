@@ -1,5 +1,5 @@
 """
-The writes over the fonts that can be taken back (the same module as FontThings').
+The writes over the fonts that can be taken back (FontThings' module, plus the files renamed).
 
 A write that saves fonts over themselves keeps, for each font, the bytes of its file before and
 after (a *step*): Undo puts the bytes before back, Redo the bytes after, the last write first. A
@@ -114,7 +114,7 @@ class WriteHistory:
                     f"Another file is now named {there.name}: "
                     f"the fonts of this step ({step.title}) can't get their names."
                 )
-        moves = {here: there for here, there in places if here != there}
+        moves = {here: there for here, there in places if str(here) != str(there)}
         failed = move_all(moves)
         if failed:
             move_all({there: here for here, there in moves.items() if here not in failed})

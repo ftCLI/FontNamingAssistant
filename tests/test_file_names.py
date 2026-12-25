@@ -260,3 +260,18 @@ def test_the_files_are_as_they_were_when_undo_fails(
     assert _fonts(folder) == now
     monkeypatch.undo()
     assert _files(api.travel(True)) == ["a.ttf", "b.otf"]
+
+
+def test_a_change_of_case_is_a_rename(tmp_path: Path) -> None:
+    folder = _folder(tmp_path, a=BOLD)
+    api = _open(folder)
+    name = api.file_names()[0]["name"]
+    (folder / "a.ttf").rename(folder / name.lower())
+    api = _open(folder)
+    assert api.write(None, None, True, False, True)["report"]["renamed"] == 1
+    assert list(_fonts(folder)) == _files(api.snapshot()) == [name]
+    api.travel(True)
+    assert list(_fonts(folder)) == _files(api.snapshot()) == [name.lower()]
+    api.travel(False)
+    api.revert()
+    assert _files(api.snapshot()) == [name]

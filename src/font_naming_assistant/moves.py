@@ -23,7 +23,8 @@ def move_all(moves: dict[Path, Path]) -> dict[Path, str]:
     :return: The files not renamed, with the reason.
     """
     failed: dict[Path, str] = {}
-    waiting = {source: target for source, target in moves.items() if source != target}
+    # As text: on Windows two paths that differ only by case are equal.
+    waiting = {source: target for source, target in moves.items() if str(source) != str(target)}
     # Where each file is now: a file of a cycle waits under a name of its own.
     now = {source: source for source in waiting}
 

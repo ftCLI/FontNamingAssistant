@@ -236,7 +236,7 @@ The same files as in FontThings' `frontend/src/components`:
 ## A write can be taken back
 
 A write over the fonts keeps the bytes of each font before and after
-(`history.py`, the same module as FontThings'; `Api._writes`: 10 steps,
+(`history.py`, FontThings' module plus the files renamed; `Api._writes`: 10 steps,
 1 GB). It ends the steps of the changes, as before, and is itself the step
 Undo takes back when no change is left (`travel`): the fonts are put
 back, the names wait again and the steps of the changes come back. The
@@ -251,6 +251,8 @@ another one: the one that can't get its name keeps its own, with the
 reason, and its font is written all the same. After a rename the rows,
 the saved project, Undo and Revert must name the new file
 (`Api._follow_renamed`): what keeps a path of a font goes through it.
+Compare two names as text (`str`): on Windows `Path("font") ==
+Path("Font")`, and a change of case is a rename.
 
 ## Same UI as FontThings
 
