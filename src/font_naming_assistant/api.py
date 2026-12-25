@@ -6,8 +6,10 @@ mode) and returns plain JSON data.
 The page never keeps a state of its own: after each change it gets a new :meth:`Api.snapshot`.
 """
 
+import contextlib
 import copy
 import threading
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -38,7 +40,7 @@ from foundrytools_cli.lib.core.font import Font
 
 from font_naming_assistant import history
 from font_naming_assistant.moves import move_all
-from font_naming_assistant.project import edits, family_names
+from font_naming_assistant.project import edits, family_names, other_names
 from font_naming_assistant.project.apply import CollisionError, apply_rows, find_collisions
 from font_naming_assistant.project.details import font_details
 from font_naming_assistant.project.file_names import plan_renames
@@ -52,6 +54,7 @@ from font_naming_assistant.project.state import (
     open_project,
     preview_lines,
 )
+from font_naming_assistant.project.values import FontValues
 
 Json = dict[str, Any]
 
@@ -193,6 +196,21 @@ class Step:
     rows: list[FontRow]
     mapping: StylesMapping
     options: NamingOptions
+    #: The changes to the other names.
+    other: dict[str, other_names.Edits]
+
+    @property
+    def project(self) -> tuple[Any, ...]:
+        return self.rows, self.mapping, self.options, self.other
+
+
+@dataclass
+class BeforeWrite:
+    """What a write over the fonts ends, and Undo brings back with them."""
+
+    undo: list[Step]
+    #: The changes to the other names of the fonts written.
+    other: dict[str, other_names.Edits]
 
 
 #: Where the Help menu may go: the pages of the project and the documentation of ftcli.
@@ -298,7 +316,12 @@ class Api:
     @staticmethod
     def _project_files(state: ProjectState) -> list[Path]:
         project = state.project
-        return [project.styles_mapping_file, project.fonts_data_file, project.options_file]
+        return [
+            project.styles_mapping_file,
+            project.fonts_data_file,
+            project.options_file,
+            state.other_names_file.path,
+        ]
 
     def close(self) -> None:
         """Close the open folder, back to the start. The changes are already saved."""
@@ -336,7 +359,12 @@ class Api:
     def _follow_renamed(self, state: ProjectState) -> None:
         """The project files just put back name the fonts as they were: the new files, instead."""
         project = state.project
-        if not self._renamed or not project.fonts_data_source.exists():
+        if not self._renamed:
+            return
+        file = state.other_names_file
+        with contextlib.suppress(ValueError):
+            file.save(_rename_edits(file.load(), self._renamed, project.root))
+        if not project.fonts_data_source.exists():
             return
         try:
             rows = project.load_rows()
@@ -352,6 +380,7 @@ class Api:
             return
         state = self._require()
         _rename_rows(state.rows, moves, state.project.root)
+        state.other = _rename_edits(state.other, moves, state.project.root)
         opened = {now: first for first, now in self._renamed.items()}
         first_files = {opened.get(source, source): target for source, target in moves.items()}
         self._renamed = {
@@ -444,6 +473,7 @@ class Api:
             "psOld": names.current_postscript,
             "changed": names.changed,
             "changes": names.changes,
+            "other": names.other,
             "warnings": names.warnings,
             "collision": collision,
         }
@@ -682,19 +712,21 @@ class Api:
         project.save_rows(state.rows)
         if state.options != default_options() or project.options_file.exists():
             project.save_options(state.options)
+        state.other_names_file.save(state.other)
         state.has_mapping_file = True
         state.source = Source.SAVED
         self._saved_since_open = True
         self._save_error = ""
 
     def _copy(self, title: str = "") -> Step:
-        """The project as it is now: rows, styles mapping and options."""
+        """The project as it is now: rows, styles mapping, options and other names."""
         state = self._require()
         return Step(
             title,
             copy.deepcopy(state.rows),
             copy.deepcopy(state.mapping),
             copy.deepcopy(state.options),
+            copy.deepcopy(state.other),
         )
 
     def _put(self, step: Step) -> None:
@@ -703,6 +735,7 @@ class Api:
         state.rows[:] = copy.deepcopy(step.rows)
         state.mapping = copy.deepcopy(step.mapping)
         state.options = copy.deepcopy(step.options)
+        state.other = copy.deepcopy(step.other)
         self._names.clear()
 
     def _changed(self, before: Step | None = None, title: str = "") -> None:
@@ -711,17 +744,11 @@ class Api:
         ``before`` (the project before the change) the change is a step of Undo, unless it
         changed nothing.
         """
-        if before is not None:
-            now = self._copy()
-            if (before.rows, before.mapping, before.options) != (
-                now.rows,
-                now.mapping,
-                now.options,
-            ):
-                before.title = title
-                self._undo.append(before)
-                del self._undo[:-HISTORY_LIMIT]
-                self._redo.clear()
+        if before is not None and before.project != self._copy().project:
+            before.title = title
+            self._undo.append(before)
+            del self._undo[:-HISTORY_LIMIT]
+            self._redo.clear()
         try:
             self._save()
         except OSError as e:
@@ -742,6 +769,9 @@ class Api:
                 # The names of the fonts are read again: the rows keep the new ones, which wait
                 # again. Made again, the write ends the steps as it did.
                 self._names.clear()
+                extra: BeforeWrite = written.extra
+                if not back:
+                    self._drop_written(extra.other)
                 self._fonts_renamed(
                     {
                         (font.path_after if back else font.path): (
@@ -751,14 +781,175 @@ class Api:
                         if font.renamed is not None
                     }
                 )
-                self._undo[:] = written.extra if back else []
+                if back:
+                    # The other names written wait again; a change made since stays.
+                    state = self._require()
+                    state.other = {**copy.deepcopy(extra.other), **state.other}
+                self._undo[:] = extra.undo if back else []
                 self._redo.clear()
+                self._changed()
                 return self._snapshot()
             step = source.pop()
             target.append(self._copy(step.title))
             self._put(step)
             self._changed()
             return self._snapshot()
+
+    def _drop_written(self, written: dict[str, other_names.Edits]) -> None:
+        """The other names just written no longer wait; those changed since do."""
+        other = self._require().other
+        for file, edits_written in written.items():
+            if other.get(file) == edits_written:
+                del other[file]
+
+    # Other names -------------------------------------------------------------------------------
+
+    def other_names(self, ids: list[int]) -> list[Json]:
+        """
+        The names that are not built from the family and the style, for some fonts: the values
+        each has after writing with how many fonts have them, and how many fonts change.
+        """
+        with self._lock:
+            state = self._require()
+            fonts = []
+            for i in ids:
+                values = self._names.values(state, state.rows[i])
+                after = other_names.values_with(values, state.edits_of(state.rows[i]))
+                fonts.append((values, after))
+            result = []
+            for name in other_names.NAMES:
+                having = [(v, after) for v, after in fonts if other_names.can_have(v, name)]
+                if not having:
+                    continue
+                counts = Counter(other_names.shown(after, name) for _, after in having)
+                languages: set[str] = set()
+                for values, _ in having:
+                    languages |= other_names.languages(values, name)
+                result.append(
+                    {
+                        "key": name.key,
+                        "label": name.label,
+                        "field": name.field,
+                        "group": name.group,
+                        "lines": name.lines,
+                        "url": name.url,
+                        "cff": name.cff,
+                        "fonts": len(having),
+                        "values": [[value, count] for value, count in counts.most_common()],
+                        "changed": sum(other_names.changes(v, a, name) for v, a in having),
+                        "languages": len(languages),
+                        "loses_mac": sum(other_names.loses_mac(v, a, name) for v, a in having),
+                    }
+                )
+            return result
+
+    def _edit_other(self, ids: list[int], title: str, edit: Callable[[Any, Any], object]) -> Json:
+        """Change the other names of some fonts, each by its values and its edits: one step."""
+        state = self._require()
+        before = self._copy()
+        count = 0
+        # On copies: a value refused leaves every font as it was.
+        after: dict[str, other_names.Edits] = {}
+        for i in ids:
+            row = state.rows[i]
+            old = state.edits_of(row)
+            new = dict(old)
+            edit(self._names.values(state, row), new)
+            after[row.file_name] = new
+            count += new != old
+        state.other = {f: e for f, e in {**state.other, **after}.items() if e}
+        self._changed(before, title.format(_fonts(count)))
+        return self._snapshot()
+
+    def set_other_name(self, ids: list[int], key: str, value: str | None) -> Json:
+        """Give some fonts a text for a name; empty, the name is deleted in every language."""
+        name = _other_name(key)
+        text = value if value and value.strip() else None
+        with self._lock:
+            return self._edit_other(
+                ids,
+                f"{name.label} of {{}}",
+                lambda values, waiting: other_names.set_value(values, waiting, name, text),
+            )
+
+    def take_back_other_name(self, ids: list[int], key: str) -> Json:
+        """A name goes back to what the fonts have."""
+        name = _other_name(key)
+        with self._lock:
+            return self._edit_other(
+                ids,
+                f"Take back {name.label} of {{}}",
+                lambda _, waiting: other_names.take_back(waiting, name),
+            )
+
+    def delete_other_names(self, ids: list[int], keys: list[str]) -> Json:
+        """Delete some names, in every language."""
+        names = [_other_name(key) for key in keys]
+
+        def delete(values: FontValues, waiting: other_names.Edits) -> None:
+            for name in names:
+                other_names.set_value(values, waiting, name, None)
+
+        with self._lock:
+            return self._edit_other(ids, "Delete names of {}", delete)
+
+    def strip_other_names(self, ids: list[int]) -> Json:
+        """Take away the spaces at the start and at the end of the names, in every language."""
+        with self._lock:
+            return self._edit_other(
+                ids,
+                "Strip spaces in {}",
+                lambda values, waiting: other_names.change_texts(
+                    values, waiting, other_names.NAMES, str.strip
+                ),
+            )
+
+    def replace_other_names(self, ids: list[int], keys: list[str], find: str, replace: str) -> Json:
+        """Replace a text in some names, in every language."""
+        names = [_other_name(key) for key in keys]
+        if not find:
+            raise ValueError("Type the text to find.")
+        with self._lock:
+            return self._edit_other(
+                ids,
+                "Find and replace in {}",
+                lambda values, waiting: other_names.change_texts(
+                    values, waiting, names, lambda text: text.replace(find, replace)
+                ),
+            )
+
+    def preview_replace(self, ids: list[int], keys: list[str], find: str, replace: str) -> Json:
+        """What :meth:`replace_other_names` would do: the fonts it changes, and each text."""
+        names = [_other_name(key) for key in keys]
+        with self._lock:
+            state = self._require()
+            fonts = 0
+            texts: dict[other_names.TextChange, int] = {}
+            for i in ids if find else []:
+                row = state.rows[i]
+                found = other_names.change_texts(
+                    self._names.values(state, row),
+                    dict(state.edits_of(row)),
+                    names,
+                    lambda text: text.replace(find, replace),
+                )
+                fonts += any(not change.problem for change in found)
+                # Once per font, also when several records have the text.
+                for change in dict.fromkeys(found):
+                    texts[change] = texts.get(change, 0) + 1
+            return {
+                "fonts": fonts,
+                "texts": [
+                    {
+                        "label": change.name.label,
+                        "old": change.old,
+                        "new": change.new,
+                        "problem": change.problem,
+                        "fonts": count,
+                    }
+                    for change, count in texts.items()
+                ],
+            }
 
     # Styles mapping and options ----------------------------------------------------------------
 
@@ -953,14 +1144,27 @@ class Api:
                 problems.update(not_moved)
                 renamed = {f: target for f, target in moves.items() if f not in not_moved}
                 # The fonts written over have the names now: Undo stops here, as in Fonts.
+                done = {f.file for f in report.fonts if f.status is not FontStatus.FAILED}
+                other = {
+                    row.file_name: state.other[row.file_name]
+                    for row in state.rows
+                    if row.file_name in state.other
+                    and state.project.font_file(row).resolve() in done
+                }
                 written = self._writes.record(
-                    _write_title(count, len(renamed)), before, list(self._undo), renamed
+                    _write_title(count, len(renamed)),
+                    before,
+                    BeforeWrite(list(self._undo), other),
+                    renamed,
                 )
+                self._drop_written(other)
                 if written is not None:
                     self._undo.clear()
                     self._redo.clear()
             self._names.clear()
             self._fonts_renamed(renamed)
+            if options.output_dir is None:
+                self._changed()
             result = {
                 "written": report.count(FontStatus.SAVED),
                 "renamed": sum(
@@ -1006,6 +1210,23 @@ def _rename_rows(rows: list[FontRow], moves: dict[Path, Path], root: Path) -> bo
             row.file_name = relative_file_name(target, root)
             changed = True
     return changed
+
+
+def _rename_edits(
+    other: dict[str, other_names.Edits], moves: dict[Path, Path], root: Path
+) -> dict[str, other_names.Edits]:
+    """The changes to the other names, by the new files of the fonts moved."""
+    renamed = {}
+    for file, waiting in other.items():
+        target = moves.get(resolve_file_name(file, root).resolve())
+        renamed[file if target is None else relative_file_name(target, root)] = waiting
+    return renamed
+
+
+def _other_name(key: str) -> other_names.OtherName:
+    if key not in other_names.BY_KEY:
+        raise ValueError(f"Unknown name: {key}")
+    return other_names.BY_KEY[key]
 
 
 def _bytes_of(path: Path) -> bytes | None:

@@ -25,6 +25,21 @@ NAME_IDS: dict[int, str] = {
     22: "WWS style name",
 }
 
+#: The names that ``commit`` leaves as they are, which the page Other names edits.
+OTHER_NAME_IDS: dict[int, str] = {
+    0: "Copyright",
+    7: "Trademark",
+    8: "Manufacturer",
+    9: "Designer",
+    10: "Description",
+    11: "Vendor URL",
+    12: "Designer URL",
+    13: "License",
+    14: "License URL",
+    19: "Sample text",
+}
+OTHER_CFF_NAMES = {"Notice": "CFF notice", "Copyright": "CFF copyright"}
+
 #: A name record: its ID, platform, encoding and language.
 RecordKey = tuple[int, int, int, int]
 WINDOWS_ENGLISH = (3, 1, 0x409)
@@ -70,6 +85,15 @@ class FontValues:
     flags: dict[str, str] = field(default_factory=dict)
     #: The CFF names, by label (none for a font without a CFF table).
     cff: dict[str, str | None] = field(default_factory=dict)
+    #: The records of :data:`OTHER_NAME_IDS`, in the order of the table.
+    others: dict[RecordKey, str] = field(default_factory=dict)
+    #: The names of :data:`OTHER_CFF_NAMES`, by field.
+    cff_others: dict[str, str | None] = field(default_factory=dict)
+
+    @property
+    def readable(self) -> bool:
+        """Whether the font was there and could be read."""
+        return bool(self.records or self.flags or self.others)
 
     @property
     def names(self) -> dict[int, str]:
@@ -77,21 +101,31 @@ class FontValues:
         names: dict[int, str] = {}
         for name_id in NAME_IDS:
             values = {key[1:]: v for key, v in self.records.items() if key[0] == name_id}
-            if values:
-                first = next(iter(values.values()))
-                names[name_id] = values.get(WINDOWS_ENGLISH, values.get(MAC_ENGLISH, first))
+            best = best_name(values)
+            if best is not None:
+                names[name_id] = best
         return names
+
+
+def best_name(values: dict[tuple[int, int, int], str]) -> str | None:
+    """Of the records of a name, the English Windows one, else the best other one."""
+    if not values:
+        return None
+    first = next(iter(values.values()))
+    return values.get(WINDOWS_ENGLISH, values.get(MAC_ENGLISH, first))
 
 
 def read_values(file: Path) -> FontValues:
     """The values a font has now."""
     with TTFont(file, lazy=True, fontNumber=0) as font:
         records: dict[RecordKey, str] = {}
+        others: dict[RecordKey, str] = {}
         if "name" in font:
             for record in font["name"].names:
-                if record.nameID in NAME_IDS:
+                if record.nameID in NAME_IDS or record.nameID in OTHER_NAME_IDS:
                     key = (record.nameID, record.platformID, record.platEncID, record.langID)
-                    records[key] = record.toUnicode(errors="replace")
+                    names = records if record.nameID in NAME_IDS else others
+                    names[key] = record.toUnicode(errors="replace")
         flags: dict[str, str] = {}
         if "OS/2" in font:
             os2 = font["OS/2"]
@@ -105,13 +139,15 @@ def read_values(file: Path) -> FontValues:
             style = font["head"].macStyle
             flags |= {label: _yes_no(style >> bit & 1) for label, bit in MAC_STYLE_BITS.items()}
         cff: dict[str, str | None] = {}
+        cff_others: dict[str, str | None] = {}
         if "CFF " in font:
             table = font["CFF "].cff
             top_dict = table.topDictIndex[0]
             values: list[str | None] = [", ".join(table.fontNames)]
             values += [getattr(top_dict, attr, None) for attr in CFF_NAME_ATTRS]
             cff = dict(zip(CFF_LABELS, values, strict=True))
-        return FontValues(records, flags, cff)
+            cff_others = {attr: getattr(top_dict, attr, None) for attr in OTHER_CFF_NAMES}
+        return FontValues(records, flags, cff, others, cff_others)
 
 
 def values_after_commit(
@@ -176,20 +212,33 @@ def values_after_commit(
 def describe_changes(current: FontValues, after: FontValues) -> list[str]:
     """The values that writing changes, one per line: "label: now → after"."""
     changes = []
-    keys = current.records.keys() | after.records.keys()
-    for key in sorted(keys, key=lambda k: (k[0], k[1] != 3, k[1:])):
-        old, new = current.records.get(key), after.records.get(key)
+    now, then = current.records | current.others, after.records | after.others
+    labels = NAME_IDS | OTHER_NAME_IDS
+    for key in sorted(now.keys() | then.keys(), key=lambda k: (k[0], k[1] != 3, k[1:])):
+        old, new = now.get(key), then.get(key)
         if old != new:
             platform = platform_label(*key[1:])
-            label = f"{NAME_IDS[key[0]]} (ID {key[0]}{f', {platform}' if platform else ''})"
-            changes.append(f"{label}: {old or '—'} → {new or '— (removed)'}")
-    for before, now in ((current.flags, after.flags), (current.cff, after.cff)):
+            label = f"{labels[key[0]]} (ID {key[0]}{f', {platform}' if platform else ''})"
+            changes.append(f"{label}: {_short(old) or '—'} → {_short(new) or '— (removed)'}")
+    changes.extend(
+        f"{OTHER_CFF_NAMES[attr]}: {_short(current.cff_others[attr]) or '—'}"
+        f" → {_short(value) or '— (removed)'}"
+        for attr, value in after.cff_others.items()
+        if current.cff_others[attr] != value
+    )
+    for before, written in ((current.flags, after.flags), (current.cff, after.cff)):
         changes.extend(
             f"{label}: {before[label] or '—'} → {value}"
-            for label, value in now.items()
+            for label, value in written.items()
             if before[label] != value
         )
     return changes
+
+
+def _short(text: str | None) -> str:
+    """A text on one line, cut when it is long (a license)."""
+    text = " ".join((text or "").split())
+    return text if len(text) <= 80 else f"{text[:79]}…"
 
 
 def _yes_no(value: object) -> str:

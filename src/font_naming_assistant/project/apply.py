@@ -17,7 +17,9 @@ from foundrytools_cli.lib.batch import (
 from foundrytools_cli.lib.core.font import Font
 from foundrytools_cli.lib.utils.output_files import claim_output
 
+from font_naming_assistant.project.other_names import Edits, apply_edits
 from font_naming_assistant.project.state import ProjectState
+from font_naming_assistant.project.values import read_values
 
 
 def find_collisions(state: ProjectState) -> list[str]:
@@ -130,9 +132,12 @@ def apply_rows(
         if font.file is None:
             return
         file = font.file.resolve()
-        result = commit_row(font, rows_by_file[file], state.options)
+        row = rows_by_file[file]
+        # The other names first: the alternative Unique ID takes the manufacturer.
+        other = write_other_names(font, file, state.edits_of(row))
+        result = commit_row(font, row, state.options)
         warnings[file] = result.warnings
-        out_file = save(font, file, options, result.modified)
+        out_file = save(font, file, options, result.modified or other)
         if out_file is not None:
             saved[file] = out_file
 
@@ -161,6 +166,11 @@ def apply_rows(
             on_result=on_result,
         )
     return report
+
+
+def write_other_names(font: Font, file: Path, edits: Edits) -> bool:
+    """Write the changes to the other names of a font; whether they changed it."""
+    return bool(edits) and apply_edits(font, edits, read_values(file))
 
 
 def copy_folder(file: Path, root: Path, output_dir: Path) -> Path:
