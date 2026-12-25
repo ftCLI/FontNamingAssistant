@@ -18,6 +18,9 @@ from foundrytools_cli.lib.assistant.fonts_data import (
     SOURCE_FILE_NAME,
     SOURCES,
     FontRow,
+    FontsDataError,
+    relative_file_name,
+    resolve_file_name,
     row_from_font,
 )
 from foundrytools_cli.lib.assistant.naming import (
@@ -34,9 +37,11 @@ from foundrytools_cli.lib.batch import FontStatus, SaveOptions
 from foundrytools_cli.lib.core.font import Font
 
 from font_naming_assistant import history
+from font_naming_assistant.moves import move_all
 from font_naming_assistant.project import edits, family_names
 from font_naming_assistant.project.apply import CollisionError, apply_rows, find_collisions
 from font_naming_assistant.project.details import font_details
+from font_naming_assistant.project.file_names import plan_renames
 from font_naming_assistant.project.state import (
     NamesCache,
     ProjectState,
@@ -214,6 +219,8 @@ class Api:
         #: The project files as they were when the folder was opened (None: missing).
         self._opened_files: dict[Path, bytes | None] = {}
         self._opened: tuple[str, bool] | None = None
+        #: The fonts renamed since the folder was opened: the file they had then, and now.
+        self._renamed: dict[Path, Path] = {}
         #: Whether the family names suggestions were dismissed for the open folder.
         self._family_dismissed = False
         self._lock = threading.Lock()
@@ -255,6 +262,7 @@ class Api:
         self._redo.clear()
         self._writes = history.WriteHistory()
         self._opened = (folder, recursive)
+        self._renamed = {}
         self._opened_files = {
             file: file.read_bytes() if file.is_file() else None
             for file in self._project_files(self._state)
@@ -300,11 +308,13 @@ class Api:
             self._writes = history.WriteHistory()
             self._opened = None
             self._opened_files = {}
+            self._renamed = {}
 
     def revert(self) -> Json:
         """
         Put the project files back as they were when the folder was opened (removing the ones
-        that did not exist), and read the project again.
+        that did not exist), and read the project again. The fonts are not touched: the ones renamed
+        since then keep their new files, and their rows follow them.
         """
         with self._lock:
             state = self._require()
@@ -319,8 +329,37 @@ class Api:
             project_dir = state.project.project_dir
             if project_dir.is_dir() and not any(project_dir.iterdir()):
                 project_dir.rmdir()
+            self._follow_renamed(state)
             self._open(*self._opened)
             return self._snapshot()
+
+    def _follow_renamed(self, state: ProjectState) -> None:
+        """The project files just put back name the fonts as they were: the new files, instead."""
+        project = state.project
+        if not self._renamed or not project.fonts_data_source.exists():
+            return
+        try:
+            rows = project.load_rows()
+        except FontsDataError:
+            # Unreadable when it was opened too: opening it says so.
+            return
+        if _rename_rows(rows, self._renamed, project.root):
+            project.save_rows(rows)
+
+    def _fonts_renamed(self, moves: dict[Path, Path]) -> None:
+        """Fonts have new files: their rows follow them, and the project is saved at once."""
+        if not moves:
+            return
+        state = self._require()
+        _rename_rows(state.rows, moves, state.project.root)
+        opened = {now: first for first, now in self._renamed.items()}
+        first_files = {opened.get(source, source): target for source, target in moves.items()}
+        self._renamed = {
+            first: now
+            for first, now in {**self._renamed, **first_files}.items()
+            if str(first) != str(now)
+        }
+        self._changed()
 
     # State -----------------------------------------------------------------------------------
 
@@ -404,6 +443,7 @@ class Api:
             "old": names.current,
             "new": names.new,
             "ps": names.postscript,
+            "psOld": names.current_postscript,
             "changed": names.changed,
             "changes": names.changes,
             "warnings": names.warnings,
@@ -704,6 +744,15 @@ class Api:
                 # The names of the fonts are read again: the rows keep the new ones, which wait
                 # again. Made again, the write ends the steps as it did.
                 self._names.clear()
+                self._fonts_renamed(
+                    {
+                        (font.path_after if back else font.path): (
+                            font.path if back else font.path_after
+                        )
+                        for font in written.fonts
+                        if font.renamed is not None
+                    }
+                )
                 self._undo[:] = written.extra if back else []
                 self._redo.clear()
                 return self._snapshot()
@@ -815,19 +864,34 @@ class Api:
         """Ask for the folder of the written copies; ``None`` when cancelled or not available."""
         return self._folder_dialog() if self._folder_dialog is not None else None
 
+    def file_names(self, output_dir: str | None = None, ids: list[int] | None = None) -> list[Json]:
+        """
+        The files that writing would rename to match the PostScript name of their fonts, with the
+        same choices as :meth:`write`: the name now, the new one, and why a file keeps its name.
+        """
+        with self._lock:
+            folder = Path(output_dir).expanduser() if output_dir else None
+            return [
+                {"id": r.row, "file": r.file.name, "name": r.name, "problem": r.problem}
+                for r in plan_renames(self._require(), self._names, ids, folder)
+            ]
+
     def write(
         self,
         output_dir: str | None = None,
         ids: list[int] | None = None,
         reorder_tables: bool = True,
         stamp: bool = False,
+        rename: bool = False,
     ) -> Json:
         """
         Save the project, then write the checked rows to their fonts (over the originals, or as
         copies in ``output_dir``); with ``ids``, only the checked rows among them. A font that
         would not change is left as it is. With ``reorder_tables``, the tables are saved in the
         order the OpenType specification recommends; with ``stamp``, the written fonts get the
-        current time as ``head.modified``.
+        current time as ``head.modified``. With ``rename``, the files get the PostScript name of
+        their fonts, also those of the fonts that would not change; a file whose new name is taken
+        keeps its own.
         """
         self.save()
         with self._lock:
@@ -842,6 +906,11 @@ class Api:
                 chosen = set(ids)
                 for i, row in enumerate(state.rows):
                     row.selected = row.selected and i in chosen
+            renames = plan_renames(state, self._names, ids, options.output_dir) if rename else []
+            problems = {r.file: r.problem for r in renames if r.problem}
+            copy_names = (
+                {r.file: r.name for r in renames if not r.problem} if options.output_dir else {}
+            )
             # Written over the fonts, it is a step of Undo: the files as they were.
             before: dict[Path, bytes] = {}
 
@@ -856,31 +925,50 @@ class Api:
 
             try:
                 report = apply_rows(
-                    state, options, None if options.output_dir else keep_file, stamp
+                    state,
+                    options,
+                    None if options.output_dir else keep_file,
+                    stamp,
+                    copy_names,
                 )
             except CollisionError as e:
                 raise ValueError("Nothing was written: " + "; ".join(e.collisions)) from e
             finally:
                 for row, checked in zip(state.rows, keep, strict=True):
                     row.selected = checked
-            self._names.clear()
-            # The fonts written over have the names now: Undo stops here, as in Fonts.
             written = None
-            if options.output_dir is None and report.count(FontStatus.SAVED):
-                saved = {
-                    Path(f.out_file).resolve()
-                    for f in report.fonts
-                    if f.status is FontStatus.SAVED and f.out_file
+            renamed: dict[Path, Path] = {}
+            if options.output_dir is None:
+                before = {
+                    f.file: before[f.file] for f in report.fonts if f.status is FontStatus.SAVED
                 }
+                count = len(before)
+                # Renamed last, and never a font that could not be written.
+                failed = {f.file for f in report.fonts if f.status is FontStatus.FAILED}
+                moves = {
+                    r.file: r.target for r in renames if not r.problem and r.file not in failed
+                }
+                for file in moves:
+                    if file not in before and (data := _bytes_of(file)) is not None:
+                        before[file] = data
+                not_moved = move_all(moves)
+                problems.update(not_moved)
+                renamed = {f: target for f, target in moves.items() if f not in not_moved}
+                # The fonts written over have the names now: Undo stops here, as in Fonts.
                 written = self._writes.record(
-                    lambda n: f"Write to {n} font{'s' if n != 1 else ''}",
-                    {file: data for file, data in before.items() if file in saved},
-                    list(self._undo),
+                    _write_title(count, len(renamed)), before, list(self._undo), renamed
                 )
-                self._undo.clear()
-                self._redo.clear()
+                if written is not None:
+                    self._undo.clear()
+                    self._redo.clear()
+            self._names.clear()
+            self._fonts_renamed(renamed)
             result = {
                 "written": report.count(FontStatus.SAVED),
+                "renamed": sum(
+                    f.file in renamed or (f.file in copy_names and f.status is FontStatus.SAVED)
+                    for f in report.fonts
+                ),
                 "unchanged": report.count(FontStatus.UNCHANGED),
                 "failed": report.count(FontStatus.FAILED),
                 "missing": report.missing,
@@ -890,7 +978,9 @@ class Api:
                     {
                         "file": font.file.name,
                         "status": font.status.name.lower(),
-                        "out_file": str(font.out_file) if font.out_file else "",
+                        "out_file": str(renamed.get(font.file) or font.out_file or ""),
+                        # Why the file kept its name, when it was to be renamed.
+                        "name_problem": problems.get(font.file, ""),
                         "warnings": [plain_warning(w) for w in font.warnings],
                         "error": font.error,
                     }
@@ -898,6 +988,26 @@ class Api:
                 ],
             }
             return {"report": result, "snapshot": self._snapshot()}
+
+
+def _write_title(written: int, renamed: int) -> str:
+    """What Undo says it takes back: "Write to 3 fonts, rename 2 files"."""
+    parts = [f"Write to {_fonts(written)}"] if written else []
+    if renamed:
+        parts.append(f"rename {renamed} file{'' if renamed == 1 else 's'}")
+    title = ", ".join(parts)
+    return title[:1].upper() + title[1:]
+
+
+def _rename_rows(rows: list[FontRow], moves: dict[Path, Path], root: Path) -> bool:
+    """Give the rows of the fonts moved their new files; whether there were any."""
+    changed = False
+    for row in rows:
+        target = moves.get(resolve_file_name(row.file_name, root).resolve())
+        if target is not None:
+            row.file_name = relative_file_name(target, root)
+            changed = True
+    return changed
 
 
 def _bytes_of(path: Path) -> bytes | None:

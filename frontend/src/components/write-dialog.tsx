@@ -98,8 +98,10 @@ export function WriteDialog(props: {
   copiesNote?: string
   /** Over the choice of where to write: what changes, a choice of the tool. */
   children?: ReactNode
-  /** Under it: what to know about a write there (`copies`: in a folder). */
-  notes?: (copies: boolean) => ReactNode
+  /** Under it: what to know about a write there (`copies`: in `folder`). */
+  notes?: (copies: boolean, folder: string) => ReactNode
+  /** The fonts are not saved, only their files get another name: how to save them is not asked. */
+  filesOnly?: boolean
   /** The name of the command on its button: "Write", "Apply". */
   action: string
   /** Another way on, between Cancel and the command ("Check first"). */
@@ -140,12 +142,13 @@ export function WriteDialog(props: {
                 folder={outputDir}
                 onFolder={setOutputDir}
                 onError={props.onError}
+                inPlaceLabel={props.filesOnly ? "Rename the files where they are" : undefined}
                 copiesNote={props.copiesNote ?? "the subfolders are kept"}
-                problem={asked && noFolder ? "Type the folder of the copies, or choose to overwrite the fonts." : null}
+                problem={asked && noFolder ? "Type the folder of the copies, or make the other choice." : null}
                 disabled={props.busy}
               />
-              {props.notes?.(copies)}
-              <SaveChoicesFields className="border-t pt-3" value={save} onChange={setSave} disabled={props.busy} />
+              {props.notes?.(copies, outputDir.trim())}
+              {!props.filesOnly && <SaveChoicesFields className="border-t pt-3" value={save} onChange={setSave} disabled={props.busy} />}
             </DialogBody>
             <DialogFooter>
               <DialogClose asChild>

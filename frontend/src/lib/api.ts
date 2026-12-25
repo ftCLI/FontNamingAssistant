@@ -19,7 +19,9 @@ export type FontRow = {
   checked: boolean
   old: string
   new: string
+  /** The PostScript name after writing, and now. */
   ps: string
+  psOld: string
   changed: boolean
   changes: string[]
   warnings: string[]
@@ -50,13 +52,17 @@ export type Options = {
 }
 export type WriteReport = {
   written: number
+  /** The files that got the PostScript name of their font. */
+  renamed: number
   unchanged: number
   failed: number
   missing: string[]
   /** Whether Undo takes this write back: it was over the fonts. */
   undoable: boolean
-  fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; warnings: string[]; error: string }[]
+  fonts: { file: string; status: "saved" | "unchanged" | "failed"; out_file: string; /** Why the file kept its name, when it was to be renamed. */ name_problem: string; warnings: string[]; error: string }[]
 }
+/** A file whose name is not the PostScript name of its font: the new name, or why it keeps its own (`problem`). */
+export type FileName = { id: number; file: string; name: string; problem: string }
 export type Preview = { lines: { label: string; old: string; new: string; changed: boolean; field?: string }[]; warnings: string[] }
 /** `field`: where the value is in the font (OS/2.usWeightClass), for the tooltip of a label in words. */
 export type DetailLine = { label: string; old: string; new: string; changed: boolean; other_platform: boolean; field: string }
@@ -181,7 +187,9 @@ export const api = {
   pickOutputFolder: () => call<string | null>("pick_output_folder"),
   /** A page of the documentation, in the browser of the system (in browser mode, a new tab). */
   openLink: (url: string) => (inBrowser() ? Promise.resolve(void window.open(url, "_blank", "noopener")) : call<{ ok: boolean }>("open_link", url).then(() => undefined)),
+  /** The files a write with `rename` gives another name, with the same choices of folder and fonts. */
+  fileNames: (outputDir: string | null, ids: number[] | null) => call<FileName[]>("file_names", outputDir, ids),
   /** Without ids, every checked font that changes; with ids, only those among them. */
-  write: (outputDir: string | null, ids: number[] | null = null, reorderTables = true, stamp = false) =>
-    call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids, reorderTables, stamp),
+  write: (outputDir: string | null, ids: number[] | null = null, reorderTables = true, stamp = false, rename = false) =>
+    call<{ report: WriteReport; snapshot: Snapshot }>("write", outputDir, ids, reorderTables, stamp, rename),
 }

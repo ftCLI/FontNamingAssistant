@@ -46,7 +46,7 @@ The builds are not signed, so the system warns the first time:
 The app is also a Python package, `font-naming-assistant`, which needs **Python 3.12 or later**. It is not on PyPI yet: install the wheel (`.whl`) attached to the release on GitHub:
 
 ```sh
-pip install font_naming_assistant-0.6.0-py3-none-any.whl
+pip install font_naming_assistant-0.7.0-py3-none-any.whl
 font-naming-assistant
 ```
 
@@ -148,11 +148,15 @@ One row per font. The columns:
 | **Width**, **Weight** | The class and its long word, with the short word in brackets: `700 · Bold (Bd)`. |
 | **Slope** | Italic, Oblique, or empty for upright. |
 | **Optical size** | Only when at least one font has an optical size. To give the first one, select the fonts and use **Optical size ▾** (see *Changing the values* below): the column then shows. |
-| **Full name · now → after writing** | The full name (nameID 4) the font has now, struck through, and the one it will have after writing, in bold. When the full name stays the same but something else changes, the name is in semibold followed by **N other changes**. A font that writing does not change shows only its name, in grey. |
+| **PostScript name · now → after writing** | The PostScript name (nameID 6) the font has now, struck through, and the one it will have after writing, in bold. The arrow next to the title chooses the name shown: **PostScript name** or **Full name** (nameID 4). When that name stays the same but something else changes, the name is in semibold followed by **N other changes**. A font that writing does not change shows only its name, in grey. |
 
-Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the PostScript name it will get. Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
+Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the other name it will get (the full name, or the PostScript name). Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
 
-Click a column header, anywhere on it, to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name. Drag the line between two column titles to make a column wider or narrower; double-click the line to give the column back its first width. The app remembers the widths. The last column takes the rest of the window.
+Click a column header, anywhere on it, to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name. Drag the line between two column titles to make a column wider or narrower; double-click the line to give the column back its first width. The app remembers the widths, and the name shown in the last column, which takes the rest of the window.
+
+<img src="images/name-column.png" alt="The menu of the last column: the name shown now and after writing." width="325">
+
+*The menu of the last column: the name shown now and after writing.*
 
 ### Group by family
 
@@ -278,7 +282,7 @@ Use it for fonts that are already fine or that belong to another family. To writ
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), in the Windows or in the Macintosh records, `usWeightClass`, `usWidthClass`, one of the style flags (bold, italic, oblique, regular and WWS consistent in `OS/2`, bold and italic in `head`) or, with **Write CFF names** on, a CFF name differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -314,7 +318,7 @@ You choose which name of the font to read:
 
 The two CFF sources are for PostScript-flavoured fonts (`.otf` with a `CFF` table). For TrueType fonts they read **Family + style** instead.
 
-All the sources read the font **as it is on disk now**, not the project: if you have already written the fonts, the names read are the new ones.
+All the sources read the font **as it is on disk now**, not the project: if you have already written the fonts, the names read are the new ones. The same goes for **File name** after the files were renamed (section 12).
 
 ### How the words are recognized
 
@@ -630,7 +634,7 @@ Other things to know about the names written:
 
 nameID 1 keeps the width (*Acme Sans Condensed*), so that old applications still see each width as a family.
 
-Under the option the page says how many fonts it changes. Only the fonts with a width or an optical size in their names change: with **No effect now**, set the width or the optical size of the fonts in Fonts, or clean the family names when the word is only there (*Acme Caption*, see section 5). The full name (nameID 4) often stays the same, so the change shows in the PostScript, OT family and OT style names: in Details, or in the preview next to the options.
+Under the option the page says how many fonts it changes. Only the fonts with a width or an optical size in their names change: with **No effect now**, set the width or the optical size of the fonts in Fonts, or clean the family names when the word is only there (*Acme Caption*, see section 5). The change shows in the PostScript name (the last column of the Fonts page) and in the OT family and OT style names (in Details, and in the preview next to the options); the full name (nameID 4) often stays the same.
 
 With **Super family** and an optical size, nameID 17 holds a word that is not a weight, width or slope (*Condensed Caption*). The font is then not *WWS-consistent*: the app clears `fsSelection` bit 8 and writes nameID 21 and 22 (*Acme Sans Caption* and *Condensed*), as in the OpenType specification. In every other case bit 8 is set and nameID 21 and 22 are removed. Bits 8 and 9 exist only in `OS/2` version 4 and later: for older fonts they are not set, and an oblique font gives a warning.
 
@@ -645,12 +649,13 @@ With **Super family** and an optical size, nameID 17 holds a word that is not a 
 
 ## 12. Writing the fonts
 
-**Write N changed fonts…** (footer) opens the write dialog. The button is never disabled for having nothing to write: with name collisions the dialog lists them (section 8), and when no font changes the button is only **Write…** and the dialog says **Nothing to write**.
+**Write N changed fonts…** (footer) opens the write dialog. The button is never disabled for having nothing to write: with name collisions the dialog lists them (section 8), and when no font changes the button is only **Write…** and the dialog says **Nothing to write**. If some files don't have the PostScript name of their fonts, that dialog offers **Rename N files…** (see *Renaming the files* below).
 
 - **Overwrite the fonts**: the fonts are changed in place.
-- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. Without a folder, **Write** writes nothing and the field says so. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied.
+- **Save copies in a folder**: the written fonts are saved in another folder (by default `named` inside the fonts folder; **Browse…** to choose another). The original fonts are not touched. Without a folder, **Write** writes nothing and the field says so. With a folder opened with its subfolders, each copy goes in the same subfolder under the output folder. A copy replaces a file of the same name already there. Fonts that do not change are not copied, unless their copy gets a new name.
+- **Rename the files to match the PostScript name** (off the first time, then remembered): see below.
 
-- **Write only the selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Under it, how many of the selected fonts change (*3 of the 5 selected fonts change*); the title of the dialog counts them too. When none of them changes, the box can't be checked. Selected fonts marked **Don't write** are still left out.
+- **Write only the selected fonts** (shown only when fonts are selected on the Fonts page, off by default): write only the selected fonts, not all the changed ones. Under it, how many of the selected fonts change (*3 of the 5 selected fonts change*; a file to rename counts too); the title of the dialog counts them too. When none of them changes, the box can't be checked. Selected fonts marked **Don't write** are still left out.
 - **Order the tables as the OpenType specification recommends** (on by default, as before): the tables of the written fonts are saved in the recommended order. Off, each font keeps the order it has.
 - **Update the modified date of the fonts written** (off by default): the written fonts get the current time as `head.modified`, as `ftcli` does with `-rts`. Off, the date in the font stays as it is.
 
@@ -678,6 +683,7 @@ The report lists each font:
 | Status | Meaning |
 | --- | --- |
 | **written** | The font changed and was saved (with the path of the copy, when copies are saved). |
+| **renamed** | The font already had these names and flags; only its file has a new name (its path is shown). |
 | **unchanged** | The font already had these names and flags: left as it was. |
 | **failed** | The font could not be written: the error is shown. The other fonts are written. |
 | **file not found** | The font of the row is no longer in the folder. Rebuild the rows (section 7). |
@@ -686,11 +692,33 @@ Under a font, the warnings in yellow: a name too long, a bold flag set or cleare
 
 After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Recalculate from** reads the new names.
 
+### Renaming the files
+
+With **Rename the files to match the PostScript name**, each file gets the PostScript name (nameID 6) its font has after writing: *Barlow-Bold.ttf* for the font *Barlow-Bold*. The files of the fonts that don't change are renamed too; those of the fonts marked **Don't write** are not. The extension stays as it is.
+
+The dialog lists the new names before anything is written.
+
+<img src="images/write-dialog-rename.png" alt="The new names of the files, before writing." width="385">
+
+*The new names of the files, before writing.*
+
+A file is never put in the place of another one. A file that can't get its name keeps the one it has: it comes first in the list, in yellow, with the reason, and its font is written all the same. The reasons:
+
+- another file of the folder has that name already (upper and lower case don't count);
+- two fonts would get the same name, for example the `.ttf` and a copy of it;
+- the font has no PostScript name, or one that a file can't have.
+
+The project follows the files: the rows keep their values and their **Don't write** marks under the new names, and **Revert** still works. With **Save copies in a folder** only the copies get the new names.
+
+The CSS files, web pages and documents that name the old files are not changed.
+
+When there is nothing to write, **Write… → Rename N files…** renames the files alone. If the box was on the last time, **Write…** goes straight to the list of the names.
+
 ### Taking a write back
 
-A write over the fonts can be taken back: the report has an **Undo** button, and after it is closed **Undo** in the toolbar (**Ctrl+Z**) does the same; its tooltip says *Undo: Write to 3 fonts*. The fonts get back the files they had before the write, byte for byte, and the new names wait again in the table, so you can change them, or write copies in a folder instead. **Redo** writes the fonts again.
+A write over the fonts can be taken back: the report has an **Undo** button, and after it is closed **Undo** in the toolbar (**Ctrl+Z**) does the same; its tooltip says *Undo: Write to 3 fonts* (*Write to 3 fonts, rename 3 files*). The fonts get back what they had before the write, byte for byte, and the files get their old names; the new names wait again in the table, so you can change them, or write copies in a folder instead. **Redo** writes the fonts again.
 
-The app keeps the files as they were for this, while the folder is open: the last 10 writes, up to 1 GB. A font that changed after the write (another program wrote it, or it was moved) can't be put back: the app says which, and leaves every font as it is. Copies in a folder are not taken back: the original fonts were not touched.
+The app keeps the files as they were for this, while the folder is open: the last 10 writes, up to 1 GB. A font that changed after the write (another program wrote it, or it was moved) can't be put back, nor a file whose old name another file has taken: the app says which, and leaves every font as it is. Copies in a folder are not taken back: the original fonts were not touched.
 
 ## 13. The project: autosave, Undo, Start over, Close folder
 
@@ -731,7 +759,7 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 
 **Revert** puts the project back as it was **when the folder was opened**: the rows, the styles mapping and the naming options, in `ftCLI_files` too. Files that did not exist then are removed, and so is `ftCLI_files` if it is left empty. It is disabled until something is saved.
 
-Revert does not touch the fonts: **fonts already written stay written**. To take back a write over the fonts, use **Undo** while the folder is still open (section 12); after closing it, you need a copy of the original fonts (or write copies in a folder to begin with).
+Revert does not touch the fonts: **fonts already written stay written**, and files renamed keep their new names, which the project then uses. To take back a write over the fonts, use **Undo** while the folder is still open (section 12); after closing it, you need a copy of the original fonts (or write copies in a folder to begin with).
 
 <img src="images/revert-dialog.png" alt="Revert asks first." width="343">
 

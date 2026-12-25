@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
+- **Write:** **Rename the files to match the PostScript name** gives each file the PostScript name of its font, also when the font doesn't change. The dialog lists the new names first; a file never takes the place of another one, and a file that can't get its name keeps its own and says why. The project, **Undo**, **Redo** and **Revert** follow the new names. With copies in a folder, only the copies get them. When there is nothing to write, **Write…** offers to rename the files alone.
+- **Fonts:** the last column shows the PostScript name, now and after writing, in the place of the full name. The arrow next to its title chooses between the two, and the choice is remembered.
 - **Fonts:** the optical size can be set (in the commands of the selected fonts and in the right-click menu) even when no font has one yet. Before, its menu showed only when a font already had an optical size.
 - **Clean family names** recognizes the optical sizes too: *Acme Caption* and *Acme Display*, whose fonts have no `STAT` table, become the family *Acme* with their optical sizes. The words that are not in the styles mapping (*Acme Micro*, *Acme 9pt*) are proposed for it.
 - **Naming options:** **Super family** says how many fonts it changes, or why it changes none.
+- **Fixed:** a PostScript-flavoured font in a file named `.ttf` is written over itself. It was saved as a new `.otf` file, and the old one stayed as it was.
+- **Fixed:** the count of the fonts to change is the number of fonts that **Write** saves. A font where only the WWS consistent or the Regular flag, a flag of `head`, a Macintosh name or a CFF name changes was not counted, but it was written; an oblique font with an old `OS/2` table was counted for ever.
 
 ## 0.6.0
 

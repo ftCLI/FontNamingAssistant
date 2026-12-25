@@ -73,6 +73,8 @@ export function OutputTarget(props: {
   folder: string
   onFolder: (folder: string) => void
   onError: (message: string) => void
+  /** The first choice, when it is not "Overwrite the fonts". */
+  inPlaceLabel?: string
   /** What the copies keep, after "Save copies in a folder". */
   copiesNote?: string
   /** Why the write can't start with this folder (none typed): said under the field, in red. */
@@ -92,7 +94,7 @@ export function OutputTarget(props: {
   }
   return (
     <div className="grid gap-3" role="radiogroup" aria-label="Where to save">
-      <ChoiceField control={<Radio className="mt-0.5" name={name} checked={!props.copies} disabled={props.disabled} onChange={() => props.onCopies(false)} />} label="Overwrite the fonts" disabled={props.disabled} />
+      <ChoiceField control={<Radio className="mt-0.5" name={name} checked={!props.copies} disabled={props.disabled} onChange={() => props.onCopies(false)} />} label={props.inPlaceLabel ?? "Overwrite the fonts"} disabled={props.disabled} />
       <ChoiceField
         control={<Radio className="mt-0.5" name={name} checked={props.copies} disabled={props.disabled} onChange={() => props.onCopies(true)} />}
         label={`Save copies in a folder${props.copiesNote ? ` (${props.copiesNote})` : ""}`}

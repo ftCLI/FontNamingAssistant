@@ -113,6 +113,8 @@ export function HeaderCell(props: {
   line?: "right" | "left" | "both" | "none";
   /** The button of the menu of the column: it lies over the end of the title, so put it there (`absolute`). */
   menu?: ReactNode;
+  /** The menu is always in sight and follows the title, as in a wide column: its button is not `absolute`. */
+  menuBeside?: boolean;
   /** A right click on the title: for the same menu. */
   onContextMenu?: (e: MouseEvent<HTMLDivElement>) => void;
 }) {
@@ -172,7 +174,8 @@ export function HeaderCell(props: {
         <button
           onClick={props.onSort}
           className={cn(
-            "-mx-3 flex h-full min-w-0 flex-1 items-center gap-1 rounded-sm px-3 -outline-offset-2 hover:text-foreground",
+            "-mx-3 flex h-full min-w-0 items-center gap-1 rounded-sm px-3 -outline-offset-2 hover:text-foreground",
+            !props.menuBeside && "flex-1",
             props.align === "end" && "flex-row-reverse",
             props.align === "center" && "justify-center",
             props.sorted && "text-foreground",

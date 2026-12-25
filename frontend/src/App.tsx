@@ -98,20 +98,28 @@ const columns = helper.columns([
   helper.accessor("weight", { header: "Weight", sortFn: "basic" }),
   helper.accessor("slope", { header: "Slope", sortFn: "alphanumeric" }),
   helper.accessor("optical", { header: "Optical size", sortFn: "alphanumeric" }),
+  helper.accessor("ps", { header: "PostScript name · now → after writing", sortFn: "alphanumeric" }),
   helper.accessor("new", { header: "Full name · now → after writing", sortFn: "alphanumeric" }),
+  helper.accessor("psOld", {}),
   helper.accessor("old", {}),
   helper.accessor("widthText", {}),
   helper.accessor("weightText", {}),
   helper.accessor("slopeText", {}),
   helper.accessor("opticalText", {}),
 ])
-const FILTERED = ["family", "file", "new", "old", "widthText", "weightText", "slopeText", "opticalText"]
+const FILTERED = ["family", "file", "ps", "psOld", "new", "old", "widthText", "weightText", "slopeText", "opticalText"]
 const FIELDS: { id: Field; title: string; text: keyof FontRow }[] = [
   { id: "width", title: "Width", text: "widthText" },
   { id: "weight", title: "Weight", text: "weightText" },
   { id: "slope", title: "Slope", text: "slopeText" },
   { id: "optical", title: "Optical size", text: "opticalText" },
 ]
+/** The names the last column can show: its menu. */
+const NAMES = [
+  { id: "ps", title: "PostScript name" },
+  { id: "new", title: "Full name" },
+] as const
+type NameColumn = (typeof NAMES)[number]["id"]
 /** The value of a row in its menu: "Other…" when it is not in the styles mapping. */
 const OTHER = "\0other"
 const inMenu = (r: FontRow, field: Field) => (r.own.includes(field) ? OTHER : String(r[field]))
@@ -169,6 +177,14 @@ export default function App() {
   useEffect(() => localStorage.setItem("fna.grouped", grouped ? "1" : "0"), [grouped])
   const [detailsOpen, setDetailsOpen] = useState(() => localStorage.getItem("fna.details") !== "0")
   useEffect(() => localStorage.setItem("fna.details", detailsOpen ? "1" : "0"), [detailsOpen])
+  /** The name shown now and after writing, in the last column. */
+  const [nameColumn, setNameColumn] = useState<NameColumn>(() => (localStorage.getItem("fna.name-column") === "new" ? "new" : "ps"))
+  useEffect(() => localStorage.setItem("fna.name-column", nameColumn), [nameColumn])
+  const [nameMenu, setNameMenu] = useState(false)
+  const pickName = (id: NameColumn) => {
+    setNameColumn(id)
+    setSortBy((s) => (NAMES.some((n) => n.id === s.id) ? { ...s, id } : s))
+  }
   const widths = useColumnWidths("fna.widths", WIDTHS)
   /** The font shown in the details: the last one clicked. */
   const [focusId, setFocusId] = useState<number | null>(null)
@@ -603,7 +619,7 @@ export default function App() {
             onOther={() => setOther({ ids: targets(r.id), field: f })}
           />
         ))}
-        <NameCell row={r} />
+        <NameCell row={r} shown={nameColumn} />
       </div>,
     )
   }
@@ -901,14 +917,24 @@ export default function App() {
                           {selectionCommands}
                         </div>
                       ) : (
-                        [...columnIds, "new"].map((id) => (
+                        [...columnIds, nameColumn].map((id) => (
                           <HeaderCell
                             key={id}
                             className={id === "file" ? "pr-2 pl-0" : "px-2"}
                             sorted={sortBy.id === id && (sortBy.desc ? "desc" : "asc")}
                             onSort={() => setSortBy({ id, desc: sortBy.id === id ? !sortBy.desc : false })}
-                            resize={id === "new" ? undefined : widths.resize(id, 64)}
-                            line={id === "new" ? "none" : "right"}
+                            resize={id === nameColumn ? undefined : widths.resize(id, 64)}
+                            line={id === nameColumn ? "none" : "right"}
+                            menuBeside={id === nameColumn}
+                            menu={id === nameColumn && <NameColumnMenu open={nameMenu} onOpenChange={setNameMenu} current={nameColumn} onPick={pickName} />}
+                            onContextMenu={
+                              id === nameColumn
+                                ? (e) => {
+                                    e.preventDefault()
+                                    setNameMenu(true)
+                                  }
+                                : undefined
+                            }
                           >
                             {String(table.getColumn(id)!.columnDef.header)}
                           </HeaderCell>
@@ -1064,7 +1090,6 @@ export default function App() {
               : null
         }
         selectedIds={selectedIds}
-        selectedCount={snap.rows.filter((r) => selectedIds.includes(r.id) && r.checked && r.changed).length}
         onWritten={setSnap}
         onUndo={() => travel(true)}
         onError={showError}
@@ -1186,26 +1211,53 @@ function ChoiceItems(props: {
   )
 }
 
-function NameCell({ row: r }: { row: FontRow }) {
+/** The menu of the last column: which name it shows. */
+function NameColumnMenu(props: { open: boolean; onOpenChange: (open: boolean) => void; current: NameColumn; onPick: (id: NameColumn) => void }) {
+  return (
+    <DropdownMenu open={props.open} onOpenChange={props.onOpenChange}>
+      <DropdownMenuTrigger asChild>
+        <button
+          className="ml-1.5 grid size-6 shrink-0 place-items-center rounded-md text-muted-foreground outline-none hover:bg-button-hover hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-2 focus-visible:outline-ring"
+          title="Choose the name shown"
+          aria-label="Choose the name shown in this column"
+        >
+          <TriangleDownIcon />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-56">
+        <DropdownMenuLabel>Name shown</DropdownMenuLabel>
+        {NAMES.map((n) => (
+          <DropdownMenuChoice key={n.id} checked={n.id === props.current} onSelect={() => props.onPick(n.id)}>
+            {n.title}
+          </DropdownMenuChoice>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+/** The name chosen for the last column, now and after writing; the other one is in the tooltip. */
+function NameCell({ row: r, shown }: { row: FontRow; shown: NameColumn }) {
+  const [now, after] = shown === "ps" ? [r.psOld, r.ps] : [r.old, r.new]
   const tip = [
     r.collision ? "Collides with another checked font." : "",
     ...(r.changes.length ? r.changes : ["Writing changes nothing."]),
     ...r.warnings.map((w) => `⚠ ${w}`),
-    r.ps && `PostScript name: ${r.ps}`,
+    shown === "ps" ? r.new && `Full name: ${r.new}` : r.ps && `PostScript name: ${r.ps}`,
   ]
     .filter(Boolean)
     .join("\n")
   return (
     <div role="gridcell" className={cn("flex min-w-0 items-center gap-2 pr-4 pl-2 whitespace-nowrap", !r.checked && "opacity-60")} title={tip}>
-      {r.changed && r.old !== r.new && (
+      {r.changed && now !== after && (
         <>
-          <s className="truncate text-muted-foreground decoration-muted-foreground/60">{r.old || "—"}</s>
+          <s className="truncate text-muted-foreground decoration-muted-foreground/60">{now || "—"}</s>
           <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground" />
         </>
       )}
-      <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{r.new}</span>
-      {/* The full name stays, other names, classes or flags change: listed in the tooltip. */}
-      {r.changed && r.old === r.new && (
+      <span className={cn("truncate", r.changed ? "font-semibold" : "text-muted-foreground")}>{after || "—"}</span>
+      {/* The name shown stays, other names, classes or flags change: listed in the tooltip. */}
+      {r.changed && now === after && (
         <span className="shrink-0 text-xs text-muted-foreground">
           {r.changes.length} other change{r.changes.length === 1 ? "" : "s"}
         </span>
