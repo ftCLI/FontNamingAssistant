@@ -281,7 +281,7 @@ Use it for fonts that are already fine or that belong to another family. To writ
 
 ### What "changed" means
 
-A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), `usWeightClass`, `usWidthClass`, or the bold, italic or oblique flag differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
+A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), in the Windows or in the Macintosh records, `usWeightClass`, `usWidthClass`, one of the style flags (bold, italic, oblique, regular and WWS consistent in `OS/2`, bold and italic in `head`) or, with **Write CFF names** on, a CFF name differs from what it has now. This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
 ## 6. Recalculate from
 
@@ -697,7 +697,7 @@ The dialog lists the new names before anything is written.
 
 <img src="images/write-dialog-rename.png" alt="The new names of the files, before writing." width="385">
 
-*The new names of the files, before renaming them: with nothing to write, only the files change.*
+*The new names of the files, before writing.*
 
 A file is never put in the place of another one. A file that can't get its name keeps the one it has: it comes first in the list, in yellow, with the reason, and its font is written all the same. The reasons:
 
