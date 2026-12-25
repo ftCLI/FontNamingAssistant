@@ -859,7 +859,8 @@ class Api:
             count += new != old
         state.other = {f: e for f, e in {**state.other, **after}.items() if e}
         self._changed(before, title.format(_fonts(count)))
-        return self._snapshot()
+        # Long texts are cut in the rows: the page can't tell by itself how many fonts changed.
+        return {**self._snapshot(), "edited": count}
 
     def set_other_name(self, ids: list[int], key: str, value: str | None) -> Json:
         """Give some fonts a text for a name; empty, the name is deleted in every language."""

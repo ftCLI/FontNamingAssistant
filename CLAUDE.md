@@ -136,6 +136,8 @@ which principles the change touches. A mistake found once goes under
   semibold and its count in 12 px muted, as in FontThings' tables.
 - A click on a row shows its font in the panel; it doesn't select it. The
   check box, Ctrl+click and Shift+click (a range) select.
+  On the page Other names it does: there the panel edits the selected
+  fonts (or all those shown), not the font clicked.
 - The ✕ that clears the selection is next to "N selected", so it stays in
   sight when a panel leaves little room for the commands.
 - The command of the app (Write) is at the right of the footer.
@@ -225,7 +227,7 @@ The same files as in FontThings' `frontend/src/components`:
   list of the keys (also with "?") and the pages of the documentation
   (`open_link`, only the addresses of `HELP_LINKS` in `api.py`). The keys
   are in `lib/shortcuts.ts`: a new shortcut is added there and to
-  section 14 of the manual. A key is shown in a `Kbd` (`ui/kbd.tsx` =
+  section 15 of the manual. A key is shown in a `Kbd` (`ui/kbd.tsx` =
   Primer's KeybindingHint).
 - `WriteDialog` (`write-dialog.tsx`): the dialog of a write over the
   fonts; `pages/WriteDialog.tsx` gives it the choice of the selected
@@ -253,6 +255,19 @@ the saved project, Undo and Revert must name the new file
 (`Api._follow_renamed`): what keeps a path of a font goes through it.
 Compare two names as text (`str`): on Windows `Path("font") ==
 Path("Font")`, and a change of case is a rename.
+
+## Other names
+
+The names that `commit` doesn't write (`project/other_names.py`,
+`pages/OtherNamesPage.tsx`): each name is edited in one place, here or on
+the page Fonts. The changes wait in `ProjectState.other` by the file name of
+the row, and are saved in `ftCLI_files/other_names.json`, not in
+`fonts_data.json`, which ftcli and FontThings write again without the
+fields they don't know. They are written before the names built
+(`write_other_names` before `commit_row`): the alternative Unique ID takes
+the manufacturer. The table, Details and Write all start from
+`values_with`: a change to what is written goes there. FontThings doesn't
+have this page: its Fonts tool edits these names.
 
 ## Same UI as FontThings
 

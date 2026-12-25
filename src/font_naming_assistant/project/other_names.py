@@ -65,7 +65,7 @@ def _name(name_id: int, group: str, lines: int = 1, url: bool = False) -> OtherN
 
 NAMES = (
     _name(0, "Rights", lines=2),
-    _name(7, "Rights"),
+    _name(7, "Rights", lines=2),
     _name(13, "Rights", lines=3),
     _name(14, "Rights", url=True),
     _name(8, "Authors"),
@@ -75,7 +75,7 @@ NAMES = (
     _name(10, "Description", lines=2),
     _name(19, "Description"),
     *(
-        OtherName(f"CFF/{attr}", label, f"CFF.{attr}", "CFF names")
+        OtherName(f"CFF/{attr}", label, f"CFF.{attr}", "CFF names", lines=2)
         for attr, label in OTHER_CFF_NAMES.items()
     ),
 )

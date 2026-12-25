@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Other names:** a new page for the names that are not built from the family and the style: copyright, trademark, license, manufacturer, designer, their addresses, description, sample text, and the CFF notice and copyright. Each field changes the selected fonts, or all those shown. **Find and replace…**, **Strip spaces** and **Delete names…** act on them all, in every language. The changes wait for **Write**, are saved in `ftCLI_files/other_names.json` (which `ftcli assistant` does not read) and are steps of **Undo**.
+
 ## 0.7.0
 
 - **Write:** **Rename the files to match the PostScript name** gives each file the PostScript name of its font, also when the font doesn't change. The dialog lists the new names first; a file never takes the place of another one, and a file that can't get its name keeps its own and says why. The project, **Undo**, **Redo** and **Revert** follow the new names. With copies in a folder, only the copies get them. When there is nothing to write, **Write…** offers to rename the files alone.
