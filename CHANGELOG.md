@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0
 
 - **Write:** **Rename the files to match the PostScript name** gives each file the PostScript name of its font, also when the font doesn't change. The dialog lists the new names first; a file never takes the place of another one, and a file that can't get its name keeps its own and says why. The project, **Undo**, **Redo** and **Revert** follow the new names. With copies in a folder, only the copies get them. When there is nothing to write, **Write…** offers to rename the files alone.
 - **Fonts:** the last column shows the PostScript name, now and after writing, in the place of the full name. The arrow next to its title chooses between the two, and the choice is remembered.
