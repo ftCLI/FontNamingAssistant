@@ -4,6 +4,8 @@ import { api, type Snapshot, type WriteReport } from "@/lib/api"
 import { FileNamesList, useFileNames } from "@/components/file-names"
 import { ChoiceField } from "@/components/form-field"
 import type { SaveChoices } from "@/components/save-options"
+import { SimilarNames } from "@/components/similar-names"
+import { Banner } from "@/components/ui/banner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogBody, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -137,6 +139,11 @@ export function WriteDialog(props: {
       onWrite={(outputDir, save) => void write(outputDir, save)}
       onError={props.onError}
     >
+      {count > 0 && props.snap.similar.length > 0 && (
+        <Banner variant="warning">
+          <SimilarNames names={props.snap.similar} />
+        </Banner>
+      )}
       {props.selectedIds.length > 0 && (
         <ChoiceField
           className="border-b pb-3"

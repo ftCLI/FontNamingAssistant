@@ -151,7 +151,7 @@ One row per font. The columns:
 | **Optical size** | Only when at least one font has an optical size. To give the first one, select the fonts and use **Optical size ▾** (see *Changing the values* below): the column then shows. |
 | **PostScript name · now → after writing** | The PostScript name (nameID 6) the font has now, struck through, and the one it will have after writing, in bold. The arrow next to the title chooses the name shown: **PostScript name** or **Full name** (nameID 4). When that name stays the same but something else changes, the name is in semibold followed by **N other changes**. A font that writing does not change shows only its name, in grey. |
 
-Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the other name it will get (the full name, or the PostScript name). Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit).
+Hover the last column for a summary: every name, class and flag that writing changes (`label (ID): now → after`, `usWidthClass: 5 → 4`), or *Writing changes nothing.*, then the warnings, and the other name it will get (the full name, or the PostScript name). Badges in this column: **collision** (section 8), **skipped** (see *Don't write* below), and a yellow warning triangle when writing the font gives a warning (for example a name longer than its limit) or when Word on Windows shows it with the same name as another font (section 8).
 
 Click a column header, anywhere on it, to sort by it; click it again to reverse the order. Fonts with the same value stay sorted by file name. Drag the line between two column titles to make a column wider or narrower; double-click the line to give the column back its first width. The app remembers the widths, and the name shown in the last column, which takes the rest of the window.
 
@@ -421,6 +421,16 @@ the footer says **N name collisions: nothing can be written**. Click the footer 
 
 *Write with name collisions: nothing is written, and the dialog says why.*
 
+### Fonts that Word shows with the same name
+
+Word on Windows shows only the first 31 characters of the OT family and style names (nameID 16 and 17): *Acme Grotesque Display Condensed Light* and *Acme Grotesque Display Condensed Medium* look the same in its menu. When there are no collisions but some fonts are cut alike, the footer says **Same name in Word for N fonts**: click it for the list, and for **Show these fonts**, which selects them. They have the yellow triangle in the table, and the write dialog lists them too.
+
+<img src="images/same-name-in-word.png" alt="Three fonts that Word shows with the same name, from the footer." width="800">
+
+*Three fonts that Word shows with the same name, from the footer.*
+
+It is only a warning: the fonts can be written. A shorter family name, or the short words for nameID 16 or 17 (section 11), make the names differ within 31 characters.
+
 Collisions usually come from:
 
 - two fonts with the same weight, width, slope and optical size (for example two weights left at 400 because their files have no weight word): give each its own value;
@@ -601,13 +611,14 @@ Other things to know about the names written:
 - nameID 16 and 17 are removed when they are the same as nameID 1 and 2 (for 400, 700 and their italics with the default options), as the OpenType specification recommends.
 - nameID 21 and 22 are written only when needed (see *Super family*); otherwise they are removed.
 - The names are written for Windows (platform 3). Macintosh names (platform 1) are updated only when the font already has them.
-- The PostScript name keeps only the characters allowed there: no spaces, no `[](){}<>/%`, no `.,:;-` (except the dash between family and style).
+- The PostScript name keeps only the characters allowed there: no spaces, no `[](){}<>/%`, no `.,:;-` (except the dash between family and style). A letter with an accent becomes the plain one (*Café* gives `Cafe`, *Söhne* gives `Sohne`), and a warning says so. Letters that have no plain one, such as the Cyrillic ones, are left out, with a warning. The CFF names follow the same rule. The other names keep their accents.
+- A font whose PostScript name would not be valid (longer than 63 characters, or with no character of the family name left) is not written: the report says **failed**, with the reason.
 
 ### Other options
 
 | Option | Default | Effect |
 | --- | --- | --- |
-| **Shorten long names** | on | When nameID 1 is longer than 27 characters, nameID 4 longer than 31, or nameID 6 longer than 29, use the short words, one kind at a time (slope, then weight, optical size, width) until the name fits. With it off, the long names are written and a warning is given. |
+| **Shorten long names** | on | When nameID 1 or nameID 4 is longer than 31 characters (for nameID 4 a final *Regular*, *Bold*, *Italic* or *Bold Italic* is not counted), or nameID 6 longer than 63, use the short words, one kind at a time (slope, then weight, optical size, width) until the name fits. With it off, the long names are written and a warning is given. |
 | **Super family** | off | Width and optical size words go in the style names instead of the family names, so that all the widths are one family in applications that read nameID 16. |
 | **Oblique is not italic** | off | Oblique fonts don't get the italic flags, and *Oblique* goes in nameID 1. For families that have both italic and oblique fonts. |
 | **Alternative unique ID** | off | nameID 3 as `Manufacturer: Family-Style: Year` (manufacturer from nameID 8 or 9, else the vendor ID; year of `head.created`). |
@@ -622,8 +633,8 @@ Other things to know about the names written:
 | | Off | On |
 | --- | --- | --- |
 | nameID 1 | Acme Grotesque Display ExtraCondensed ExtraBold | Acme Grotesque Display XCn XBd |
-| nameID 4 | Acme Grotesque Display ExtraCondensed ExtraBold Italic | Acme Grotesque Display XCn XBd It |
-| nameID 6 | AcmeGrotesqueDisplayExtraCondensed-ExtraBoldItalic | AcmeGrotesqueDisplayXCn-XBdIt |
+| nameID 4 | Acme Grotesque Display ExtraCondensed ExtraBold Italic | Acme Grotesque Display XCn XBd Italic |
+| nameID 6 | AcmeGrotesqueDisplayExtraCondensed-ExtraBoldItalic | the same (50 characters: up to 63 it is not shortened) |
 
 **Super family**, for width 3, 700 Italic:
 
@@ -741,7 +752,7 @@ The report lists each font:
 | **failed** | The font could not be written: the error is shown. The other fonts are written. |
 | **file not found** | The font of the row is no longer in the folder. Rebuild the rows (section 7). |
 
-Under a font, the warnings in yellow: a name too long, a bold flag set or cleared because of the linked styles, an `OS/2` version too old for the oblique bit.
+Under a font, the warnings in yellow: a name too long, characters changed or left out in the PostScript name, a bold flag set or cleared because of the linked styles, an `OS/2` version too old for the oblique bit.
 
 After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Recalculate from** reads the new names.
 

@@ -234,6 +234,9 @@ The same files as in FontThings' `frontend/src/components`:
   fonts and shows the report afterwards. `Missing` (a title, a text, a
   button that gets there) is why a command can't run yet: WriteDialog
   shows it in the place of the choices.
+- `SimilarNames` (`similar-names.tsx`): the names that Word on Windows shows
+  for several fonts (`snap.similar`), in the menu of the footer and in a
+  Banner of the write dialog. Only a warning: it never keeps from writing.
 
 ## A write can be taken back
 
