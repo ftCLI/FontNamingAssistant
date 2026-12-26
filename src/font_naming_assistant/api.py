@@ -67,7 +67,7 @@ Json = dict[str, Any]
 #: The files that can be fonts of the folder.
 FONT_SUFFIXES = {".ttf", ".otf", ".woff", ".woff2"}
 
-#: What the values are recalculated from: the family and the style of the columns, by those
+#: What the style is detected from: the family and the style of the columns, by those
 #: names (the best ones of the font: name IDs 21 and 22, or 16 and 17, or 1 and 2).
 RECALC_SOURCES = {**SOURCES, SOURCE_FAMILY_SUBFAMILY: "Family + style"}
 #: What the page says about where the rows come from.
@@ -111,7 +111,8 @@ def follow_elidable(state: ProjectState, kind: str, before: dict[int, StyleWords
     """
     The word left out of the names (Regular, Normal, an optical size) renamed in the mapping: the
     option takes the new word, and the rows that have the old one in that class get the new words,
-    so that it is still left out of their names. The other words reach the rows on Recalculate.
+    so that it is still left out of their names. The other words reach the rows on Detect style
+    from.
     """
     if kind not in ELIDABLE:
         return
@@ -680,7 +681,7 @@ class Api:
             }
 
     def recalc(self, ids: list[int], source: int = SOURCE_FILE_NAME) -> Json:
-        """Rebuild the values of rows from the file name or a name of the font."""
+        """Detect the style of rows in the file name or in a name of the font."""
         with self._lock:
             state = self._require()
             before = self._copy()
@@ -698,7 +699,7 @@ class Api:
             finally:
                 for row, checked in zip(state.rows, keep, strict=True):
                     row.selected = checked
-            self._changed(before, f"Recalculate {_fonts(len(chosen))}")
+            self._changed(before, f"Detect the style of {_fonts(len(chosen))}")
             return self._snapshot()
 
     def rebuild(self) -> Json:
@@ -710,7 +711,7 @@ class Api:
                 state.mapping, on_error=lambda f, e: state.errors.append(f"{f}: {e}")
             )
             self._names.clear()
-            self._changed(before, "Rebuild from fonts")
+            self._changed(before, "Read the fonts again")
             return self._snapshot()
 
     def save(self) -> Json:
@@ -975,7 +976,7 @@ class Api:
         """
         Replace one kind of entries of the styles mapping: ``[class, short, long]`` for weights
         and widths, ``[slope, short, long]`` for slopes, ``[order, short, long]`` for optical
-        sizes. The rows are not changed, Recalculate applies the new words; but the word left
+        sizes. The rows are not changed, Detect style from applies the new words; but the word left
         out of the names follows at once (:func:`follow_elidable`).
         """
         with self._lock:

@@ -9,8 +9,8 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 - [3. The window](#3-the-window)
 - [4. Opening a fonts folder](#4-opening-a-fonts-folder)
 - [5. The Fonts page](#5-the-fonts-page)
-- [6. Recalculate from](#6-recalculate-from)
-- [7. Rebuild from fonts](#7-rebuild-from-fonts)
+- [6. Detect style from](#6-detect-style-from)
+- [7. Read the fonts again](#7-read-the-fonts-again)
 - [8. Name collisions](#8-name-collisions)
 - [9. The Details panel](#9-the-details-panel)
 - [10. The Styles page](#10-the-styles-page)
@@ -29,7 +29,7 @@ The app is a front end for the `ftcli assistant` workflow of [FoundryTools-CLI](
 
 **Nothing is written to the fonts until you press Write.** Every edit changes the project, not the fonts. The project is saved at once in the `ftCLI_files` folder next to the fonts, so you can close the app and go on later. **Undo** (**Ctrl+Z**) takes back the last change, also a write over the fonts, and **Start over ▾ → Revert** puts the project back as it was when you opened the folder.
 
-**The fonts are the starting point.** When a folder has no project yet, the rows are read from the fonts: the family from the `name` table, the classes from `OS/2`, the slope from the style flags. From then on the rows are the project's: the fonts are read again only when you ask (**Recalculate from**, **Rebuild from fonts**).
+**The fonts are the starting point.** When a folder has no project yet, the rows are read from the fonts: the family from the `name` table, the classes from `OS/2`, the slope from the style flags. From then on the rows are the project's: the fonts are read again only when you ask (**Detect style from**, **Read the fonts again**).
 
 ## 2. Installing and starting the app
 
@@ -176,7 +176,7 @@ With **Group by family** off, the family is a column of its own, after the file.
 
 The filter box (**Ctrl+F**) shows only the fonts whose file, family, values or names (now or after writing) contain the text. **Only changed** shows only the fonts that writing would change.
 
-The commands that act on "all the fonts" act on the fonts **shown**: the check box in the column header selects the fonts shown, **Ctrl+A** too, and **Recalculate from** with nothing selected recalculates the fonts shown.
+The commands that act on "all the fonts" act on the fonts **shown**: the check box in the column header selects the fonts shown, **Ctrl+A** too, and **Detect style from** with nothing selected acts on the fonts shown.
 
 <img src="images/selection-groups.png" alt="The fonts of six families selected with the check boxes of their header rows." width="800">
 
@@ -202,7 +202,7 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 
 *The menu of a Weight cell.*
 
-**Other values.** For a style that is not in the styles mapping, or that the names can't tell apart, choose **Other…**, the last item of the list. It opens a dialog where you type the class (width 1 to 9, weight 1 to 1000) or, for a slope, the style flag (Italic or Oblique), with a long and a short word; an optical size has only the words. The value goes to that font, or to all the selected ones, and the styles mapping does not change. The two words are both needed: the names use the longer one, and the shorter one where a short word is asked for. A font with such a value has the check mark on **Other…** in its list. **Recalculate** and **Rebuild from the fonts** replace it, so type it after them.
+**Other values.** For a style that is not in the styles mapping, or that the names can't tell apart, choose **Other…**, the last item of the list. It opens a dialog where you type the class (width 1 to 9, weight 1 to 1000) or, for a slope, the style flag (Italic or Oblique), with a long and a short word; an optical size has only the words. The value goes to that font, or to all the selected ones, and the styles mapping does not change. The two words are both needed: the names use the longer one, and the shorter one where a short word is asked for. A font with such a value has the check mark on **Other…** in its list. **Detect style from** and **Read the fonts again** replace it, so type it after them.
 
 <img src="images/other-weight.png" alt="Other weight: a class and two words for this font only." width="257">
 
@@ -221,21 +221,21 @@ The lists come from the styles mapping: the weights and widths it has, *Upright 
 | **N selected** | How many fonts the commands act on. The **✕** next to it deselects all. |
 | **Family…** | Sets the family of the selected fonts. |
 | **Width ▾**, **Weight ▾**, **Slope ▾**, **Optical size ▾** | Set that value for all the selected fonts. When they all have the same value, the button shows it; with no value (upright, no optical size) it keeps its name. |
-| **Recalculate ▾** | Recalculates the selected fonts from a name of the fonts (section 6). |
+| **Detect style from ▾** | Detects the style of the selected fonts in one of their names (section 6). |
 | **Don't write** / **Write again** | Sets the selected fonts to be skipped when writing, or to be written again (see below). |
 | **More ▾** | Only when the commands don't all fit, with the Details panel open or in a narrow window: the last ones go in this menu. |
 
-A command on several fonts says how it went in a message at the bottom of the window: *Recalculated: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Recalculated: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message. The message leaves after 5 seconds, but stays as long as the pointer is on it, or the keyboard is on its **Undo**.
+A command on several fonts says how it went in a message at the bottom of the window: *Style detected: 2 of 5 fonts changed*, *Weight: all 3 fonts changed*, or *Style detected: nothing to change in the 2 fonts* when the fonts already had those values. **Don't write** and **Write again** say how many fonts they mark. A value chosen in one cell shows itself and gives no message. The message leaves after 5 seconds, but stays as long as the pointer is on it, or the keyboard is on its **Undo**.
 
 <img src="images/selection-bar.png" alt="The commands for the selected fonts, in the table header." width="800">
 
 *The commands for the selected fonts, in the table header.*
 
-**The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Recalculate**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
+**The right-click menu** has the same commands for the selected fonts: **Set family of…**, the **Width**, **Weight**, **Slope** and **Optical size** submenus, **Detect style from**, and **Don't write** / **Write again**. Right-clicking a row that is not selected selects it alone first.
 
-<img src="images/context-menu.png" alt="The right-click menu, with the Recalculate submenu." width="391">
+<img src="images/context-menu.png" alt="The right-click menu, with the Detect style from submenu." width="391">
 
-*The right-click menu, with the Recalculate submenu.*
+*The right-click menu, with the Detect style from submenu.*
 
 ### Clean family names (experimental)
 
@@ -285,24 +285,24 @@ Use it for fonts that are already fine or that belong to another family. To writ
 
 A font **changed** is a font that writing would change: one of the names the app writes (nameID 1 to 6, 16, 17, 21, 22), in the Windows or in the Macintosh records, `usWeightClass`, `usWidthClass`, one of the style flags (bold, italic, oblique, regular and WWS consistent in `OS/2`, bold and italic in `head`) or, with **Write CFF names** on, a CFF name differs from what it has now. So does a name changed on the page Other names (section 12). This is what the footer counts (**N fonts to change**, among the fonts not skipped), what **Only changed** shows and what **Write** writes. A font whose PostScript name changes from `AcmeSans-It` to `AcmeSans-Italic`, with the same full name, is changed too.
 
-## 6. Recalculate from
+## 6. Detect style from
 
-**Recalculate from** reads a name of each font again, recognizes the style words in it, and sets width, weight, slope and optical size from them. It is the quickest way to fix many rows at once when the fonts' classes or flags are wrong but their names (or file names) are right, or after you add words to the styles mapping.
+**Detect style from** reads a name of each font again, recognizes the style words in it, and sets width, weight, slope and optical size from them. It is the quickest way to fix many rows at once when the fonts' classes or flags are wrong but their names (or file names) are right, or after you add words to the styles mapping.
 
 ### Where it is and which fonts it acts on
 
-- **Recalculate from ▾** in the toolbar above the table. It acts on the **selected** fonts; with nothing selected, on **all the fonts shown** (all the fonts, unless the filter or **Only changed** hides some). The top of its menu says which: *N selected fonts*, *All N fonts* or *The N fonts shown*.
-- **Recalculate ▾** in the table header, and **Recalculate** in the right-click menu: on the selected fonts.
+- **Detect style from ▾** in the toolbar above the table. It acts on the **selected** fonts; with nothing selected, on **all the fonts shown** (all the fonts, unless the filter or **Only changed** hides some). The top of its menu says which: *N selected fonts*, *All N fonts* or *The N fonts shown*.
+- **Detect style from ▾** in the table header, and **Detect style from** in the right-click menu: on the selected fonts.
 
-<img src="images/recalc-menu.png" alt="Recalculate from with nothing selected: the top of the menu says it acts on all the fonts." width="191">
+<img src="images/recalc-menu.png" alt="Detect style from with nothing selected: the top of the menu says it acts on all the fonts." width="191">
 
-*Recalculate from with nothing selected: the top of the menu says it acts on all the fonts.*
+*Detect style from with nothing selected: the top of the menu says it acts on all the fonts.*
 
-<img src="images/recalc-menu-selected.png" alt="With one font selected, it acts on that font only." width="191">
+<img src="images/recalc-menu-selected.png" alt="With one font selected, it acts on that font only." width="214">
 
 *With one font selected, it acts on that font only.*
 
-Skipped fonts are recalculated too when they are among the fonts it acts on; their **Don't write** mark does not change.
+The style of skipped fonts is detected too when they are among the fonts it acts on; their **Don't write** mark does not change.
 
 ### The sources
 
@@ -330,7 +330,7 @@ The styles mapping is the dictionary: only its words are styles, and nothing is 
 3. **If something is left that is not in the mapping, no word is recognized**, and all the values are read from the font (see below). `Acme-DemiBold.otf` is not taken for *Bold*: it is a style only if one of the two words of a weight is *DemiBold*.
 4. **Two different weights in the same name** (`Light Bold`), or two widths, count as none: that value is read from the font.
 
-Your own style names go on the Styles page: add them there, then recalculate. For a single font whose name the words can't tell, set the value by hand with **Other…** (section 5).
+Your own style names go on the Styles page: add them there, then detect the style again. For a single font whose name the words can't tell, set the value by hand with **Other…** (section 5).
 
 ### What it sets, and what it overwrites
 
@@ -343,29 +343,29 @@ Your own style names go on the Styles page: add them there, then recalculate. Fo
 
 Two consequences:
 
-- **A value that is not in the text is read from the font, not kept from the row.** If you set a font's weight to 300 by hand and then recalculate from a file name that has no weight word (`AcmeSans-Italic`), the weight goes back to the font's `usWeightClass`. Recalculate first, then make your edits by hand.
-- **Recalculate never makes a font upright.** A font becomes italic (or oblique) when either the text or the font's flags say so. To make an italic font upright, set its slope to *Upright* by hand.
+- **A value that is not in the text is read from the font, not kept from the row.** If you set a font's weight to 300 by hand and then detect the style from a file name that has no weight word (`AcmeSans-Italic`), the weight goes back to the font's `usWeightClass`. Detect the style first, then make your edits by hand.
+- **Detect style from never makes a font upright.** A font becomes italic (or oblique) when either the text or the font's flags say so. To make an italic font upright, set its slope to *Upright* by hand.
 
-What Recalculate does **not** touch: the **family**, the **Don't write** mark, the styles mapping and the naming options. A font that cannot be read is listed in the problems box and left as it was.
+What Detect style from does **not** touch: the **family**, the **Don't write** mark, the styles mapping and the naming options. A font that cannot be read is listed in the problems box and left as it was.
 
 ### Example
 
 The family *Acme Sans*, with weights set wrongly in the fonts (all `usWeightClass` 400, no italic flag), and correct file names:
 
-| File | Before | After **Recalculate from → File name** |
+| File | Before | After **Detect style from → File name** |
 | --- | --- | --- |
 | `AcmeSans-Light.otf` | 400 · Regular | 300 · Light |
 | `AcmeSans-LightItalic.otf` | 400 · Regular | 300 · Light, Italic |
 | `AcmeSans-SemiBold.otf` | 400 · Regular | 600 · SemiBold |
 | `AcmeSans-Text.otf` | 400 · Regular | 400 · Regular (no weight word: read from the font) |
 
-## 7. Rebuild from fonts
+## 7. Read the fonts again
 
-**Start over ▾ → Rebuild from the fonts…** (toolbar, with a confirmation) throws the rows away and reads all of them again from the fonts, exactly as when a folder without a project is opened (see the table in section 4).
+**Start over ▾ → Read the fonts again…** (toolbar, with a confirmation) throws the rows away and reads all of them again from the fonts, exactly as when a folder without a project is opened (see the table in section 4).
 
-<img src="images/rebuild-dialog.png" alt="Rebuild asks first." width="257">
+<img src="images/rebuild-dialog.png" alt="It asks first." width="257">
 
-*Rebuild asks first.*
+*It asks first.*
 
 What it does:
 
@@ -376,7 +376,7 @@ What it does:
 
 What it keeps: the **styles mapping** and the **naming options**.
 
-Like every change, the rebuilt rows are saved at once, and **Undo** brings back the rows as they were just before the rebuild (section 14).
+Like every change, the rows read again are saved at once, and **Undo** brings back the rows as they were just before (section 14).
 
 When to use it:
 
@@ -384,9 +384,9 @@ When to use it:
 - you want to start the rows over, from what the fonts say;
 - after writing, to see the fonts as they are now (the rows then match the fonts, and nothing is left to write).
 
-### Recalculate from or Rebuild from fonts?
+### Detect style from or Read the fonts again?
 
-| | Recalculate from | Rebuild from fonts |
+| | Detect style from | Read the fonts again |
 | --- | --- | --- |
 | Fonts it acts on | The selected fonts, or all the fonts shown | All the fonts of the folder |
 | Reads | One name of each font (you choose which), plus its classes and flags where the name says nothing | The classes, flags, family name and `STAT` of each font |
@@ -396,7 +396,7 @@ When to use it:
 | Fonts added to or removed from the folder | Not seen | Added and removed |
 | Styles mapping, naming options | Kept | Kept |
 
-In short: **Recalculate** fixes the values of some fonts from their names; **Rebuild** starts the whole project over from the fonts.
+In short: **Detect style from** fixes the values of some fonts from their names; **Read the fonts again** starts the whole project over from the fonts.
 
 ## 8. Name collisions
 
@@ -434,7 +434,7 @@ It is only a warning: the fonts can be written. A shorter family name, or the sh
 Collisions usually come from:
 
 - two fonts with the same weight, width, slope and optical size (for example two weights left at 400 because their files have no weight word): give each its own value;
-- two classes with the same words in the styles mapping (for example 850 and 900 both *Black*): change the words on the Styles page, then recalculate or set the values again;
+- two classes with the same words in the styles mapping (for example 850 and 900 both *Black*): change the words on the Styles page, then detect the style again or set the values again;
 - an elidable word that removes the difference (for example optical size *Text* chosen as the word to leave out, next to a font without optical size): see the elidable words in section 11;
 - short words used where they are the same for two values.
 
@@ -475,7 +475,7 @@ The warnings that writing would give are at the bottom. The panel is computed by
 The styles mapping holds the words of the names: two words, short and long, for each weight class, each width class, the italic and oblique slopes and each optical size. It is used to:
 
 - give words to the values chosen in the table;
-- recognize words in **Recalculate from** (section 6);
+- recognize words in **Detect style from** (section 6);
 - fill the lists of the table and of the naming options.
 
 It is saved in `ftCLI_files/styles_mapping.json`, the same file that `ftcli assistant` uses.
@@ -525,7 +525,7 @@ The default mapping:
 
 Slopes: It / Italic, Obl / Oblique. Optical sizes: Caption, Small, Text, Subhead, Display, Headline, Poster (short words Capt, Sm, Txt, Subh, Disp, Hdln, Pstr). Thin and ExtraLight are 250 and 275, not 100 and 200, on purpose: old Windows versions make fonts with a weight class below 250 look bold.
 
-**Changing the words does not change the rows.** The rows keep the words they were given. To apply the new words, set the values again in the table or with the commands in its header, or use **Recalculate from**.
+**Changing the words does not change the rows.** The rows keep the words they were given. To apply the new words, set the values again in the table or with the commands in its header, or use **Detect style from**.
 
 Only the elidable word (section 11) follows at once: rename *Normal* to *Standard* in the widths, and the Width option becomes *Standard*, and so do the rows that had *Normal*, so it is still left out of their names. **Reset** of the widths brings *Normal* back the same way.
 
@@ -750,11 +750,11 @@ The report lists each font:
 | **renamed** | The font already had these names and flags; only its file has a new name (its path is shown). |
 | **unchanged** | The font already had these names and flags: left as it was. |
 | **failed** | The font could not be written: the error is shown. The other fonts are written. |
-| **file not found** | The font of the row is no longer in the folder. Rebuild the rows (section 7). |
+| **file not found** | The font of the row is no longer in the folder. Read the fonts again (section 7). |
 
 Under a font, the warnings in yellow: a name too long, characters changed or left out in the PostScript name, a bold flag set or cleared because of the linked styles, an `OS/2` version too old for the oblique bit.
 
-After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Recalculate from** reads the new names.
+After writing over the fonts, their names are the new ones: the table shows nothing more to write, and **Detect style from** reads the new names.
 
 ### Renaming the files
 
@@ -803,13 +803,13 @@ The first three are the files of `ftcli assistant`: `ftcli assistant commit FOLD
 
 **Undo** and **Redo**, in the toolbar of the Fonts page, take back the last change and do it again, as in a text editor. **Ctrl+Z** and **Ctrl+Y** (or **Ctrl+Shift+Z**) do the same on every page, but not while you type in a field, where they act on the text. The tooltip of the button says what it takes back (*Undo: Weight of 2 fonts*), and the message after a command has an **Undo** of its own.
 
-Every change is a step: an edit to the rows, a **Don't write** mark, **Recalculate from**, **Clean family names**, **Rebuild from the fonts**, a change to the styles mapping or to the naming options, and their **Reset defaults**, a change to the other names. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
+Every change is a step: an edit to the rows, a **Don't write** mark, **Detect style from**, **Clean family names**, **Read the fonts again**, a change to the styles mapping or to the naming options, and their **Reset defaults**, a change to the other names. A change that changes nothing is no step. Undo, too, is saved at once in `ftCLI_files`.
 
 The steps last while the folder is open, up to 100. Opening a folder starts with none, and so does **Revert**. A write over the fonts ends them too, and becomes the step that Undo takes back: the fonts are put back as they were (section 13), and then the changes made before the write can be taken back again, one by one. Writing copies in another folder keeps the steps.
 
 In a narrow window the buttons of the toolbar show only their icon; the tooltip says what they do.
 
-### Start over: Revert and Rebuild
+### Start over: Revert and Read the fonts again
 
 **Start over ▾** in the toolbar of the Fonts page has two commands, each with a confirmation:
 
@@ -818,7 +818,7 @@ In a narrow window the buttons of the toolbar show only their icon; the tooltip 
 *Undo and Redo, and the Start over menu, in the toolbar of the Fonts page (only their icons in a narrow window).*
 
 - **Revert to the project as opened…** (see below);
-- **Rebuild from the fonts…**, which reads the rows again from the fonts (section 7).
+- **Read the fonts again…**, which reads the rows from the fonts again (section 7).
 
 ### Revert
 
@@ -864,16 +864,16 @@ The same list is in the app: press **?**, or choose **Help → Keyboard shortcut
 
 ## 16. Troubleshooting
 
-**The weight of some fonts is wrong after Recalculate.** The text read has no weight word, or it has a word that the styles mapping does not have (even one that is not a weight): the weight was taken from the font. Add the word to the mapping (as the short or long word of the class) and recalculate, or set the weight by hand. Try another source: the file name and the PostScript name are often more reliable than the old family names.
+**The weight of some fonts is wrong after Detect style from.** The text read has no weight word, or it has a word that the styles mapping does not have (even one that is not a weight): the weight was taken from the font. Add the word to the mapping (as the short or long word of the class) and detect the style again, or set the weight by hand. Try another source: the file name and the PostScript name are often more reliable than the old family names.
 
-**A font stays italic.** Recalculate keeps the italic flag the font has. Set the slope to *Upright* by hand.
+**A font stays italic.** Detect style from keeps the italic flag the font has. Set the slope to *Upright* by hand.
 
-**A family name I typed came back as it was.** **Rebuild from the fonts** reads the families from the fonts again: **Undo** brings them back. Use **Recalculate from** to fix the values without losing the families.
+**A family name I typed came back as it was.** **Read the fonts again** reads the families from the fonts again: **Undo** brings them back. Use **Detect style from** to fix the values without losing the families.
 
 **Write writes nothing.** There are name collisions (section 8), or no font is to be written: the dialog that **Write** opens says which.
 
-**Fonts are missing from the table.** Variable fonts are not listed. Fonts in subfolders need **Open folder and subfolders…**. Fonts added after the project was made appear after **Start over ▾ → Rebuild from the fonts**.
+**Fonts are missing from the table.** Variable fonts are not listed. Fonts in subfolders need **Open folder and subfolders…**. Fonts added after the project was made appear after **Start over ▾ → Read the fonts again**.
 
-**I changed the words on the Styles page but the names did not change.** The rows keep their words: set the values again or recalculate (section 10).
+**I changed the words on the Styles page but the names did not change.** The rows keep their words: set the values again or detect the style again (section 10).
 
 **The app does not start on Windows.** Check that the Microsoft Edge WebView2 Runtime is installed (it is part of Windows 10 and 11; it can be installed from Microsoft's site).

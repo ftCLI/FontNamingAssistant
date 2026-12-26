@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Fonts:** **Recalculate from** is now **Detect style from**, in the toolbar, in the commands of the selected fonts and in the right-click menu: it reads the width, weight, slope and optical size in a name of the fonts. **Rebuild from the fonts…** is now **Read the fonts again…**. Only the labels change.
 - **Naming options:** no optical size is left out of the names unless you choose one: **Optical size** in *Elidable words* starts from **None**. *Text* was left out, so *Acme Text* became *Acme*. A project with its options saved keeps the word it has. Needs `foundrytools-cli` 3.11.0.
 - **Shorten long names:** the limits follow today's standards: 31 characters for nameID 1 (it was 27), 31 for nameID 4 without counting a final *Regular*, *Bold*, *Italic* or *Bold Italic*, 63 for nameID 6 (it was 29). Fewer names are shortened.
 - **PostScript name:** a letter with an accent becomes the plain one (*Söhne* gives `Sohne`; it was `Shne`), and a warning says which characters changed or were left out. A font whose PostScript name would not be valid is not written, and the report says why.
