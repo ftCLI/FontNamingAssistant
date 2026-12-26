@@ -28,6 +28,8 @@ export type FontRow = {
   other: string[]
   warnings: string[]
   collision: boolean
+  /** Word on Windows shows another checked font with the same name (its first 31 characters). */
+  similar: boolean
 }
 export type Choice = [string | number, string]
 export type Field = "width" | "weight" | "slope" | "optical"
@@ -135,6 +137,8 @@ export type Snapshot = {
   edited?: number
   rows: FontRow[]
   collisions: string[]
+  /** The names Word on Windows shows for several fonts, with their files: they can be written. */
+  similar: string[]
   errors: string[]
   family_names: FamilyNames
   /** Some row has an optical size: the table has its column. */
