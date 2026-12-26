@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Shorten long names:** the limits follow today's standards: 31 characters for nameID 1 (it was 27), 31 for nameID 4 without counting a final *Regular*, *Bold*, *Italic* or *Bold Italic*, 63 for nameID 6 (it was 29). Fewer names are shortened. Needs `foundrytools-cli` 3.10.0.
+- **PostScript name:** a letter with an accent becomes the plain one (*Söhne* gives `Sohne`; it was `Shne`), and a warning says which characters changed or were left out. A font whose PostScript name would not be valid is not written, and the report says why.
+- **Fonts:** a warning when Word on Windows shows several fonts with the same name, as it cuts the names at 31 characters: in the footer (**Same name in Word for N fonts**, with **Show these fonts**), in the table and in the write dialog. The fonts can be written all the same.
+
 ## 0.8.0
 
 - **Other names:** a new page for the names that are not built from the family and the style: copyright, trademark, license, manufacturer, designer, their addresses, description, sample text, and the CFF notice and copyright. Each field changes the selected fonts, or all those shown. **Find and replace…**, **Strip spaces** and **Delete names…** act on them all, in every language. The changes wait for **Write**, are saved in `ftCLI_files/other_names.json` (which `ftcli assistant` does not read) and are steps of **Undo**.
