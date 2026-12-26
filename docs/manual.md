@@ -435,7 +435,7 @@ Collisions usually come from:
 
 - two fonts with the same weight, width, slope and optical size (for example two weights left at 400 because their files have no weight word): give each its own value;
 - two classes with the same words in the styles mapping (for example 850 and 900 both *Black*): change the words on the Styles page, then recalculate or set the values again;
-- an elidable word that removes the difference (for example optical size *Text* left out, next to a font without optical size): see the elidable words in section 11;
+- an elidable word that removes the difference (for example optical size *Text* chosen as the word to leave out, next to a font without optical size): see the elidable words in section 11;
 - short words used where they are the same for two values.
 
 If one of the two fonts should not be written at all, mark it **Don't write**: skipped fonts are not checked.
@@ -549,7 +549,7 @@ The elidable words are left out of the names, as people say *Acme Sans Italic*, 
 | --- | --- | --- |
 | **Width** | Normal | Left out of all the names. Width 5 gives *Acme Sans Bold*, not *Acme Sans Normal Bold*. |
 | **Weight** | Regular | Left out of the style when another word is there: *Acme Sans Italic*. Alone it stays: *Acme Sans Regular*. |
-| **Optical size** | Text | Left out of all the names: *Acme Sans Bold*, not *Acme Sans Text Bold*. |
+| **Optical size** | None | Every optical size is in the names: *Acme Sans Text*, *Acme Sans Caption*. A font of the standard size has no optical size, so no word to leave out. Choose a word (*Text*) to leave it out of all the names. |
 | **Keep it in the names** | off | Keeps that word in the names anyway: with it on for Width, *Acme Sans Normal Regular*. |
 
 The word is compared with the long word of each font, without regard to case. Each list offers the long words of the styles mapping; when that word is renamed on the Styles mapping page, the option takes the new word.
