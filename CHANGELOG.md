@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Naming options:** no optical size is left out of the names unless you choose one: **Optical size** in *Elidable words* starts from **None**. *Text* was left out, so *Acme Text* became *Acme*. A project with its options saved keeps the word it has. Needs `foundrytools-cli` 3.11.0.
+
 ## 0.8.0
 
 - **Other names:** a new page for the names that are not built from the family and the style: copyright, trademark, license, manufacturer, designer, their addresses, description, sample text, and the CFF notice and copyright. Each field changes the selected fonts, or all those shown. **Find and replace…**, **Strip spaces** and **Delete names…** act on them all, in every language. The changes wait for **Write**, are saved in `ftCLI_files/other_names.json` (which `ftcli assistant` does not read) and are steps of **Undo**.
