@@ -207,7 +207,7 @@ export const api = {
   setOptions: (options: Options) => call<Snapshot>("set_options", options),
   resetOptions: () => call<Snapshot>("reset_options"),
   applyFamilyNames: (keys: string[]) => call<Snapshot>("apply_family_names", keys),
-  acceptFamilyProposal: (key: string) => call<Snapshot>("accept_family_proposal", key),
+  acceptFamilyProposals: (keys: string[]) => call<Snapshot>("accept_family_proposals", keys),
   dismissFamilyNames: (value: boolean) => call<Snapshot>("dismiss_family_names", value),
   otherNames: (ids: number[]) => call<OtherName[]>("other_names", ids),
   /** Empty, the name is deleted. */
