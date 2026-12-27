@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.9.0
 
 - **Fonts:** **Recalculate from** is now **Detect style from**, in the toolbar, in the commands of the selected fonts and in the right-click menu: it reads the width, weight, slope and optical size in a name of the fonts. **Rebuild from the fonts…** is now **Read the fonts again…**. Only the labels change.
 - **Naming options:** no optical size is left out of the names unless you choose one: **Optical size** in *Elidable words* starts from **None**. *Text* was left out, so *Acme Text* became *Acme*. A project with its options saved keeps the word it has. Needs `foundrytools-cli` 3.11.0.
