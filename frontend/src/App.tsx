@@ -134,7 +134,6 @@ type Page = "fonts" | "styles" | "options" | "other"
 /** The last part of a folder path, Windows or POSIX. */
 const folderName = (path: string) => path.replace(/[\\/]+$/, "").split(/[\\/]/).pop() || path
 
-const fromLabel = (label: string) => (/^(CFF|PostScript)/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1))
 type Tri = boolean | "indeterminate"
 const tri = (rows: FontRow[]): Tri => {
   const n = rows.filter((r) => r.checked).length
@@ -270,7 +269,7 @@ export default function App() {
     run(() => api.edit(ids, field, value), ids.length > 1 || field === "family" ? outcome(ids, field === "family" ? "Family" : FIELDS.find((f) => f.id === field)!.title) : undefined)
   const editWords = (ids: number[], field: (typeof FIELDS)[number], v: OwnValue) =>
     run(() => api.editWords(ids, field.id, v.value, v.short, v.long), ids.length > 1 ? outcome(ids, field.title) : undefined)
-  const recalc = (ids: number[], source: number) => run(() => api.recalc(ids, source), outcome(ids, "Recalculated"))
+  const recalc = (ids: number[], source: number) => run(() => api.recalc(ids, source), outcome(ids, "Style detected"))
   const setChecked = (ids: number[], value: boolean) =>
     run(
       () => api.setChecked(ids, value),
@@ -669,10 +668,10 @@ export default function App() {
         <Button aria-label="Redo" disabled={busy || !snap.redo} onClick={() => travel(false)} title={snap.redo ? `Redo: ${snap.redo} (${keyText("Ctrl+Y")})` : "Nothing to redo"}>
           <RedoIcon /> <span className="max-[1439px]:hidden">Redo</span>
         </Button>
-        {/* Revert and Rebuild both start over: one menu. */}
+        {/* Both start over: one menu. */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button aria-label="Start over" title="Go back to the project as it was when the folder was opened, or build the rows again from the fonts">
+            <Button aria-label="Start over" title="Go back to the project as it was when the folder was opened, or read the fonts again">
               <HistoryIcon /> <span className="max-[1439px]:hidden">Start over</span> <TriangleDownIcon className="text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
@@ -681,7 +680,7 @@ export default function App() {
               <UndoIcon /> Revert to the project as opened…
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => setRebuildOpen(true)}>
-              <SyncIcon /> Rebuild from the fonts…
+              <SyncIcon /> Read the fonts again…
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -732,7 +731,7 @@ export default function App() {
     (() => {
       const items = snap.choices.recalc.map(([v, l]) => (
         <DropdownMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-          From {fromLabel(l)}
+          {l}
         </DropdownMenuItem>
       ))
       return {
@@ -741,7 +740,7 @@ export default function App() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="invisible" className="shrink-0">
-                Recalculate <TriangleDownIcon className="text-muted-foreground" />
+                Detect style from <TriangleDownIcon className="text-muted-foreground" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">{items}</DropdownMenuContent>
@@ -749,7 +748,7 @@ export default function App() {
         ),
         more: (
           <DropdownMenuSub>
-            <DropdownMenuSubTrigger>Recalculate</DropdownMenuSubTrigger>
+            <DropdownMenuSubTrigger>Detect style from</DropdownMenuSubTrigger>
             <DropdownMenuSubContent>{items}</DropdownMenuSubContent>
           </DropdownMenuSub>
         ),
@@ -900,8 +899,8 @@ export default function App() {
             {/* The selected fonts, or every font shown when none is selected. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button disabled={!visible.length} title="Recalculate width, weight and slope from a name of the fonts">
-                  <SyncIcon /> Recalculate from <TriangleDownIcon className="text-muted-foreground" />
+                <Button disabled={!visible.length} title="Read the width, weight, slope and optical size of the fonts in one of their names">
+                  <SyncIcon /> Detect style from <TriangleDownIcon className="text-muted-foreground" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -1022,11 +1021,11 @@ export default function App() {
                     </ContextMenuSub>
                   ))}
                   <ContextMenuSub>
-                    <ContextMenuSubTrigger>Recalculate</ContextMenuSubTrigger>
+                    <ContextMenuSubTrigger>Detect style from</ContextMenuSubTrigger>
                     <ContextMenuSubContent>
                       {snap.choices.recalc.map(([v, l]) => (
                         <ContextMenuItem key={v} onSelect={() => recalc(selectedIds, Number(v))}>
-                          From {fromLabel(l)}
+                          {l}
                         </ContextMenuItem>
                       ))}
                     </ContextMenuSubContent>
@@ -1190,7 +1189,7 @@ export default function App() {
       <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Rebuild from the fonts?</DialogTitle>
+            <DialogTitle>Read the fonts again?</DialogTitle>
           </DialogHeader>
           <DialogBody>
             <DialogMessage>
@@ -1206,10 +1205,10 @@ export default function App() {
               onClick={() => {
                 setRebuildOpen(false)
                 setSelected(new Set())
-                run(api.rebuild, "Rows rebuilt from the fonts")
+                run(api.rebuild, "Fonts read again")
               }}
             >
-              Rebuild
+              Read again
             </Button>
           </DialogFooter>
         </DialogContent>
